@@ -1,0 +1,28 @@
+# Corner Cases
+
+Concrete on-device scenarios to verify before every release. Each entry: what
+to do and what to expect. Add entries per the bugfix and testing processes in
+CLAUDE.md.
+
+---
+
+## Cross-page navigate-to-definition
+
+Define a symbol on page 0, use it on page 1 (different page), then tap the
+reference link. Verify that:
+- navigation jumps to the definition page,
+- the highlight frame appears around the definition strokes within ~2 s of arrival,
+- no def strokes are missing.
+
+Repeat with the definition on a later page and the reference on an earlier page.
+Both directions must work.
+
+---
+
+## Landscape mode
+
+Switch the device to landscape orientation, open a note, and run through every
+plugin operation. Verify that:
+- element positions are correct (coordinate system shifts in landscape),
+- any plugin view / overlay renders correctly and is not clipped or misaligned,
+- all operations complete without errors.

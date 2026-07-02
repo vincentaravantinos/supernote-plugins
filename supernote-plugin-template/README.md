@@ -15,7 +15,7 @@ SDK knowledge accumulated across earlier plugins.
 4. Fill in `PluginConfig.json` (`desc`, `iconPath`, `versionName`), replace
    `assets/icon.png` with a real icon, and `npm install`.
 5. Replace `SPEC.md` with the new plugin's actual specification — it's the
-   source of truth `AGENT.md` requires.
+   source of truth `CLAUDE.md` requires.
 6. Reset `BACKLOG.md` / `CHANGES.md` / `DECISIONS.md` / `FEEDBACK.md` to empty
    (they already are in the template) and start filling them in as work
    progresses.
@@ -25,9 +25,9 @@ SDK knowledge accumulated across earlier plugins.
 
 ## What's reusable here
 
-- **`AGENT.md`** — the development workflow (feature / bugfix / implementation
-  loops, BACKLOG/CHANGES/DECISIONS/FEEDBACK conventions). Generic across
-  plugins; tune it if a project needs different ceremony.
+- **`CLAUDE.md`** — development processes (feature, bugfix, implementation,
+  release) with pointers to `.claude/methods/` for step-by-step methods.
+  Generic across plugins; tune it if a project needs different ceremony.
 - **`SDK_DOC.md`** — accumulated `sn-plugin-lib` knowledge that the official
   docs (https://docs.supernote.com/en) don't cover: cached-vs-real file
   semantics, lasso/trail-cache behaviour, element I/O cost, timers, rendering
