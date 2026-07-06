@@ -6,6 +6,28 @@ CLAUDE.md.
 
 ---
 
+## Two-finger swipe during normal use
+
+Open a note with at least two pages. Perform several two-finger swipes to
+navigate between pages. Verify that:
+- the note app does not crash,
+- no SIGABRT tombstone appears in logcat,
+- after swiping, tapping a reference link still navigates correctly.
+
+Also verify that swiping rapidly (multiple swipes in quick succession) does
+not crash.
+
+---
+
+## Finger tap immediately after a two-finger swipe
+
+Navigate to a page that contains a reference link via two-finger swipe, then
+immediately tap the reference with one finger. Verify that:
+- the navigation to the definition fires correctly,
+- no crash occurs.
+
+---
+
 ## Cross-page navigate-to-definition
 
 Define a symbol on page 0, use it on page 1 (different page), then tap the
