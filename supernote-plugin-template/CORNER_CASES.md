@@ -41,6 +41,19 @@ Both directions must work.
 
 ---
 
+## Orphan warning requires an explicit tap
+
+Define a symbol on page A, use it on page B, delete the definition on page A,
+then return to page B. Verify that:
+- swiping back to page B alone (no further touch) shows no warning yet —
+  expected, not a bug,
+- writing a stroke with the pen on page B also does not show the warning —
+  expected, not a bug,
+- a single-finger tap anywhere on page B (empty space) makes the ⚠ warning
+  appear on the reference.
+
+---
+
 ## Landscape mode
 
 Switch the device to landscape orientation, open a note, and run through every
