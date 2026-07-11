@@ -1,0 +1,1 @@
+../supernote-plugin-template/CLAUDE.md
