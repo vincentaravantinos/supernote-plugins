@@ -45,6 +45,9 @@ handler) can be a **stale snapshot** of an element that has been moved:
 - **Identity is stale.** The lassoed element's `numInPage` can also be stale, so
   `modifyElements([lassoedElement])` targets the wrong slot and **silently fails
   to persist** while still reporting success.
+- **`uuid`/`numInPage` from `getLassoElements` are not guaranteed to match** the
+  same stroke's `uuid`/`numInPage` from `getElements` — don't use them to
+  correlate a selection across the two APIs.
 
 Use the lassoed element only to identify which element/section the user selected.
 For both reads and writes, resolve the element fresh from `getElements` (matched
@@ -99,6 +102,13 @@ insertElements([...]);
 
 `setLassoBoxState(2)` does not replace `reloadFile()` after an insert (see below).
 
+**`deleteLassoElements` can report success without persisting, on some
+devices/firmwares.** Reported on Manta (and at least one other device); works
+correctly on A5X and Nomad. The strokes briefly disappear, then the page
+re-renders them — nothing is actually removed, independent of whether
+`setLassoBoxState(2)` is called afterward. No known workaround; verify the
+deletion actually stuck (e.g. re-read the page) on devices where this matters.
+
 ---
 
 ## The open note renders a cached copy; surface writes with `reloadFile`
@@ -132,6 +142,17 @@ reloadFile();            // cached := real; the change now renders
 API. Please call a different API.") when the note is not in a stable editable
 state (mid-reload, just after a crash, during a hung operation). Treat a stable,
 loaded note as a precondition for `modifyElements`.
+
+---
+
+## `getElements` argument order is reversed vs. all other file APIs
+
+`PluginFileAPI.getElements(page, notePath)` takes `page` first and `notePath`
+second. Every other `PluginFileAPI` call that takes both — `insertElements`,
+`modifyElements`, `deleteElements`, `getElement`, `getPageSize`,
+`getElementNumList`, `getElementCounts` — takes `notePath` first and `page`
+second. Pass them in the wrong order and TypeScript will catch the type error
+(string vs. number), but the asymmetry is easy to miss.
 
 ---
 
@@ -234,6 +255,13 @@ plugin **cannot** make a lasso-toolbar button's label reflect the current
 selection — there is no moment at which it can both know the selection and
 update the label before the toolbar paints. Plan for a fixed label.
 
+Multiple lasso-toolbar buttons are supported: at least **three** `type = 2`
+buttons registered by the same plugin all appear simultaneously and fire
+independently (no known cap below 3; more untested). Sidebar buttons
+(`registerButton(1, ['NOTE'], {...})`) also work, are visible whenever a note is
+open, fire `onButtonPress` the same way, and are not gated by an
+`editDataTypes`/selection restriction.
+
 ---
 
 ## JS timers don't fire while the plugin is idle
@@ -254,14 +282,27 @@ coalesce with a guard/flag rather than a timer.
 
 The native dialogs (`NativeUIUtils.showRattaDialog`, `showErrorTipDialog`, and
 `alert`) are **blocking modals** — they suspend the calling operation, so they
-can't show progress *during* one. The only non-blocking UI surface is the
-plugin's **own React view**, toggled with `PluginManager.showPluginView()` /
-`closePluginView()` (the component registered via `AppRegistry`). Showing it does
-not block JS execution, so an operation can `showPluginView()`, do its work, then
-`closePluginView()` in a `finally`. Notes: e-ink does not alpha-blend (a
+can't show progress *during* one. `showRattaDialog(tip, leftBtnText,
+rightBtnText, isSuccess)` takes arbitrary text. The only non-blocking UI surface
+is the plugin's **own React view**, toggled with `PluginManager.showPluginView()`
+/ `closePluginView()` (the component registered via `AppRegistry`). Showing it
+does not block JS execution, so an operation can `showPluginView()`, do its work,
+then `closePluginView()` in a `finally`. Notes: e-ink does not alpha-blend (a
 translucent backdrop renders solid, blanking the canvas — use a transparent
 backdrop with only the visible widgets drawn), and there is no separate toast or
 spinner primitive.
+
+**`alert()` is silently suppressed while `showPluginView` is active** — calling
+it while the plugin view is showing does nothing, no dialog appears. This has
+been mistaken for "`alert()` isn't wired up in the plugin host at all"; in
+practice it works fine as a blocking modal once the plugin view is closed
+(`closePluginView()` before `alert()`, or before any blocking dialog). If
+`alert()` still appears to no-op after closing the view, fall back to
+`showRattaDialog` for the user-facing message.
+
+`showPluginView` renders a fully interactive surface, not just a display layer —
+a `TouchableOpacity` (or any pressable RN component) inside the `AppRegistry`
+component receives taps and `onPress` fires normally.
 
 ---
 
@@ -321,6 +362,231 @@ Practical consequences:
 
 ---
 
+## `getElements` is unsafe during any page-turn gesture — skip multi-touch entirely
+
+Calling `getElements` from a motion listener handler during a page-turn gesture
+crashes the note app with `std::out_of_range` SIGABRT on the Binder thread. The
+crash is in native code at a fixed offset in `libc++_shared.so` and is
+consistently reproducible.
+
+**ACTION_DOWN is always unsafe.** Native starts modifying the page's element data
+structures at the very beginning of a gesture. `getCurrentPageNum()` at that
+moment may still return the old page number, so a page-change guard does not
+reliably detect that a transition is in progress.
+
+**ACTION_UP is unsafe for two-finger gestures.** For a two-finger swipe,
+`turnPage` and `ACTION_UP` fire simultaneously. `getCurrentPageNum()` still
+returns the old page at that instant, so a page-change guard passes — but native
+is already inside `saveNoteData / defragTrails`, which modifies the element
+vector. Calling `getElements` here crashes identically to the ACTION_DOWN case.
+
+**Safe pattern**: restrict all `getElements` work to ACTION_UP of single-finger
+taps. The SDK only delivers `action=0`, `action=1`, `action=2` (MOVE), and
+`action=3` (CANCEL) — `action=261` (POINTER_DOWN for the second finger) is **not**
+forwarded, so multi-touch cannot be detected from event types alone.
+
+Use two complementary guards:
+
+1. **MOVE-based**: during `action=2` MOVE events, if `pointerCount > 1`, a
+   second finger is active → set a flag.
+2. **Distance-based**: record finger position at `action=0`; at `action=1`,
+   if the Euclidean distance exceeds ~80 px it is a swipe, not a tap → skip.
+   A tap drifts < 30 px; a page-turn swipe travels 200+ px.
+
+```javascript
+let _multiTouchActive = false;
+let _motionX = 0, _motionY = 0;
+PluginManager.registerMotionListener(1, {
+  onMsg: m => {
+    if (m?.toolType !== 1) return;
+    if (m?.action === 0) {
+      _multiTouchActive = false;
+      _motionX = m.x ?? 0; _motionY = m.y ?? 0;
+      onDown(); return;
+    }
+    if (m?.action === 2) {
+      if ((m?.pointerCount ?? 1) > 1) _multiTouchActive = true;
+      return;
+    }
+    if (m?.action === 1) {
+      const dx = (m.x ?? 0) - _motionX, dy = (m.y ?? 0) - _motionY;
+      const isSwipe = _multiTouchActive || (dx*dx + dy*dy) > 80*80;
+      _multiTouchActive = false;
+      if (isSwipe) return;
+      onUp(m.x ?? 0, m.y ?? 0); // safe: single-finger tap only
+    }
+  },
+});
+```
+
+Within `onUp`, also guard against single-finger navigation (page changed between
+DOWN and UP) by comparing `getCurrentPageNum()` to the value recorded at DOWN.
+
+---
+
+## Motion listener fires after page navigation; `getCurrentPageNum` reflects new page immediately
+
+`PluginManager.registerMotionListener` `ACTION_DOWN` events fire normally
+after a page navigation triggered by a native link tap. `getCurrentPageNum()`
+called from within that handler returns the **new** page number immediately —
+there is no lag between the page changing and the API reflecting it.
+
+The motion listener is active on the destination page without any
+re-registration. `toolType` correctly reflects the input type: 1 for finger,
+2 for pen. A finger `ACTION_DOWN` fires when the user taps a stroke link —
+before the native link jump completes — making it usable as a hook to start
+work before navigation lands.
+
+---
+
+## Tight-polling for page arrival without `setTimeout`
+
+Each `await getCurrentPageNum()` is a bridge call that resolves and ticks the
+JS runtime, allowing the next loop iteration to proceed without needing
+`setTimeout`. This avoids the idle-timer constraint (see *JS timers don't fire
+while the plugin is idle*). Observed: ~25 ms per poll, 17 polls over ~430 ms
+for a typical page transition.
+
+**Do not call `getElements` concurrently with page navigation.** Running
+`pollForPage` (tight-polling `getCurrentPageNum`) in `Promise.all` alongside a
+branch that calls `getElements` on the target page causes the SDK element cache
+to return the *source* page's elements for the target page — the cache is
+corrupted mid-navigation. Observed: `getElements(page=0)` returned page 1's ref
+strokes while `pollForPage(0)` was detecting the transition.
+
+Safe pattern — always serialise: wait for page arrival first, then reload, then
+read elements:
+
+```typescript
+await pollForPage(defPage);
+await reloadFile();               // fresh cache for the now-current page
+await getElements(defPage, ...);  // safe — navigation settled
+```
+
+---
+
+## `generateLassoPreview` — capture a PNG of the active lasso selection
+
+`PluginCommAPI.generateLassoPreview(imagePath: string)` renders the currently
+active lasso selection to a PNG file and returns `{success, result: {imagePath,
+rect, rotateDegree}}`.
+
+- **Call before `setLassoBoxState(2)`** — the lasso must still be active when
+  you call this; dismissing the lasso first produces no output.
+- `result.imagePath` is the canonical save path (may differ from the input);
+  use it rather than the path you passed in.
+- Display the file in a React Native `<Image>` with `source={{uri: 'file://' + result.imagePath}}`.
+- If the plugin directory path is needed for `imagePath`, obtain it first with
+  `PluginManager.getPluginDirPath()` (returns `string | null | undefined`).
+- Wrap in try/catch and degrade gracefully — missing directory or empty
+  selection can cause the call to fail.
+
+```typescript
+const pluginDir = await PluginManager.getPluginDirPath();
+if (!pluginDir) return;
+const res: any = await PluginCommAPI.generateLassoPreview(`${pluginDir}/preview_${id}.png`);
+if (res?.success && res.result?.imagePath) {
+  previewPath = res.result.imagePath;
+}
+```
+
+---
+
+## `getElements` returns STROKE, TEXT, and GEO elements
+
+`PluginFileAPI.getElements(page, notePath)` returns elements of at least these
+types: `STROKE` (0), `TEXT` (500), and `GEO` (700). `LINK` (600) and
+`PICTURE` (200) are unconfirmed — do not rely on them appearing until verified
+on-device.
+
+Confirmed by: `collapse_expand/iconPageCache.ts` successfully reads TEXT
+elements (`.textBox.textRect`) via `getElements`; `symbol_definition/resolve.ts`
+(`sweepHLOnPage`) successfully deletes GEO elements tagged SD_HL via
+`getElements`.
+
+---
+
+## `recognizeElements` — response shape and latency
+
+`PluginCommAPI.recognizeElements(elements, {width, height})` returns
+`{success: boolean, result: string}` where `result` is the recognized text as
+a plain string (e.g. `"Et"`). Typical latency for a short handwritten word
+(3 strokes, ~200 points total) is ~2.4 s. Pass the elements from
+`getLassoElements` directly; the `size` argument is the page dimensions in px
+from `PluginFileAPI.getPageSize`.
+
+---
+
+## `reloadFile()` only refreshes the current page's render cache
+
+`reloadFile()` syncs the cached copy from the real file for the **currently
+displayed page** only. A cross-page `insertElements` call correctly persists
+the element to the real file, but the target page does not re-render until the
+user navigates away from it and back (which triggers a fresh cache load for
+that page).
+
+Consequence for cross-page operations: if you insert an element on page A
+while the user is on page B, `reloadFile()` does not make that element visible
+when the user first navigates to page A. It becomes visible on a
+*second* visit.
+
+**Workaround**: insert the element cross-page, poll for arrival, then reload:
+
+```typescript
+await insertElements(filePath, targetPage, [el]);
+await pollForPage(targetPage);
+await reloadFile();
+```
+
+The insert writes the real file immediately. `pollForPage` detects when the user
+has navigated to the target page. `reloadFile()` refreshes that page's cache.
+The element is visible on first arrival with no user interaction.
+
+Do **not** run `getElements` on `targetPage` concurrently with `pollForPage` —
+the SDK cache returns the wrong page's data during mid-navigation (see *Tight-polling
+for page arrival*).
+
+---
+
+## `insertElements` return value is unreliable for stroke links
+
+`insertElements` for a `category = 1` stroke link can return `null` or
+`undefined` even when the insert succeeds and the link is visibly rendered on
+the page. Do not gate post-insert logic on `insertRes?.success` for stroke
+links. Verify success by observing the on-page result (e.g. a
+`getElementNumList` diff before and after, or simply inspecting the rendered
+page).
+
+---
+
+## Stroke re-insertion requires EMR coordinate rescaling
+
+Points drained from an existing stroke via `stroke.points.getRange()` are in
+that stroke's EMR coordinate space, whose bounds are `el.maxX` × `el.maxY`.
+A newly created element (via `createElement`) is set up in the **page's**
+native EMR space, whose bounds are `PointUtils.getRealMaxX(pageSize)` ×
+`PointUtils.getRealMaxY(pageSize)`. If these two spaces differ, the points
+land at the wrong position when inserted.
+
+Always rescale before writing points to a new element:
+
+```
+const pageMaxX = PointUtils.getRealMaxX(pageSize);
+const pageMaxY = PointUtils.getRealMaxY(pageSize);
+const sx = el.maxX > 0 ? pageMaxX / el.maxX : 1;
+const sy = el.maxY > 0 ? pageMaxY / el.maxY : 1;
+const rescaled = points.map(p => ({
+  x: Math.round(p.x * sx + emrDelta.x),
+  y: Math.round(p.y * sy + emrDelta.y),
+}));
+await newEl.stroke.points.setRange(0, rescaled.length, rescaled);
+```
+
+`emrDelta` is `{x: 0, y: 0}` for a same-position re-insert; set it to
+translate the stroke to a new position.
+
+---
+
 ## Undo is recorded only for lasso / interactive-pipeline edits
 
 The host's undo stack records edits made through the **lasso / interactive
@@ -334,7 +600,8 @@ cannot be undone from the device.
 To make a plugin's edit reversible by the user, route it through the lasso
 pipeline. There is no plugin-facing undo API; this is the only lever. (A delete
 of arbitrary elements becomes undoable by selecting them with `lassoElements`
-and calling `deleteLassoElements`, rather than `deleteElements`.)
+and calling `deleteLassoElements` — subject to the Manta persistence caveat
+above.)
 
 ---
 
@@ -367,6 +634,8 @@ rectangle.
   selection actually landed with `getLassoElements` before
   `deleteLassoElements`; an empty selection makes `deleteLassoElements` fail with
   **error 904** ("No lasso action has been performed").
+- **Unreliable in landscape split mode** — see *Orientation and landscape
+  (split-page) mode* below; can hang indefinitely for some rectangles.
 
 ---
 
@@ -382,6 +651,35 @@ Extending the cached-copy behavior above:
 - `insertElements` does **not** faithfully round-trip an element read back from
   `getElements`: re-inserting it places the stroke at a **shifted** position. Do
   not rely on delete-then-reinsert to restore an element unchanged.
+
+---
+
+## Orientation and landscape (split-page) mode
+
+- **`NativePluginManager.getOrientation()`** (undocumented; cast to `any` to
+  call it) returns the current device orientation as a number: `0`/`2` for the
+  portrait orientations (0°/180°), `1`/`3` for the landscape orientations
+  (90°/270°). Use it to branch behavior by orientation.
+- In landscape the device does **not** show the whole page rotated; it shows a
+  **split half-page** (the `*_UD` / `*_LR` rotation types in
+  `PointUtils.ROTATION_*`). `PluginFileAPI.getPageSize` returns the **same**
+  portrait dimensions (e.g. 1404×1872) in both orientations, but the page's real
+  EMR maximum differs per rotation — substantially larger in a split mode (the
+  commented `PointUtils.getRealMaxX(machine, rotation)` table lists the values,
+  e.g. A5X2 `ROTATION_90_UD` ≈ 28854×21632 vs portrait ≈ 21632×16224).
+- **The EMR↔screen converters do not support split modes.**
+  `PointUtils.emrPoint2Android` / `androidPoint2Emr` derive the EMR max from
+  `getRealMaxX(pageSize)`, which only has cases for portrait and full-landscape
+  page sizes and throws on split sizes. `getPageRotationType` is not implemented
+  (the wrapper is commented out and absent from the native module). There is no
+  exposed way to query which half is currently visible (scroll position).
+- **The lasso pipeline is unreliable in landscape split mode.** A rectangle in
+  the reported page coordinate space does not map to the visible content the way
+  it does in portrait (the relationship is not a simple invertible transform),
+  and `lassoElements` can **hang and never resolve** for some rectangles in this
+  mode, freezing the plugin. Treat programmatic lasso (and therefore the undoable
+  delete path) as **portrait-only**: gate on `getOrientation()` and skip in
+  landscape rather than risk a hang.
 
 ---
 
