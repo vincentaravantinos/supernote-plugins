@@ -1,12 +1,24 @@
 # Processes
 
-Before starting any task, ask the user which process to follow. 
+Before starting any task, ask the user which process to follow.
+
+**Implementation is never a directly selectable answer to that question.** It
+is a sub-process, only ever entered from inside Feature (step 3) or Bug
+investigation (step 8) — both of those own the PLAN.md that Implementation
+requires as input, and both have a wrap-up step (Feature step 4;
+bug-lifecycle step 3) that Implementation itself does not perform. If the
+work looks like it "only needs implementing" (e.g. a well-scoped
+BACKLOG.md item with the design already spelled out), that is still routed
+through Feature — Feature's own steps 1-2 (Requirements engineering,
+Architect review) may end up quick or near-trivial for such an item, but
+step 4 (removing the item from BACKLOG.md) must still run, and skipping
+straight to Implementation skips it.
 
 | Process           | Triggers                                          | Inputs                           | Outputs                                                                                                                  | Method                                 |
 |-------------------|---------------------------------------------------|----------------------------------|--------------------------------------------------------------------------------------------------------------------------|----------------------------------------|
 | Bug investigation | User reports a bug, crash, or unexpected behavior | Bug description; optional logcat | Fixed code; BUGS/ and BACKLOG.md updated; CHANGES.md, SDK_DOC.md, FEEDBACK.md, CORNER_CASES.md updated as needed; commit | `.claude/methods/bug-investigation.md` |
 | Feature           | User requests new functionality                   | Feature description              | Implemented feature; BACKLOG.md updated; CHANGES.md, DECISIONS.md, SPEC.md updated; commit                               | `.claude/methods/feature.md`           |
-| Implementation    | User approves implementation                      | PLAN.md                          | Implemented code; PLAN.md marked up; commit per step                                                                     | `.claude/methods/implementation.md`    |
+| Implementation *(sub-process only, see above — not a valid answer to "which process")* | Entered from Feature step 3 or Bug investigation step 8 | PLAN.md | Implemented code; PLAN.md marked up; commit per step | `.claude/methods/implementation.md`    |
 | Release           | User asks for a release                           | Codebase; CHANGES.md             | Reviewed code; updated README.md; release build                                                                          | `.claude/methods/release.md`           |
 | Testing           | Before a release or after a non-trivial change    | CORNER_CASES.md                  | All scenarios verified or entries updated                                                                                | `.claude/methods/testing.md`           |
 
