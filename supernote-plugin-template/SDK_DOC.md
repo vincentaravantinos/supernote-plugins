@@ -585,6 +585,23 @@ await newEl.stroke.points.setRange(0, rescaled.length, rescaled);
 `emrDelta` is `{x: 0, y: 0}` for a same-position re-insert; set it to
 translate the stroke to a new position.
 
+**Compute `emrDelta` from two converted points, never by converting a bare
+delta.** `PointUtils.androidPoint2Emr` is not a linear map through the
+origin — it involves an axis flip between Android's and EMR's coordinate
+conventions. Converting an Android-space delta `{x: dxPx, y: dyPx}` directly
+through it does not yield a proportional EMR delta; it yields a value with a
+large spurious offset (in the extreme, a delta of only a few Android pixels
+can convert to an EMR value close to the page's EMR maximum), which silently
+places the rebuilt stroke off-page — `insertElements` still reports success,
+so nothing signals the error. Always convert the two real endpoints
+independently and subtract:
+
+```
+const emrFrom = PointUtils.androidPoint2Emr({ x: fromX, y: fromY }, pageSize);
+const emrTo = PointUtils.androidPoint2Emr({ x: toX, y: toY }, pageSize);
+const emrDelta = { x: emrTo.x - emrFrom.x, y: emrTo.y - emrFrom.y };
+```
+
 ---
 
 ## Undo is recorded only for lasso / interactive-pipeline edits

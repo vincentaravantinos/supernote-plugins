@@ -11,9 +11,13 @@ doc of undo behavior is missing, here is a proposal: document which plugin edits
 
 doc of `PointUtils.emrPoint2Android` is unclear, here is a proposal: state which EMR maximum it uses and how it relates to `getPageSize`. On our device `getPageSize` returns 1404x1872 but the page's actual EMR max (element.maxX/maxY) is ~20967x15725, so `emrPoint2Android` scales wrong and the converted point lands ~0.75x off. Document the correct EMR max source (element maxX/maxY?) for screen conversion.
 
+doc of `PointUtils.androidPoint2Emr` is unclear, here is a proposal: document that it is not a linear map through the origin (it involves an axis flip between Android's and EMR's coordinate conventions), so converting an Android-space delta directly through it does not yield a proportional EMR delta — the correct pattern (convert both endpoints, then subtract) should be stated explicitly, since the wrong pattern fails silently (`insertElements` still reports success with the geometry placed off-page).
+
 doc of `getLassoElements` is unclear, here is a proposal: state that element uuid (and numInPage) from `getLassoElements` are not guaranteed to match the same stroke's uuid/numInPage from `getElements`, so they can't be used to correlate selections across the two APIs.
 
 doc of landscape/split coordinate handling is missing, here is a proposal: expose `getPageRotationType` (currently stubbed) and make `emrPoint2Android` / `getRealMaxX` support the split rotation types (`ROTATION_90_UD` etc.), plus a way to query the currently-visible half. Today `getPageSize` is unchanged in landscape, the real EMR max differs per rotation, and the converters throw on split page sizes, so plugins cannot map EMR↔screen in landscape at all.
+
+doc/API for the physical side button is missing, here is a proposal: expose an `EventType` (or similar) for the device's physical side button press/release/held state. Today `EventType` only has `PEN_UP`, `IMPORT_STICKER`, and `MOTION_EVENT` — none of which observe the hardware side button — so a plugin cannot gate any behavior on it being held.
 
 ---
 
