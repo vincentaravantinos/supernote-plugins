@@ -64,3 +64,9 @@ Bug: `reloadFile` after a file-level write discards unsaved strokes.
 3. Call `reloadFile`.
 expected: only the targeted element changes; the hand-drawn strokes remain.
 observed: all unsaved hand-drawn strokes disappear (cache is overwritten from the real file, which never received them).
+
+Bug: `getNoteSystemTemplates`'s returned `vUri`/`hUri` do not work as the `template` param for `insertNotePage`.
+1. Call `PluginCommAPI.getNoteSystemTemplates()`, take any entry's `vUri` (e.g. `android.resource://com.symbol_definition/drawable/style_white`).
+2. Call `PluginFileAPI.insertNotePage({notePath, page, template: vUri})`.
+expected: the page is inserted using that template.
+observed: fails with error 802 ("Background template file does not exist!"). The authority in the returned URI (`com.symbol_definition`) does not match the calling plugin's package id or the host app's, so it never resolves to a real resource. Using the same entry's bare `name` field (e.g. `"style_white"`) as `template` works correctly.

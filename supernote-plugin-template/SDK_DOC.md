@@ -178,6 +178,40 @@ When recreating one with `insertElements`:
   icon; a re-inserted one gets the tight bounding box, so the icon falls outside
   the clickable area.) Text links (`category = 0`) do honor their passed rect.
 
+## Text links (`Link.category = 0`) can be built via raw `insertElements`
+
+`PluginNoteAPI.insertTextLink(textLink)` is not the only way to create a
+text link — a raw `Link` element (`category = 0`) works fine through the
+same generic `createElement(ELEMENT_TYPES.LINK)` + `insertElements(filePath,
+page, [el])` path used for every other element type, including cross-page
+(the target `page` argument is honored normally; nothing link-specific
+about cross-page insertion).
+
+- The link's fields live **nested under `el.link`**, not flat on the
+  element — matching the `el.textBox` / `el.geometry` pattern for TEXT/GEO
+  elements. Set `el.pageNum` (top-level) for the page, and inside `el.link`:
+  `category: 0`, `X`/`Y`/`width`/`height` (page coordinates), `style`,
+  `linkType: 0` (jump to note page), `destPath`, `destPage`, `fontSize`,
+  `fullText`, `showText`, `italic`.
+- **A missing `reloadFile()` looks exactly like a broken/non-functional
+  link.** `insertElements` reports `success: true` and the link is genuinely
+  there and tappable, but the display keeps rendering the stale cached page
+  until something forces a refresh — observed: it stayed invisible across
+  two separate visits to the target page, then appeared unprompted after
+  the device's screen was turned off and back on. Call `reloadFile()` right
+  after inserting, the same as any other element type — don't mistake the
+  stale render for the link itself being broken.
+- `PluginFileAPI.insertNotePage({notePath, page, template})` inserts a real
+  new page into the current note (`removeNotePage` deletes one), but does
+  **not** move the current view to it — `getCurrentPageNum()` is unchanged
+  immediately after a successful insert. `PluginCommAPI.getNoteSystemTemplates()`
+  returns template objects whose `vUri` (e.g.
+  `android.resource://com.symbol_definition/drawable/style_white`) does
+  **not** work as the `template` param — fails with **error 802**
+  ("Background template file does not exist!"), apparently because the
+  authority in that URI is a placeholder, not this plugin's or the host's
+  real package id. The bare `name` field (e.g. `"style_white"`) works.
+
 ---
 
 ## Geometry elements
