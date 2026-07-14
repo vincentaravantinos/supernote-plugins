@@ -18,6 +18,20 @@ not crash.
 
 ---
 
+## Page-numbered plugin state survives content relocation
+
+For any plugin that stores a page number pointing at specific tagged
+content (not just re-deriving it fresh each time): tag some content, let
+the plugin record its page, then relocate it — insert or delete a page
+before it, or cut-and-paste it to a different page — by any means, not
+just the plugin's own operations. Verify that:
+- the plugin's next self-heal/validation pass re-discovers the content at
+  its new location instead of concluding it was deleted,
+  - and be sure to include cut-and-paste, not just page insert/delete —
+    a fix keyed only to page-count changes can miss the paste case.
+
+---
+
 ## Landscape mode
 
 Switch the device to landscape orientation, open a note, and run through every
