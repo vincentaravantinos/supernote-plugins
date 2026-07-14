@@ -625,6 +625,34 @@ await newEl.stroke.points.setRange(0, rescaled.length, rescaled);
 `emrDelta` is `{x: 0, y: 0}` for a same-position re-insert; set it to
 translate the stroke to a new position.
 
+**Positioning a stroke at a specific *screen/px* target (not just a
+same-space copy) needs the swap-and-flip from `emrPoint2Android`, applied
+in reverse.** `emrDelta`/`sx`/`sy` above only handle EMR-space↔EMR-space
+rescaling (e.g. copying a stroke as-is, or growing/shrinking it around its
+own origin) — they do not by themselves let you place a stroke's rendered
+position at a chosen pixel location, because EMR axes are swapped (and one
+flipped) relative to screen px, same as the `lassoElements` rect conversion
+documented above: EMR-**X** maps to screen **height**, EMR-**Y** maps to
+screen **width** (with a `W - value` flip). Concretely, for a bounding box
+`{minX, minY, maxX, maxY}` in page-native EMR space (e.g. from
+`strokesBoundingBoxEMR`), the edge that lands at screen **top** is
+`minX`, and the edge that lands at screen **left** is `maxY`, not `minX`/
+`minY` as the naming might suggest:
+
+```
+screenTop  = bbox.minX * H / pageMaxX          // no flip
+screenLeft = W - bbox.maxY * W / pageMaxY      // flipped; note maxY, not minY
+```
+
+To translate a stroke so its rendered bbox lands at a chosen `(desiredTop,
+desiredLeft)`, solve the above for the target EMR position and compute
+`emrDelta` from that — anchoring off `bbox.minX` for the top and
+`bbox.maxY` for the left (mixing up `minY`/`maxY` here silently shifts the
+result sideways rather than erroring). Getting this backwards produces
+strokes that render in roughly the right *area* but visibly offset — easy
+to mistake for an off-by-some-constant tuning issue rather than a swapped
+axis.
+
 **Compute `emrDelta` from two converted points, never by converting a bare
 delta.** `PointUtils.androidPoint2Emr` is not a linear map through the
 origin — it involves an axis flip between Android's and EMR's coordinate
