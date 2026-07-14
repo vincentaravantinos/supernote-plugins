@@ -211,6 +211,12 @@ about cross-page insertion).
   ("Background template file does not exist!"), apparently because the
   authority in that URI is a placeholder, not this plugin's or the host's
   real package id. The bare `name` field (e.g. `"style_white"`) works.
+  `getNotePageTemplate(notePath, page)` also returns a `name`, but a
+  device-specific variant (e.g. `"style_white_a5x"`) that fails the same way
+  — use `getNoteSystemTemplates`, not `getNotePageTemplate`, as the source
+  for a `template` value. Also note: unlike the `{success, result}` shape
+  every other `PluginFileAPI`/`PluginCommAPI` call in this doc returns,
+  `getNoteSystemTemplates()` resolves to the template array **directly**.
 
 ---
 
