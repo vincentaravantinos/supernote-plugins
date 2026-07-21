@@ -64,6 +64,20 @@ instead of the intended page, and the true intended page is never reached.
 
 ---
 
+## Self-heal/validation must recognize every tag that proves "not deleted"
+
+For any plugin whose self-heal/validation logic checks for a specific tag
+to confirm tagged content still exists: if any workflow can leave a
+*different*, secondary tag standing alone as a transient but legitimate
+state (e.g. a small marker/annotation tag surviving while the main
+content tag it's paired with is temporarily absent mid-edit), verify the
+validation logic accepts that secondary tag too. A check keyed to only
+the primary tag will conclude the content was deleted and remove it from
+persisted state, right in the middle of an otherwise-valid multi-step
+user workflow.
+
+---
+
 ## Computed element geometry must survive `insertElements`
 
 For any plugin that computes an element's position/rect from arithmetic on
