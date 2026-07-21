@@ -51,6 +51,19 @@ plugin operation. Verify that:
 
 ---
 
+## Pre-mutation page-number adjustments must not be consumed before the mutation runs
+
+For any operation that (a) computes page numbers adjusted for a page
+removal/insertion it's *about* to perform (e.g. "everything after page N
+shifts down by one"), and (b) also acts on other pages using those
+adjusted numbers (inserting a marker, following a link, reading content):
+verify the adjusted numbers are only used *after* the actual
+removal/insertion call, not before. Using them earlier silently targets
+the wrong real page — whatever is actually there right now gets acted on
+instead of the intended page, and the true intended page is never reached.
+
+---
+
 ## Computed element geometry must survive `insertElements`
 
 For any plugin that computes an element's position/rect from arithmetic on

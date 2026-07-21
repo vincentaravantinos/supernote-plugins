@@ -789,3 +789,21 @@ just the offending element. Always `Math.round()` any computed rect coordinate
 before use. Not verified whether the same constraint applies to GEO polygon
 points or other geometry fields — treat any computed (non-integer-source)
 coordinate passed to `insertElements` as suspect until proven otherwise.
+
+---
+
+## `showPluginView()`'s return value doesn't guarantee a visible refresh
+
+`PluginManager.showPluginView()` can return `{success: true}` while the
+resulting view never actually becomes visible on an e-ink display —
+confirmed via three separate, individually-correlated device runs, where
+the call reported success every time regardless of whether the user
+visually saw the view. Observed specifically for a busy/progress overlay
+shown for the entire duration of an otherwise-silent operation (nothing
+else touches the screen while it runs); intermittent and most noticeable
+as the very first plugin action after the note's content just changed
+(a fresh install, or a page deleted by hand) — subsequent calls in the
+same session reliably show. No JS-detectable signal distinguishes the two
+cases; do not gate logic on this return value. Same family of issue as
+`insertElements`'s unreliable return value for stroke links — success
+here means "the host accepted the call," not "the user can see it."
