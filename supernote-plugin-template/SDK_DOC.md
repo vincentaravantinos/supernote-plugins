@@ -775,3 +775,17 @@ The `PEN_UP` payload's element carries a `numInPage`, but it is a
 the page's `getElementNumList` (which reflects persisted elements). Use the
 uuid-keyed accessors for the stroke's data; do not assume the PEN_UP `numInPage`
 addresses the element in file-level calls.
+
+---
+
+## `textBox.textRect` (and likely other element rects) must be integers
+
+`insertElements` validates a TEXT element's `textBox.textRect.{left,top,right,
+bottom}` as strict integers — a fractional value (e.g. from averaging two
+coordinates: `(a + b) / 2`) is rejected with **error 107** ("...must be an
+integer"), naming the exact offending field. The whole batch passed to that
+`insertElements` call fails atomically; nothing in the batch is committed, not
+just the offending element. Always `Math.round()` any computed rect coordinate
+before use. Not verified whether the same constraint applies to GEO polygon
+points or other geometry fields — treat any computed (non-integer-source)
+coordinate passed to `insertElements` as suspect until proven otherwise.

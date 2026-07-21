@@ -4,6 +4,15 @@ Concrete on-device scenarios to verify before every release. Each entry: what
 to do and what to expect. Add entries per the bugfix and testing processes in
 CLAUDE.md.
 
+**Scope — shared across every plugin.** This file is symlinked into each
+plugin project from the template; it is a running memory of things that
+commonly go wrong on the Supernote plugin system in general (SDK quirks,
+device-level gotchas), not a per-project test checklist. Entries must stay
+generic enough to make sense for *any* plugin — no project-specific
+concepts (a plugin's own domain objects, features, or bug IDs). A
+project's own scenarios belong somewhere local to that project instead
+(e.g. presented directly for on-device testing, not persisted here).
+
 ---
 
 ## Two-finger swipe during normal use
@@ -39,3 +48,17 @@ plugin operation. Verify that:
 - element positions are correct (coordinate system shifts in landscape),
 - any plugin view / overlay renders correctly and is not clipped or misaligned,
 - all operations complete without errors.
+
+---
+
+## Computed element geometry must survive `insertElements`
+
+For any plugin that computes an element's position/rect from arithmetic on
+other coordinates (e.g. a midpoint, an average, a scaled offset) rather than
+copying a value straight from the SDK: exercise it with inputs on both sides
+of parity (e.g. bounding boxes whose combined dimensions are once even, once
+odd). Verify that:
+- `insertElements` succeeds in both cases,
+- a fractional result isn't silently truncated or rejected — the host
+  validates rect fields as strict integers and fails the *entire* batch
+  atomically if one is fractional, not just the offending element.
