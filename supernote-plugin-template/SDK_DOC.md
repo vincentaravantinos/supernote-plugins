@@ -807,3 +807,13 @@ same session reliably show. No JS-detectable signal distinguishes the two
 cases; do not gate logic on this return value. Same family of issue as
 `insertElements`'s unreliable return value for stroke links — success
 here means "the host accepted the call," not "the user can see it."
+
+---
+
+## `NativeUIUtils.showRattaDialog`'s return value
+
+`showRattaDialog(tip, leftBtnText, rightBtnText, isSuccess): Promise<boolean>`
+is undocumented on which button maps to which boolean. Confirmed on-device:
+the **right** button (`rightBtnText`) resolves `true`; the **left** button
+(`leftBtnText`) resolves `false`. `isSuccess` did not visibly change dialog
+behavior in this test — likely purely cosmetic (icon/styling).
