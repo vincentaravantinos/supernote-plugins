@@ -792,6 +792,16 @@ coordinate passed to `insertElements` as suspect until proven otherwise.
 
 ---
 
+## GEO element `geometry.penWidth` has a minimum of 100
+
+`insertElements` rejects a GEO element (`GEO_polygon`, at least — not
+verified for other geometry types) whose `geometry.penWidth` is below 100,
+with **error 107** ("...penWidth must be >= 100"), same atomic-batch-failure
+behavior as above. A thin decorative line still needs `penWidth: 100` at
+minimum; there is no thinner option.
+
+---
+
 ## `showPluginView()`'s return value doesn't guarantee a visible refresh
 
 `PluginManager.showPluginView()` can return `{success: true}` while the
