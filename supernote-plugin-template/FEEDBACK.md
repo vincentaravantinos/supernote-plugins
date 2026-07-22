@@ -70,9 +70,3 @@ Bug: `getNoteSystemTemplates`'s returned `vUri`/`hUri` do not work as the `templ
 2. Call `PluginFileAPI.insertNotePage({notePath, page, template: vUri})`.
 expected: the page is inserted using that template.
 observed: fails with error 802 ("Background template file does not exist!"). The authority in the returned URI (`com.symbol_definition`) does not match the calling plugin's package id or the host app's, so it never resolves to a real resource. Using the same entry's bare `name` field (e.g. `"style_white"`) as `template` works correctly.
-
-Bug: `PluginManager.showPluginView()` reports success but the view doesn't always visibly refresh on an e-ink display.
-1. From a plugin, call `showPluginView()` to display a busy/progress overlay for the duration of an otherwise-silent operation (nothing else updates the screen while it runs).
-2. Do this as the first plugin action right after the note's content just changed (fresh plugin install, or a page deleted by hand).
-expected: the overlay is visible for the whole operation, matching the call's reported success.
-observed: intermittently, nothing appears on screen even though `showPluginView()` returns `{success: true}` — confirmed across three separate, individually-correlated runs. Subsequent calls in the same session (without an intervening note-content change) reliably show. No return value or other JS-visible signal distinguishes the two cases.

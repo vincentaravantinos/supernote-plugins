@@ -802,21 +802,28 @@ minimum; there is no thinner option.
 
 ---
 
-## `showPluginView()`'s return value doesn't guarantee a visible refresh
+## `showPluginView()`'s return value doesn't guarantee a visible refresh — but the underlying render race is fixable
 
 `PluginManager.showPluginView()` can return `{success: true}` while the
-resulting view never actually becomes visible on an e-ink display —
-confirmed via three separate, individually-correlated device runs, where
-the call reported success every time regardless of whether the user
-visually saw the view. Observed specifically for a busy/progress overlay
-shown for the entire duration of an otherwise-silent operation (nothing
-else touches the screen while it runs); intermittent and most noticeable
-as the very first plugin action after the note's content just changed
-(a fresh install, or a page deleted by hand) — subsequent calls in the
-same session reliably show. No JS-detectable signal distinguishes the two
-cases; do not gate logic on this return value. Same family of issue as
-`insertElements`'s unreliable return value for stroke links — success
-here means "the host accepted the call," not "the user can see it."
+resulting view never actually becomes visible — confirmed via three
+separate, individually-correlated device runs, where the call reported
+success every time regardless of whether the user visually saw the view.
+No JS-detectable signal distinguishes the two cases from the return value
+alone; do not gate logic on it. Same family of issue as `insertElements`'s
+unreliable return value for stroke links — success here means "the host
+accepted the call," not "the user can see it."
+
+This was initially (wrongly) written off as an unfixable e-ink hardware
+limitation. It isn't: if `showPluginView()` is called right after a state
+update that changes what the view renders (e.g. a `showBusy()`-style
+flag), React's render from that update is not guaranteed to have
+committed/painted before the reveal — the native view can be shown
+holding stale (pre-update) content, and nothing then forces a second
+paint. Fix: wait for the next frame to have actually been committed
+before calling `showPluginView()` — a double `requestAnimationFrame`
+(`await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`)
+is the standard RN technique for this. Confirmed fixed on-device across
+two independent call sites after applying this.
 
 ---
 

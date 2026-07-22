@@ -104,3 +104,21 @@ odd). Verify that:
 - a fractional result isn't silently truncated or rejected — the host
   validates rect fields as strict integers and fails the *entire* batch
   atomically if one is fractional, not just the offending element.
+
+---
+
+## A busy/status overlay shown right after a state change may render stale
+
+For any plugin that toggles its own view (`showPluginView()`) to show
+feedback (e.g. "Working…") immediately after changing the state that
+view renders from: verify the overlay actually reflects the *new* state
+on first reveal, not whatever it last rendered. If `showPluginView()` is
+called before the framework's render from that state change has actually
+committed/painted, the native view can be revealed holding stale content,
+and nothing then forces a second paint — easy to misdiagnose as a
+hardware/display limitation when it's really a plain render race. Fix:
+wait for the next frame to have committed (e.g. a double
+`requestAnimationFrame`) between the state change and `showPluginView()`.
+Also check the reverse ordering mistake: any expensive/slow validation
+work placed *before* the state change and reveal leaves that entire wait
+with no feedback at all, regardless of the race above.
