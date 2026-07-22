@@ -78,6 +78,21 @@ user workflow.
 
 ---
 
+## Untagged companion elements (links, etc.) can't be found or replaced later
+
+For any plugin that pairs a piece of tagged content with an untagged
+"decoration" element the SDK associates only structurally — e.g. a stroke
+link tied to specific strokes only via their `numInPage` (`controlTrailNums`),
+not by its own `userData` — and that content can later be edited/replaced:
+verify the companion element is tagged too (`userData` is a generic field
+on every element type, not type-specific) so it can be found and deleted
+directly. Without its own tag, an edit that regenerates the tagged content
+has no reliable way to find and clean up the old companion element, which
+is then left stale/orphaned (e.g. a link end up sized or positioned for
+content that no longer exists).
+
+---
+
 ## Computed element geometry must survive `insertElements`
 
 For any plugin that computes an element's position/rect from arithmetic on
