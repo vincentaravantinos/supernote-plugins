@@ -1,9 +1,13 @@
 # Method: Bug lifecycle
 
-Bug file management operations. Each step is triggered at a specific moment during a bug investigation, not sequentially.
+Bug file management operations. Each step is triggered at a specific moment
+during a bug investigation, not sequentially. (Loosely: ~ASPICE SUP.9
+Problem Resolution Management's record states — Open ~ "recorded and under
+analysis," Parked ~ "analysis suspended, not abandoned," Closed ~ "resolved
+and verified.")
 
 | # | Trigger                          | Step  | Role            | Instructions                                                                                                                                                                                                                                                            |
 |---|----------------------------------|-------|-----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1 | New bug reported                 | Open  | Triage Engineer | Scan `BUGS/` for a matching symptom. If found, load it and resume from its "Next step". If not, create `BUGS/B-NNN.md` (next available number) with: Symptom, Status = Pending, Hypothesis, Evidence, Instrumentation, Next step. Add a one-line entry to `BACKLOG.md`. |
+| 1 | New bug reported                 | Open  | Triage Engineer | Scan `BUGS/` for a matching symptom. If found, load it and resume from its "Next step". If not, create `BUGS/B-NNN.md` (next available number) with: Symptom, Status = Pending, Hypothesis, Evidence, Instrumentation, Next step. Add a one-line entry to the Open table in `BACKLOG.md`. |
 | 2 | Switching away mid-investigation | Park  | Triage Engineer | Update the bug file with the latest hypothesis, evidence, instrumentation, and next step before switching. Set Status = Parked. Do not rely on conversation context surviving.                                                                                          |
-| 3 | Bug fixed and confirmed          | Close | Triage Engineer | Set Status = Fixed in the bug file (the file itself is the record — do not archive a copy elsewhere). Remove its entry from the Open bugs table in `BACKLOG.md`. Remove all diagnostic instrumentation from the code.                                                 |
+| 3 | Bug fixed and confirmed          | Close | Triage Engineer | Set Status = Fixed in the bug file (the file itself is the record — do not archive a copy elsewhere). Move its row from the Open table to the Closed table in `BACKLOG.md` (do not delete it — BACKLOG.md keeps closed tickets, going forward, as a record). Code cleanup (removing diagnostic instrumentation) is bug-investigation.md step 9, not repeated here. |

@@ -3,22 +3,29 @@
 Before starting any task, ask the user which process to follow.
 
 **Implementation is never a directly selectable answer to that question.** It
-is a sub-process, only ever entered from inside Feature (step 3) or Bug
-investigation (step 8) — both of those own the PLAN.md that Implementation
-requires as input, and both have a wrap-up step (Feature step 4;
-bug-lifecycle step 3) that Implementation itself does not perform. If the
-work looks like it "only needs implementing" (e.g. a well-scoped
-BACKLOG.md item with the design already spelled out), that is still routed
-through Feature — Feature's own steps 1-2 (Requirements engineering,
-Architect review) may end up quick or near-trivial for such an item, but
-step 4 (removing the item from BACKLOG.md) must still run, and skipping
+is a sub-process, only ever entered from inside Feature (step 3), Change
+Request (step 3a), or Bug investigation (step 8) — all three own the PLAN.md
+that Implementation requires as input, and each has a wrap-up step (Feature
+step 4; Change Request step 4; bug-lifecycle step 3) that Implementation
+itself does not perform.
+
+**Feature is also never a directly selectable answer.** A user request for
+new/changed functionality goes through **Change Request** first — its step 2
+(impact analysis) decides whether the request is simple enough to
+fast-track straight to Implementation (step 3a) or substantial enough to
+need Feature's full Requirements+Architect treatment (step 3b). If the work
+looks like it "only needs implementing" (e.g. a well-scoped BACKLOG.md item
+with the design already spelled out), that is still routed through Change
+Request — its own step 2 may end up quick or near-trivial for such an item,
+but step 4 (removing the item from BACKLOG.md) must still run, and skipping
 straight to Implementation skips it.
 
 | Process           | Triggers                                          | Inputs                           | Outputs                                                                                                                  | Method                                 |
 |-------------------|---------------------------------------------------|----------------------------------|--------------------------------------------------------------------------------------------------------------------------|----------------------------------------|
 | Bug investigation | User reports a bug, crash, or unexpected behavior | Bug description; optional logcat | Fixed code; BUGS/ and BACKLOG.md updated; CHANGES.md, SDK_DOC.md, FEEDBACK.md, CORNER_CASES.md updated as needed; commit | `.claude/methods/bug-investigation.md` |
-| Feature           | User requests new functionality                   | Feature description              | Implemented feature; BACKLOG.md updated; CHANGES.md, DECISIONS.md, SPEC.md updated; commit                               | `.claude/methods/feature.md`           |
-| Implementation *(sub-process only, see above — not a valid answer to "which process")* | Entered from Feature step 3 or Bug investigation step 8 | PLAN.md | Implemented code; PLAN.md marked up; commit per step | `.claude/methods/implementation.md`    |
+| Change Request    | User requests new functionality or a change to existing behavior | Request description | CRS/ and BACKLOG.md updated; either fast-tracked (Implementation) or escalated (Feature) | `.claude/methods/change-request.md`    |
+| Feature *(sub-process only, see above — not a valid answer to "which process")* | Entered from Change Request step 3b (high impact) | Request description; CR file | Implemented feature; BACKLOG.md updated; CHANGES.md, DECISIONS.md, SPEC.md updated; commit | `.claude/methods/feature.md`           |
+| Implementation *(sub-process only, see above — not a valid answer to "which process")* | Entered from Feature step 3, Change Request step 3a, or Bug investigation step 8 | PLAN.md | Implemented code; PLAN.md marked up; commit per step | `.claude/methods/implementation.md`    |
 | Release           | User asks for a release                           | Codebase; CHANGES.md             | Reviewed code; updated README.md; release build                                                                          | `.claude/methods/release.md`           |
 | Testing           | Before a release or after a non-trivial change    | CORNER_CASES.md                  | All scenarios verified or entries updated                                                                                | `.claude/methods/testing.md`           |
 
@@ -27,6 +34,7 @@ Follow the method for the active process step by step, impersonating the role in
 @.claude/roles.md
 @.claude/methods/bug-investigation.md
 @.claude/methods/bug-lifecycle.md
+@.claude/methods/change-request.md
 @.claude/methods/feature.md
 @.claude/methods/implementation.md
 @.claude/methods/build-and-deploy.md
@@ -41,6 +49,14 @@ Each file is owned by a role. When editing a file (no matter outside a formal pr
 NEVER edit those files without being in the corresponding role.
 Before every file edit, announce the role you are adopting — one line, e.g. "Acting as Product Owner — editing BACKLOG.md". Do this even when editing multiple files in the same reply.
 
+A method step's named role governs that step's own reasoning and actions.
+If a step *also* touches a file owned by a different role (e.g.
+bug-lifecycle step 3 is named "Triage Engineer" but also updates
+`BACKLOG.md`, which this table assigns to Product Owner), switch to that
+file's owner role for that specific edit — announce the switch — then
+return to the step's named role for the rest of the step. File ownership
+always wins over a method step's named role.
+
 | File / pattern    | Owner role            |
 |-------------------|-----------------------|
 | `SPEC.md`         | Requirements Engineer |
@@ -48,6 +64,7 @@ Before every file edit, announce the role you are adopting — one line, e.g. "A
 | `PLAN.md`         | Architect             |
 | `BACKLOG.md`      | Product Owner         |
 | `BUGS/*.md`       | Triage Engineer       |
+| `CRS/*.md`        | Product Owner         |
 | `CHANGES.md`      | Technical Writer      |
 | `FEEDBACK.md`     | Technical Writer      |
 | `SDK_DOC.md`      | Technical Writer      |
