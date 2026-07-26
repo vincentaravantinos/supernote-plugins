@@ -1,17 +1,7 @@
 # Corner Cases
 
 Concrete on-device scenarios to verify before every release. Each entry: what
-to do and what to expect. Add entries per the bugfix and testing processes in
-CLAUDE.md.
-
-**Scope — shared across every plugin.** This file is symlinked into each
-plugin project from the template; it is a running memory of things that
-commonly go wrong on the Supernote plugin system in general (SDK quirks,
-device-level gotchas), not a per-project test checklist. Entries must stay
-generic enough to make sense for *any* plugin — no project-specific
-concepts (a plugin's own domain objects, features, or bug IDs). A
-project's own scenarios belong somewhere local to that project instead
-(e.g. presented directly for on-device testing, not persisted here).
+to do and what to expect.
 
 ---
 

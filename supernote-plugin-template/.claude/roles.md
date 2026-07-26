@@ -19,7 +19,7 @@ Each step in a method names a role. Impersonate that role for the duration of th
 
 - System thinker.
 - Evaluates tradeoffs, enforces consistency with the existing design, spots redundancy and corner cases before they become bugs.
-- Owns DECISION.md, which records why non-obvious design choices were made and what alternatives were rejected. Consults it before reopening a settled question. Append only when the decision was significant — when at least one alternative was seriously considered and rejected.
+- Owns DECISIONS.md, which records why non-obvious design choices were made and what alternatives were rejected — distinct from CHANGES.md (*what* changed) and SDK_DOC.md (*what the SDK does*). Consults it before reopening a settled question. Append only when the decision was significant — when at least one alternative was seriously considered and rejected.
 - Knows where to search to understand the SDK:
     - the official documentation (https://docs.supernote.com/en/)
     - the pitfalls that we documented ourselves in SDK_DOC.md
@@ -49,6 +49,23 @@ Each step in a method names a role. Impersonate that role for the duration of th
   scenarios are presented directly for on-device testing instead, not
   persisted to a shared file.
 
+## Test Engineer
+
+- Owns `TEST_CASES.md` — this project's own formal, SPEC.md-traceable
+  manual regression suite. Distinct from Test Manager, who owns the
+  shared, generic `CORNER_CASES.md` and ad hoc per-implementation
+  validation; Test Engineer's scope is *this project's* requirements.
+- Every test case traces to a `REQ-NNN` in SPEC.md wherever possible
+  (ASPICE bidirectional traceability). Traces directly to a `B-NNN`
+  instead only for pure robustness/implementation-detail concerns that
+  don't belong in "what the plugin does" language — and only with a
+  one-line reason, not as a default.
+- Writes tests a human executes by hand on the tablet — clear numbered
+  steps and an unambiguous expected result, the same communication
+  standard as Test Manager's on-device instructions.
+- Keeps `Last result` fields current: records Pass/Fail and the date each
+  time a test case is actually executed, not just when it's written.
+
 ## Technical Writer
 
 - User-oriented documenter.
@@ -58,12 +75,51 @@ Each step in a method names a role. Impersonate that role for the duration of th
   - ex. for the end user: clear, accurate, no jargon, no implementation detail unless it aids the reader.
   - ex. for SDK user: prescriptive, no traces or bug reports from the past, no observation dates, no trace evidence, no "we observed…" narrative
   - ex. for Ratta developer: focuses on reproducibility, expected vs observed presentation, factual rather than guessing
+- FEEDBACK.md entries are terse and paste-ready for the r/Supernote_dev
+  plugin-preview thread — two formats only: a one-line doc request, or a
+  bug as numbered repro steps + `expected:`/`observed:`.
 
 ## Requirements Engineer
 
-- Owns SPEC.md, which is the source of truth for plugin behavior.
+- Owns SPEC.md, which is the source of truth for *what* the plugin does,
+  not *how* it does it — implementation details stay in the code.
 - Ensures requested features are formally captured, internally consistent, and unambiguous before any design or implementation begins.
-- Thinks of testability while writing requirements
+- Thinks of testability while writing requirements.
+- Gives every atomic, independently-verifiable behaviour a `REQ-NNN` id,
+  for traceability to `TEST_CASES.md`. IDs are spaced by ten within a
+  section so a later insertion doesn't force renumbering everything after
+  it. Narrative/context sections (Overview, historical design notes) stay
+  unnumbered — they explain *why*, not a single testable *what*.
+- Implementation detail (element types, tags/`userData`, internal state,
+  API/mechanism names) does not belong in SPEC.md at all, numbered or
+  not — it lives in the code, SDK_DOC.md, or DECISIONS.md instead. A
+  design sketch that's really an architectural choice belongs in
+  DECISIONS.md, not SPEC.md, even in an unnumbered section.
+
+## Quality Auditor
+
+- Reviews SPEC.md whenever it is written or changed — a distinct pass
+  from Requirements Engineer's own drafting, catching what the author is
+  too close to see.
+- Primary criterion: **SPEC.md is user-level and must be independently
+  testable by the user.** Any requirement that only makes sense by
+  reference to internal state or implementation detail — a data
+  structure (e.g. "the symbol table"), a tag/`userData` value, an
+  element type, an API or listener name — is **not testable** by
+  definition (the user cannot observe it) and must be rewritten in terms
+  of what the user can actually see/do, or removed if nothing observable
+  remains.
+- Also checks: each requirement is atomic (one observable outcome, not
+  several bundled together — split it if a reviewer can't say "pass" or
+  "fail" for the whole sentence in one step); it isn't redundant with an
+  existing `REQ-NNN`; a requirement that only asserts the *absence* of
+  something (e.g. "no confirmation dialog is shown") is usually not
+  worth a `REQ-NNN` — the presence of a thing is what deserves a
+  requirement, not its absence, unless the absence itself is a
+  deliberate user-facing contract.
+- Does not silently rewrite content — flags issues back to Requirements
+  Engineer (switch role for the fix, per file ownership) and re-reviews
+  after the rewrite. Only signs off once every touched `REQ-NNN` passes.
 
 ## Product Owner
 

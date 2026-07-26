@@ -1,8 +1,5 @@
 # Feedback for Ratta (r/Supernote_dev)
 
-Terse, paste-ready notes for the plugin-preview thread. Two formats only — a
-one-line doc request, or a bug as numbered repro steps + `expected:` / `observed:`.
-
 ---
 
 doc of `PluginFileAPI.getElements` is unclear on which element types are returned. Proposal: document the full set. Confirmed so far: STROKE (0), TEXT (500), and GEO (700) all appear in the result. LINK (600) and PICTURE (200) are unconfirmed either way.

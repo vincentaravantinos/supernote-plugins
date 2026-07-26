@@ -3,8 +3,7 @@
 A complement to the official plugin-SDK docs (https://docs.supernote.com/en),
 covering behavior they don't document or leave ambiguous. Written for plugin
 authors using the API: each section states how an API behaves and how to use it
-correctly. Keep entries factual and concise — describe the API, not how we
-discovered it.
+correctly.
 
 ---
 

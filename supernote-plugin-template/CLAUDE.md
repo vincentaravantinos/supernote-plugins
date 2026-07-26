@@ -3,10 +3,10 @@
 Before starting any task, ask the user which process to follow.
 
 **Implementation is never a directly selectable answer to that question.** It
-is a sub-process, only ever entered from inside Feature (step 3), Change
+is a sub-process, only ever entered from inside Feature (step 4), Change
 Request (step 3a), or Bug investigation (step 8) — all three own the PLAN.md
 that Implementation requires as input, and each has a wrap-up step (Feature
-step 4; Change Request step 4; bug-lifecycle step 3) that Implementation
+step 6; Change Request step 4; bug-lifecycle step 3) that Implementation
 itself does not perform.
 
 **Feature is also never a directly selectable answer.** A user request for
@@ -22,12 +22,12 @@ straight to Implementation skips it.
 
 | Process           | Triggers                                          | Inputs                           | Outputs                                                                                                                  | Method                                 |
 |-------------------|---------------------------------------------------|----------------------------------|--------------------------------------------------------------------------------------------------------------------------|----------------------------------------|
-| Bug investigation | User reports a bug, crash, or unexpected behavior | Bug description; optional logcat | Fixed code; BUGS/ and BACKLOG.md updated; CHANGES.md, SDK_DOC.md, FEEDBACK.md, CORNER_CASES.md updated as needed; commit | `.claude/methods/bug-investigation.md` |
+| Bug investigation | User reports a bug, crash, or unexpected behavior | Bug description; optional logcat | Fixed code; BUGS/ and BACKLOG.md updated; CHANGES.md, SDK_DOC.md, FEEDBACK.md, CORNER_CASES.md, TEST_CASES.md updated as needed; commit | `.claude/methods/bug-investigation.md` |
 | Change Request    | User requests new functionality or a change to existing behavior | Request description | CRS/ and BACKLOG.md updated; either fast-tracked (Implementation) or escalated (Feature) | `.claude/methods/change-request.md`    |
-| Feature *(sub-process only, see above — not a valid answer to "which process")* | Entered from Change Request step 3b (high impact) | Request description; CR file | Implemented feature; BACKLOG.md updated; CHANGES.md, DECISIONS.md, SPEC.md updated; commit | `.claude/methods/feature.md`           |
-| Implementation *(sub-process only, see above — not a valid answer to "which process")* | Entered from Feature step 3, Change Request step 3a, or Bug investigation step 8 | PLAN.md | Implemented code; PLAN.md marked up; commit per step | `.claude/methods/implementation.md`    |
+| Feature *(sub-process only, see above — not a valid answer to "which process")* | Entered from Change Request step 3b (high impact) | Request description; CR file | Implemented feature; BACKLOG.md updated; CHANGES.md, DECISIONS.md, SPEC.md, TEST_CASES.md updated; commit | `.claude/methods/feature.md`           |
+| Implementation *(sub-process only, see above — not a valid answer to "which process")* | Entered from Feature step 4, Change Request step 3a, or Bug investigation step 8 | PLAN.md | Implemented code; PLAN.md marked up; commit per step | `.claude/methods/implementation.md`    |
 | Release           | User asks for a release                           | Codebase; CHANGES.md             | Reviewed code; updated README.md; release build                                                                          | `.claude/methods/release.md`           |
-| Testing           | Before a release or after a non-trivial change    | CORNER_CASES.md                  | All scenarios verified or entries updated                                                                                | `.claude/methods/testing.md`           |
+| Testing           | Before a release or after a non-trivial change    | CORNER_CASES.md; TEST_CASES.md   | All scenarios verified or entries updated                                                                                | `.claude/methods/testing.md`           |
 
 Follow the method for the active process step by step, impersonating the role indicated in the corresponding step (every time as 'senior', i.e., if you see the role is 'developer', impersonate a 'senior developer'). All roles are described in `.claude/roles.md`.
 
@@ -70,6 +70,7 @@ always wins over a method step's named role.
 | `SDK_DOC.md`      | Technical Writer      |
 | `README.md`       | Technical Writer      |
 | `CORNER_CASES.md`          | Test Manager          |
+| `TEST_CASES.md`            | Test Engineer         |
 | `CLAUDE.md`                | PMT Expert            |
 | `.claude/methods/*.md`     | PMT Expert            |
 | `.claude/roles.md`         | PMT Expert            |
@@ -88,7 +89,7 @@ Start every reply with a process banner — NO EXCEPTIONS, even for short answer
   ```
   > **<Name> process — step N — Acting as <Role>**
   ```
-- **Mid-process, inside one or more called sub-processes** (e.g. Feature step 3 calls Implementation): chain with `›`, one segment per nesting level, role at the end:
+- **Mid-process, inside one or more called sub-processes** (e.g. Feature step 4 calls Implementation): chain with `›`, one segment per nesting level, role at the end:
   ```
   > **<Outer> process — step N › <Inner> process — step M — Acting as <Role>**
   > **<Outer> process — step N › <Middle> process — step M › <Inner> process — step P — Acting as <Role>**
