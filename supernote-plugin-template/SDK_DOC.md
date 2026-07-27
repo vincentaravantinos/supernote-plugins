@@ -618,6 +618,30 @@ page).
 
 ---
 
+## `modifyElements` on a stroke link fails if batched with the strokes its `controlTrailNums` references
+
+Modifying a `category = 1` stroke link's `userData` in the *same*
+`modifyElements` call as the strokes its own `controlTrailNums` lists fails
+with **error 502** ("Invalid element index for the link. Corresponding
+element not found. Cannot call the API!"), even though every element in the
+batch is a real, currently-existing element (confirmed via a fresh
+`getElements` read immediately before the call). Splitting into two separate
+`modifyElements` calls — the strokes first, the link on its own right after —
+succeeds for both, with no other change needed:
+
+```typescript
+await PluginFileAPI.modifyElements(notePath, page, strokeEls); // strokes first
+await PluginFileAPI.modifyElements(notePath, page, [linkEl]);  // link alone, after
+```
+
+Not confirmed whether this is specific to stroke links referencing elements
+also present in the same batch, or a more general "don't batch a link with
+its own referenced elements" constraint — treat any `modifyElements` call
+that mixes a link with elements its own fields point to as suspect until
+proven otherwise, and split defensively.
+
+---
+
 ## Stroke re-insertion requires EMR coordinate rescaling
 
 Points drained from an existing stroke via `stroke.points.getRange()` are in
