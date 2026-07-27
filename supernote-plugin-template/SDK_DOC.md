@@ -303,7 +303,7 @@ open, fire `onButtonPress` the same way, and are not gated by an
 
 ---
 
-## JS timers don't fire while the plugin is idle
+## JS timers — and `requestAnimationFrame` — don't fire while the plugin is idle
 
 `setTimeout` / `setInterval` callbacks only run when the JS runtime is being
 ticked by something else — a native event (button press, motion event) or an
@@ -312,10 +312,30 @@ awaiting), the event loop is **not pumped** and scheduled callbacks do **not**
 fire; they flush late, the next time the runtime is woken. Verified with a
 `setInterval` heartbeat: silent at rest, ticking only during an active operation.
 
-Consequence: do not rely on a deferred timer to do work after user input ends
-(e.g. a debounce that runs "300 ms after the last touch"). It will not fire until
-the next touch. Trigger such work directly from the input event instead, and
-coalesce with a guard/flag rather than a timer.
+**`requestAnimationFrame` is subject to the same restriction**, including the
+common double-rAF "wait for the next frame to have committed" pattern used to
+avoid the render race described in *`showPluginView()`'s return value doesn't
+guarantee a visible refresh*, further down this file. If the device goes idle
+right after the first `await` inside that wait, the queued `rAF` callbacks
+simply don't run — not for a moment, but indefinitely — until some *unrelated*
+later touch/button press pumps the runtime again. Confirmed on-device: a
+double-rAF wait sat unresolved for 96.9 seconds, resolving the instant a
+different button was pressed.
+
+Consequences:
+- Do not rely on a deferred timer to do work after user input ends (e.g. a
+  debounce that runs "300 ms after the last touch"). It will not fire until
+  the next touch. Trigger such work directly from the input event instead, and
+  coalesce with a guard/flag rather than a timer.
+- An indefinitely-deferred `await` (timer or `rAF`) is worse than one that
+  simply fails: it can make an operation that appears abandoned actually
+  resume much later, concurrently with whatever the *next* operation started
+  in the meantime. If that later operation was let through by some staleness
+  self-heal on a lock the first operation was still (if invisibly) holding,
+  both can end up mutating the same data at once. Prefer not awaiting `rAF`/a
+  timer across a point where the user could plausibly go idle; if a render
+  race genuinely needs to be waited out, bound the wait with a real timeout
+  rather than trusting it to always resolve promptly.
 
 ## Non-blocking UI: the plugin's own view
 
@@ -818,11 +838,28 @@ update that changes what the view renders (e.g. a `showBusy()`-style
 flag), React's render from that update is not guaranteed to have
 committed/painted before the reveal — the native view can be shown
 holding stale (pre-update) content, and nothing then forces a second
-paint. Fix: wait for the next frame to have actually been committed
-before calling `showPluginView()` — a double `requestAnimationFrame`
+paint.
+
+A double `requestAnimationFrame` wait
 (`await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`)
-is the standard RN technique for this. Confirmed fixed on-device across
-two independent call sites after applying this.
+before `showPluginView()` is the standard RN technique for "wait until the
+next frame has committed," and was tried as the fix here. **Use it with
+caution, or avoid it**: `requestAnimationFrame` doesn't fire while the
+plugin is idle (see *JS timers — and `requestAnimationFrame` — don't fire
+while the plugin is idle*, above), so this wait can hang indefinitely if
+nothing pumps the runtime again — confirmed on-device, a 96.9-second
+stall in one real case, which then let a second operation start
+concurrently with the first once it finally resumed. Follow-up testing
+across four call sites in one plugin found the double-rAF wait wasn't
+actually necessary at any of them once removed outright — in every case
+there was enough real async work between the state update and its
+eventual render (or, at one call site, a reordering that moved the state
+update earlier) to let React paint the update on its own, without an
+explicit wait. **Prefer restructuring the call sequence so genuine
+subsequent async work (however small) sits between the state update and
+`showPluginView()`, rather than an explicit rAF wait** — and if a wait is
+still used, bound it with a real timeout so it can never hang
+indefinitely.
 
 ---
 

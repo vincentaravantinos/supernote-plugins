@@ -106,9 +106,24 @@ on first reveal, not whatever it last rendered. If `showPluginView()` is
 called before the framework's render from that state change has actually
 committed/painted, the native view can be revealed holding stale content,
 and nothing then forces a second paint — easy to misdiagnose as a
-hardware/display limitation when it's really a plain render race. Fix:
-wait for the next frame to have committed (e.g. a double
-`requestAnimationFrame`) between the state change and `showPluginView()`.
+hardware/display limitation when it's really a plain render race.
+
 Also check the reverse ordering mistake: any expensive/slow validation
 work placed *before* the state change and reveal leaves that entire wait
-with no feedback at all, regardless of the race above.
+with no feedback at all, regardless of the race above. Prefer fixing that
+ordering (state change + reveal *before* the slow work) over adding an
+explicit wait — the slow work itself then gives the framework ample
+opportunity to paint the update, with no extra machinery needed.
+
+**Avoid fixing the race with an explicit `requestAnimationFrame` wait if
+you can restructure the ordering instead.** A double-rAF "wait for the
+next frame to commit" is a real technique, but `requestAnimationFrame`
+doesn't fire while the plugin is idle (see SDK_DOC.md) — if the device
+goes idle right after such a wait begins, it can hang far longer than a
+frame, and resume only once some *later, unrelated* touch pumps the
+runtime again. Verify any such wait is either removed in favor of an
+ordering fix, or bounded by a real timeout — an unbounded wait here can
+let a stalled operation resume concurrently with whatever the user does
+next, corrupting both (confirmed on-device: a stuck go-to-definition
+highlight resumed 96.9 seconds late, mid-way through an unrelated
+redefine on the same page).

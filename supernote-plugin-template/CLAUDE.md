@@ -4,7 +4,7 @@ Before starting any task, ask the user which process to follow.
 
 **Implementation is never a directly selectable answer to that question.** It
 is a sub-process, only ever entered from inside Feature (step 4), Change
-Request (step 3a), or Bug investigation (step 8) — all three own the PLAN.md
+Request (step 3a), or Bug investigation (step 9) — all three own the PLAN.md
 that Implementation requires as input, and each has a wrap-up step (Feature
 step 6; Change Request step 4; bug-lifecycle step 3) that Implementation
 itself does not perform.
@@ -25,9 +25,9 @@ straight to Implementation skips it.
 | Bug investigation | User reports a bug, crash, or unexpected behavior | Bug description; optional logcat | Fixed code; BUGS/ and BACKLOG.md updated; CHANGES.md, SDK_DOC.md, FEEDBACK.md, CORNER_CASES.md, TEST_CASES.md updated as needed; commit | `.claude/methods/bug-investigation.md` |
 | Change Request    | User requests new functionality or a change to existing behavior | Request description | CRS/ and BACKLOG.md updated; either fast-tracked (Implementation) or escalated (Feature) | `.claude/methods/change-request.md`    |
 | Feature *(sub-process only, see above — not a valid answer to "which process")* | Entered from Change Request step 3b (high impact) | Request description; CR file | Implemented feature; BACKLOG.md updated; CHANGES.md, DECISIONS.md, SPEC.md, TEST_CASES.md updated; commit | `.claude/methods/feature.md`           |
-| Implementation *(sub-process only, see above — not a valid answer to "which process")* | Entered from Feature step 4, Change Request step 3a, or Bug investigation step 8 | PLAN.md | Implemented code; PLAN.md marked up; commit per step | `.claude/methods/implementation.md`    |
+| Implementation *(sub-process only, see above — not a valid answer to "which process")* | Entered from Feature step 4, Change Request step 3a, or Bug investigation step 9 | PLAN.md | Implemented code; PLAN.md marked up; commit per step | `.claude/methods/implementation.md`    |
 | Release           | User asks for a release                           | Codebase; CHANGES.md             | Reviewed code; updated README.md; release build                                                                          | `.claude/methods/release.md`           |
-| Testing           | Before a release or after a non-trivial change    | CORNER_CASES.md; TEST_CASES.md   | All scenarios verified or entries updated                                                                                | `.claude/methods/testing.md`           |
+| Testing           | Before a release or after a non-trivial change    | TEST_CASES.md                    | All scenarios verified or entries updated                                                                                | `.claude/methods/testing.md`           |
 
 Follow the method for the active process step by step, impersonating the role indicated in the corresponding step (every time as 'senior', i.e., if you see the role is 'developer', impersonate a 'senior developer'). All roles are described in `.claude/roles.md`.
 
@@ -119,6 +119,6 @@ When a new topic arises mid-process (e.g. a bug discovered while testing a featu
 - Resume: <concrete instruction: exactly what to do next when returning>
 ```
 
-**Pop** — once the interrupting process is done, read the top frame aloud, delete it from `STACK.md`, and ask the user if they want to resume now.
+**Pop** — once the interrupting process is done, read the top frame aloud, delete it from `STACK.md`, and ask the user if they want to resume now. This summary is its own reply — no tool calls, no resumed action, in the same turn. Do this every time a frame is popped, even if the user has already said to go ahead; a one-line "resuming X" is not enough. Only take the first action of the resumed process after the user responds to the summary.
 
 If `STACK.md` has frames, add `[↩ N interrupted]` to the process banner.

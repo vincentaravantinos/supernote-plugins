@@ -1,6 +1,18 @@
 # Method: Testing
 
-| # | Step                    | Role          | Instructions                                                                                                                                                                                                                                                   |
-|---|-------------------------|---------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1 | Verify all corner cases | Test manager  | Go through CORNER_CASES.md and verify each listed scenario on-device. If it passes: note it. If it fails: open a bug investigation. If it is no longer applicable (behaviour intentionally changed, feature removed): update or remove the entry and note why. |
-| 2 | Verify all test cases   | Test Engineer | Go through TEST_CASES.md one at a time: state the steps, wait for the user to execute them on-device and report what happened, then record `Last result: Pass/Fail (date)` directly in the entry. If it fails: open a bug investigation (link the new bug back into the test case's result). If a traced `REQ-NNN` no longer exists (requirement changed/removed): update or remove the test case and note why. |
+Corner cases are not walked separately here — an applicable one is already
+a `REQ-NNN` in SPEC.md (Requirements Engineer promotes relevant
+`CORNER_CASES.md` entries when drafting/amending requirements, see
+`roles.md`) and therefore already has a `TEST_CASES.md` entry tracing to
+it.
+
+If the project has a `scripts/run-tests.js` (or equivalent `npm run
+test:cases`), use it instead of narrating TEST_CASES.md's entries
+conversationally — it presents each case's steps and expected result
+verbatim (not paraphrased) and writes `last_result` back deterministically,
+which is a stronger reproducibility story than an LLM re-describing the
+same entry differently each run.
+
+| # | Step                  | Role          | Instructions                                                                                                                                                                                                                                                                                                                                                                                                    |
+|---|-----------------------|---------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1 | Verify all test cases | Test Engineer | Run the test-case script (e.g. `npm run test:cases`; `--pending` to skip already-recorded cases, `--case TC-NNN` for a single one) so the user can execute each case on-device and record Pass/Fail as they go. Afterward, review the results: for each Fail, open a bug investigation and link it into that test case's recorded note. If a traced `REQ-NNN` no longer exists (requirement changed/removed): update or remove the test case and note why. |

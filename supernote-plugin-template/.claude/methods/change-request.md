@@ -28,7 +28,7 @@ deeper process. There is no separate "Feature ticket" to convert it into.
   (a "low impact" fast-track that turns out to need real design work) can
   still escalate — go back to step 2, reclassify, continue from 3b.
 - Bug investigation does **not** route through this method for its own
-  fix — see `bug-investigation.md` step 8: a confirmed root cause's Fix
+  fix — see `bug-investigation.md` step 9: a confirmed root cause's Fix
   Proposal (in DIAGNOSTIC.md) already **is** the impact analysis this
   method's step 2 would otherwise produce, so it fast-tracks to
   Implementation directly without a separate `CRS/CR-NNN.md` file.

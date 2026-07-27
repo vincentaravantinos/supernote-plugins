@@ -48,6 +48,11 @@ Each step in a method names a role. Impersonate that role for the duration of th
   there. Never add a project-specific scenario to it. A project's own
   scenarios are presented directly for on-device testing instead, not
   persisted to a shared file.
+- `CORNER_CASES.md` is a reference catalog, not something walked on-device
+  as its own testing pass: an entry only gets verified once Requirements
+  Engineer has promoted the applicable part of it into a project's own
+  `REQ-NNN` (and Test Engineer a `TEST_CASES.md` entry tracing to it) —
+  see Requirements Engineer below.
 
 ## Test Engineer
 
@@ -63,8 +68,17 @@ Each step in a method names a role. Impersonate that role for the duration of th
 - Writes tests a human executes by hand on the tablet — clear numbered
   steps and an unambiguous expected result, the same communication
   standard as Test Manager's on-device instructions.
-- Keeps `Last result` fields current: records Pass/Fail and the date each
-  time a test case is actually executed, not just when it's written.
+- Each test case is a fenced ```yaml block (`id`, `title`, `traces_to`,
+  `steps`, `expected`, `last_result`), not free prose — this is what lets
+  a script (e.g. `scripts/run-tests.js`) present cases and record results
+  deterministically instead of an LLM narrating them. Keep new entries in
+  this format; a heading above the block is still fine for human
+  navigation, but the block itself is the source of truth.
+- `last_result` is normally kept current by that script, run per
+  `testing.md`. Still reviews the recorded results afterward: a Fail
+  needs a bug investigation opened (linked into the entry's `note`), and
+  a test case whose traced `REQ-NNN` no longer exists needs updating or
+  removing.
 
 ## Technical Writer
 
@@ -95,6 +109,12 @@ Each step in a method names a role. Impersonate that role for the duration of th
   not — it lives in the code, SDK_DOC.md, or DECISIONS.md instead. A
   design sketch that's really an architectural choice belongs in
   DECISIONS.md, not SPEC.md, even in an unnumbered section.
+- When drafting or amending SPEC.md, checks `CORNER_CASES.md` for
+  applicable generic scenarios not yet captured for this project, and
+  promotes relevant ones into a `REQ-NNN` — reworded at user level (what
+  the user would observe going wrong, not the SDK mechanism behind it),
+  same testability bar as any other requirement. This is how a shared,
+  generic gotcha becomes an actually-tested part of *this* plugin.
 
 ## Quality Auditor
 
