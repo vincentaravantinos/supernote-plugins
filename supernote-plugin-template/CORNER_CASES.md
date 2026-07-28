@@ -127,3 +127,24 @@ let a stalled operation resume concurrently with whatever the user does
 next, corrupting both (confirmed on-device: a stuck go-to-definition
 highlight resumed 96.9 seconds late, mid-way through an unrelated
 redefine on the same page).
+
+---
+
+## A pen tap on a native dialog button leaves a stray ink mark on the page underneath
+
+For any plugin using a native dialog (`Alert.alert`, `alert()`,
+`NativeUIUtils.showRattaDialog`, etc.) on this hardware: the pen's EMR
+contact on the dialog's button is seen independently by the note-taking
+surface underneath, leaving a stray ink stroke, regardless of the touch
+layer correctly dismissing the dialog itself (confirmed on multiple
+distinct call sites — B-026, B-036 in the Symbol Definition plugin).
+Verify every plugin dialog either:
+- is genuinely unavoidable and reported to Ratta as a platform issue
+  (see FEEDBACK.md), or
+- is replaced with the plugin's own view (`showPluginView()`) so the
+  dismiss tap is handled entirely within the plugin's own surface rather
+  than a native dialog sitting over the note.
+
+A confirmation/result dialog whose information is already redundant with
+a visible on-page change (e.g. an underline appearing) can often be
+removed outright instead of replaced — the simplest fix, when it applies.

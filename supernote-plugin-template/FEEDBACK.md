@@ -62,6 +62,13 @@ Bug: `reloadFile` after a file-level write discards unsaved strokes.
 expected: only the targeted element changes; the hand-drawn strokes remain.
 observed: all unsaved hand-drawn strokes disappear (cache is overwritten from the real file, which never received them).
 
+Bug: after reinstalling a plugin (e.g. pushing an updated `.snplg` while the plugin manager's "already installed" prompt briefly shows Settings), the plugin host's notion of the current foreground client binder gets stuck pointing at `com.ratta.settings` indefinitely, even after the user returns to and keeps using the Notes app normally.
+1. Push an updated `.snplg` for an already-installed plugin to the device (or otherwise trigger the "System plugin already exists" install-manager flow), which briefly foregrounds `com.ratta.settings/com.ratta.settings.SettingsActivity`.
+2. Return to the Notes app and confirm it resumes normally (`NoteInsidePagesActivity: onResume: previousForegroundApp: com.ratta.settings` is logged correctly).
+3. From the plugin, call any `PluginCommAPI`/`PluginFileAPI` method that resolves the current client (e.g. `getCurrentFilePath`).
+expected: the call resolves against the Notes app's client, since that is the actual foreground app.
+observed: `PluginManager: toTopClientBinder` keeps logging `clientBinder:com.ratta.settings/com.ratta.supernote.pluginclient.PluginClientService` — the host never re-resolves the top client to the Notes app. Every subsequent plugin call fails to bind (`PluginClientBinder: requestClient binder:null==false`) and silently hangs; the plugin appears to do nothing when its button is pressed. Persists even after force-stopping the Notes app and reopening it — only clears after force-stopping the plugin host process itself (`com.ratta.supernote.pluginhost`), which is not something an end user can do without ADB.
+
 Bug: `getNoteSystemTemplates`'s returned `vUri`/`hUri` do not work as the `template` param for `insertNotePage`.
 1. Call `PluginCommAPI.getNoteSystemTemplates()`, take any entry's `vUri` (e.g. `android.resource://com.symbol_definition/drawable/style_white`).
 2. Call `PluginFileAPI.insertNotePage({notePath, page, template: vUri})`.
