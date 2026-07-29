@@ -34,6 +34,12 @@ Bug: `getElements(page, notePath)` returns a different page's elements when call
 4. expected: `getElements(page=0)` returns page 0's elements (def strokes).
 5. observed: `getElements(page=0)` returns page 1's elements (ref strokes) while navigation is in flight. The element cache for page 0 is poisoned with page 1's data until a `reloadFile()` is issued after navigation settles.
 
+Bug: `modifyElements` and `replaceElements` both fail with error 502 ("Invalid element index for the link. Corresponding element not found.") when a stroke link (`category = 1`) and the strokes its own `controlTrailNums` lists are both present in the same call — even when every element in the batch genuinely exists (confirmed via a fresh `getElements` immediately before) and even when the link itself isn't one of the elements being changed.
+1. `getElements` a page containing a stroke link and the strokes it covers.
+2. Call `modifyElements` (or `replaceElements`) with an array containing both the link and its covered strokes.
+expected: the call succeeds, updating whichever elements were actually meant to change.
+observed: fails with error 502. Splitting into two calls (strokes first, link alone right after) succeeds for both with no other change needed.
+
 Bug: `insertElements` does not preserve an element's position on re-insert.
 1. `getElements` on a page, keep one stroke element.
 2. `insertElements` that same element back into the page.

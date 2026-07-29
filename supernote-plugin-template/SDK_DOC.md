@@ -640,6 +640,15 @@ its own referenced elements" constraint — treat any `modifyElements` call
 that mixes a link with elements its own fields point to as suspect until
 proven otherwise, and split defensively.
 
+`replaceElements(notePath, page, elements[])` hits the identical error 502
+for the identical reason — confirmed on-device: passing a full page's
+element set where a stroke link and the strokes its `controlTrailNums`
+covers are both present in the array fails the same way, even when the
+link itself isn't one of the elements being changed. Treat this as the
+same underlying constraint as above, not a separate one, and split any
+`replaceElements` call the same way if it needs to touch both a link and
+elements it references.
+
 ---
 
 ## Stroke re-insertion requires EMR coordinate rescaling
