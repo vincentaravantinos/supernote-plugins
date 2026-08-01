@@ -903,3 +903,33 @@ is undocumented on which button maps to which boolean. Confirmed on-device:
 the **right** button (`rightBtnText`) resolves `true`; the **left** button
 (`leftBtnText`) resolves `false`. `isSuccess` did not visibly change dialog
 behavior in this test — likely purely cosmetic (icon/styling).
+
+---
+
+## Positioning a plugin-view React element to match note content: page coordinates are physical px, RN styles are dp
+
+Note-rendering coordinates — `PluginFileAPI.getPageSize()`'s result,
+`PointUtils.getRealMaxX/Y`, and anything derived from them (e.g.
+`emrBboxToScreenRect`'s output, already used elsewhere for GEO element
+placement and tap hit-testing) — are in **raw physical pixels**, matching
+the note's own rendering bitmap (confirmed via `NotePresenter`'s own
+logcat output reporting the same `bitmapWidth`/`bitmapHeight` as
+`getPageSize()`).
+
+React Native `View` styles (`left`/`top`/`width`/`height`, and RN's own
+`Dimensions.get('window'|'screen')`) are in **density-independent
+pixels**. On the device tested, `getPageSize()` returned `1404x1872`
+while `Dimensions.get('window')` returned `~994x1325` for the same
+screen — a ratio of ~1.4125, matching `PixelRatio.get()`.
+
+Feeding a physical-pixel rect straight into a React `View`'s absolute
+position/size style renders it shifted down-right and oversized (each
+value ends up ~1.4x too large, compounding into both a translation and
+a scale error simultaneously — deceptively easy to mistake for a
+coordinate-origin/inset bug rather than a units bug). Fix: divide every
+physical-pixel value by `PixelRatio.get()` before handing it to a
+React Native style. Every other on-screen positioning task in this
+plugin either goes through native element placement (already in
+physical px, correct as-is) or centers itself (`justifyContent:
+'center'`, sidesteps the issue) — this conversion is only needed when a
+React element must align with a *specific* note-content location.
