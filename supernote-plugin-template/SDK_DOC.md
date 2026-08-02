@@ -346,10 +346,17 @@ rightBtnText, isSuccess)` takes arbitrary text. The only non-blocking UI surface
 is the plugin's **own React view**, toggled with `PluginManager.showPluginView()`
 / `closePluginView()` (the component registered via `AppRegistry`). Showing it
 does not block JS execution, so an operation can `showPluginView()`, do its work,
-then `closePluginView()` in a `finally`. Notes: e-ink does not alpha-blend (a
-translucent backdrop renders solid, blanking the canvas — use a transparent
-backdrop with only the visible widgets drawn), and there is no separate toast or
-spinner primitive.
+then `closePluginView()` in a `finally`. There is no separate toast or spinner
+primitive.
+
+**Translucent backgrounds do alpha-blend correctly.** An earlier version of
+this note claimed e-ink couldn't alpha-blend and a translucent backdrop would
+render solid, blanking the canvas underneath — contradicted by direct
+on-device testing (`symbol_definition`'s CR-020: a `rgba(0,0,0,0.5)` backdrop
+dimming the screen around a highlighted area rendered correctly, real
+translucency, content visible through it). Whatever the original claim was
+based on, it doesn't hold up as a general rule — don't assume a translucent
+`backgroundColor` will fail; try it.
 
 **`alert()` is silently suppressed while `showPluginView` is active** — calling
 it while the plugin view is showing does nothing, no dialog appears. This has
