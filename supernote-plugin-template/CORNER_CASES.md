@@ -148,3 +148,43 @@ Verify every plugin dialog either:
 A confirmation/result dialog whose information is already redundant with
 a visible on-page change (e.g. an underline appearing) can often be
 removed outright instead of replaced — the simplest fix, when it applies.
+
+---
+
+## Screen sleeping mid-operation tears down the plugin's view without notifying it
+
+For any plugin that shows its own view (`showPluginView()`) and can be
+mid-operation when the device's screen times out or is manually turned
+off: the host tears the plugin's view down on its own
+(`PluginApp: closePluginView set GONE`, confirmed in the native log
+immediately after `PowerManagerService: Going to sleep`) — with **no
+callback or event delivered to the plugin's JS**. Checked: neither
+`PluginManager.addPluginLifeListener({onStart, onStop})`'s `onStop` nor
+any other observable signal fires for this specific case (confirmed
+on-device with a clean, unconfounded test — screen asleep well past any
+plausible timeout, `onStop` simply never invoked).
+
+Consequences to verify for any plugin, not just this one:
+- Any operation `await`-ing user input at that moment (a picker, a
+  confirmation) is orphaned permanently — nothing can ever tap a button
+  that's been torn down, so that `await` never resolves. If a busy-guard/
+  single-flight lock is held for the duration, it now never releases
+  through the plugin's own normal cleanup path either.
+- Any native "disable input under my overlay" registration the host set
+  up for that view (e.g. suppressing pen strokes so they don't fall
+  through to the note) may likewise never get torn down through the
+  plugin's own code, since the code path that would do so is the one
+  that's now stuck.
+- A generic timeout-based self-heal for the lock (e.g. "assume stale
+  after N seconds") is not a full fix by itself: verify what happens if a
+  *second* operation is then allowed to start while the first is still
+  genuinely reachable/resumable — resolving the first's stuck wait (e.g.
+  as a cancellation) can let its own leftover code keep running and
+  clobber whatever the second operation has since set up, unless the
+  first's cleanup checks it hasn't been superseded before touching shared
+  state.
+
+Verify: put the plugin into a state where it's showing its own view and
+waiting on a tap, sleep the screen, wake it, and confirm the plugin fully
+recovers on the next interaction — no permanently stuck busy state, no
+disabled input, no silently-clobbered second attempt.

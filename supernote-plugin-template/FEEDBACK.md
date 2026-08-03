@@ -75,6 +75,12 @@ Bug: after reinstalling a plugin (e.g. pushing an updated `.snplg` while the plu
 expected: the call resolves against the Notes app's client, since that is the actual foreground app.
 observed: `PluginManager: toTopClientBinder` keeps logging `clientBinder:com.ratta.settings/com.ratta.supernote.pluginclient.PluginClientService` — the host never re-resolves the top client to the Notes app. Every subsequent plugin call fails to bind (`PluginClientBinder: requestClient binder:null==false`) and silently hangs; the plugin appears to do nothing when its button is pressed. Persists even after force-stopping the Notes app and reopening it — only clears after force-stopping the plugin host process itself (`com.ratta.supernote.pluginhost`), which is not something an end user can do without ADB.
 
+Bug: `getElements(page, notePath)` returns error 1207 ("The page does not exist. Cannot call the API!") for a page that demonstrably still exists and is visible in the UI, on a note that has been through many `removeNotePage`/`insertNotePage` cycles over a long session.
+1. Repeatedly regenerate a report-style page over a long session: append a page at the note's end, later remove it, append a new one at the new end — dozens of cycles across several hours.
+2. Call `getElements(page, notePath)` for a page well within the note's real, currently-displayed range (confirmed by manually navigating to it and seeing its content/blank state).
+expected: `getElements` succeeds (an empty result if the page is blank).
+observed: fails with `{code: 1207, message: "The page does not exist. Cannot call the API!"}` — repeatedly and deterministically across many separate calls spanning several minutes, not a one-off race. Suggests the host's internal page-count/index bookkeeping can desync from the note's real page count under sustained page insert/remove churn.
+
 Bug: `getNoteSystemTemplates`'s returned `vUri`/`hUri` do not work as the `template` param for `insertNotePage`.
 1. Call `PluginCommAPI.getNoteSystemTemplates()`, take any entry's `vUri` (e.g. `android.resource://com.symbol_definition/drawable/style_white`).
 2. Call `PluginFileAPI.insertNotePage({notePath, page, template: vUri})`.
