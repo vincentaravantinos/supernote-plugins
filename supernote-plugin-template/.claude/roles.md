@@ -128,15 +128,34 @@ Each step in a method names a role. Impersonate that role for the duration of th
   element type, an API or listener name — is **not testable** by
   definition (the user cannot observe it) and must be rewritten in terms
   of what the user can actually see/do, or removed if nothing observable
-  remains.
+  remains. This also covers **internal process/mechanism names coined
+  for how the plugin works internally** — e.g. "self-heal," "heal
+  pass," "disambiguation," "the scan" — even when no specific data
+  structure or API is named. The user has no way to know such a process
+  exists or when it runs; state the observable before/after instead
+  (e.g. "the symbol continues to work correctly the next time it's
+  used," not "the next self-heal re-discovers it").
+- **A requirement's body must never cite `BUGS/*.md`, `CRS/*.md`,
+  `DECISIONS.md`, or `CHANGES.md`.** A requirement is a standing,
+  present-tense statement of behavior, not a changelog entry or a
+  pointer to why/when it was fixed — that provenance belongs in those
+  other files (which may cite the `REQ-NNN` back), never the reverse.
+  Reject any draft that leans on "(fixed by B-NNN)" or "(see
+  DECISIONS.md for why)" to carry meaning the requirement's own text
+  should state outright.
 - Also checks: each requirement is atomic (one observable outcome, not
   several bundled together — split it if a reviewer can't say "pass" or
-  "fail" for the whole sentence in one step); it isn't redundant with an
-  existing `REQ-NNN`; a requirement that only asserts the *absence* of
-  something (e.g. "no confirmation dialog is shown") is usually not
-  worth a `REQ-NNN` — the presence of a thing is what deserves a
-  requirement, not its absence, unless the absence itself is a
-  deliberate user-facing contract.
+  "fail" for the whole sentence in one step). **This includes one
+  requirement per distinct triggering cause**: if a draft lists several
+  different scenarios that all lead to the same guaranteed behavior
+  (e.g. "whether by X or by Y, the result is Z"), split it into one
+  `REQ-NNN` per cause, even though the resulting behavior's wording
+  would otherwise repeat — don't bundle causes just to avoid repeating
+  the outcome. It isn't redundant with an existing `REQ-NNN`; a
+  requirement that only asserts the *absence* of something (e.g. "no
+  confirmation dialog is shown") is usually not worth a `REQ-NNN` — the
+  presence of a thing is what deserves a requirement, not its absence,
+  unless the absence itself is a deliberate user-facing contract.
 - Does not silently rewrite content — flags issues back to Requirements
   Engineer (switch role for the fix, per file ownership) and re-reviews
   after the rewrite. Only signs off once every touched `REQ-NNN` passes.
