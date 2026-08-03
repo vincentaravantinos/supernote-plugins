@@ -940,3 +940,34 @@ plugin either goes through native element placement (already in
 physical px, correct as-is) or centers itself (`justifyContent:
 'center'`, sidesteps the issue) — this conversion is only needed when a
 React element must align with a *specific* note-content location.
+
+---
+
+## The plugin's JS side appears to freeze when the host activity loses foreground focus — and its console output is lost, not just delayed
+
+Observed while debugging a tap that gets physically intercepted by a
+native UI element (e.g. one sitting on top of the note, causing the OS
+to switch to a different app/activity instead of keeping the note
+focused): `adb logcat` shows the touch event reaching the plugin
+(`PluginManager: dispatchTouchEvent` → `sendData2RN`) and the host
+activity (`NoteInsidePagesActivity`) pausing roughly 100-300ms later.
+Across two separate repros of this exact scenario, **zero** JS-side
+`console.log`/`console.warn`/`console.error` output appeared in logcat
+for the in-flight code — not immediately, not after the host activity
+resumed, not even several minutes later. This held even for older,
+unrelated, unconditional log lines already present elsewhere in the
+same plugin's code (e.g. a permanent diagnostic tag on an established
+code path), ruling out "this particular log call has a bug" — the
+absence is total for whatever was running at interception time.
+
+- Do not assume a missing log line means the corresponding code never
+  ran, when the trigger involves the host losing foreground focus
+  shortly after invoking the plugin. It may have started executing and
+  then been frozen mid-flight (any `await`ed native call left
+  unresolved), with its output never flushed to logcat at all — not
+  merely delayed.
+- Practical consequence for debugging this class of bug: don't rely on
+  logcat to confirm which code path fired. Prefer confirming via
+  observable on-device behavior (does the expected UI change appear,
+  does note content actually change) instead, when the interaction
+  under test can plausibly background the host.
