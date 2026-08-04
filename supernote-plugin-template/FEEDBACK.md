@@ -16,6 +16,10 @@ doc of landscape/split coordinate handling is missing, here is a proposal: expos
 
 doc/API for the physical side button is missing, here is a proposal: expose an `EventType` (or similar) for the device's physical side button press/release/held state. Today `EventType` only has `PEN_UP`, `IMPORT_STICKER`, and `MOTION_EVENT` — none of which observe the hardware side button — so a plugin cannot gate any behavior on it being held.
 
+Currently `registerMotionListener` forwards every single touch on screen — included toolbar, sidebar, menus — not just note content. The problem is that my plugins catch those touches as well but have no means to know that those touch events are not landing on the note itself. Then I start some code that does stuff assuming we're on the note but it fails in a way we can't control (typically navigating to another app or another note).
+
+Proposal: add an opt-in scope to `registerMotionListener`, e.g. `{noteContentOnly: true}`, to receive only touches on the note itself.
+
 ---
 
 Bug: calling `getElements` while a two-finger swipe gesture is in progress crashes the note app (`std::out_of_range` SIGABRT on the Binder thread, `pc 0x0d1cc0` in `libc++_shared.so`).
