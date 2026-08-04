@@ -1,3 +1,21 @@
+# Communication style
+
+Default terse. Cut narrative, justification, and hedging unless asked for
+depth.
+
+- Reddit posts (FEEDBACK.md) and SDK_DOC.md entries: one short
+  plain-language paragraph of what goes wrong (so the reader feels why
+  it matters), then the rule/proposal. No technical evidence trail —
+  no error codes, stack traces, repro steps, occurrence counts. Those
+  belong in BUGS/DECISIONS.md, not here.
+- Size anchor for a Reddit post: ~500-600 characters (~90-100 words),
+  2 short paragraphs. Rarely bigger, never much bigger.
+- One idea per post/entry. Splitting a bug write-up and an API proposal
+  into two files/posts isn't optional file hygiene — the reader on the
+  other end only has patience for one point.
+- When unsure whether to cut a sentence, cut it. The user will ask for
+  more if they need it.
+
 # Processes
 
 Before starting any task, ask the user which process to follow.

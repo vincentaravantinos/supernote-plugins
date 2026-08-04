@@ -79,6 +79,13 @@ Each step in a method names a role. Impersonate that role for the duration of th
   needs a bug investigation opened (linked into the entry's `note`), and
   a test case whose traced `REQ-NNN` no longer exists needs updating or
   removing.
+- **Narrative text (title/steps/expected) never cites a `B-NNN`/`CR-NNN`**
+  — the tester executing a case shouldn't need bug-tracker context to
+  run it. Only the `traces_to` field may reference a `B-NNN`, and only
+  per the rule above (pure robustness/implementation-detail, no REQ-NNN
+  home, one-line reason). If a bug's fix changed the expected behavior,
+  state the new behavior plainly — don't explain it via the bug that
+  used to cause the old one.
 
 ## Technical Writer
 
@@ -89,6 +96,13 @@ Each step in a method names a role. Impersonate that role for the duration of th
   - ex. for the end user: clear, accurate, no jargon, no implementation detail unless it aids the reader.
   - ex. for SDK user: prescriptive, no traces or bug reports from the past, no observation dates, no trace evidence, no "we observed…" narrative
   - ex. for Ratta developer: focuses on reproducibility, expected vs observed presentation, factual rather than guessing
+- SDK_DOC.md specifically is FAQ-style, not prose: each entry is a
+  couple of sentences — trigger/symptom, then the rule ("Want to do X?
+  Do Y." / "Avoid Z." / "Error NNN? Means this — do that."). No
+  narrative justification, no "confirmed on-device," no evidence trail.
+  Code only when a sentence genuinely can't carry the pattern, kept to
+  the minimal snippet. If a new finding doesn't compress this small,
+  it's not ready for this file yet — cut it down first.
 - FEEDBACK.md entries are terse and paste-ready for the r/Supernote_dev
   plugin-preview thread — two formats only: a one-line doc request, or a
   bug as numbered repro steps + `expected:`/`observed:`.
@@ -121,6 +135,18 @@ Each step in a method names a role. Impersonate that role for the duration of th
 - Reviews SPEC.md whenever it is written or changed — a distinct pass
   from Requirements Engineer's own drafting, catching what the author is
   too close to see.
+- **Also reviews `TEST_CASES.md`** whenever an entry is added or
+  changed (Feature step 7, Change Request fast-track's test-case update,
+  bug-investigation.md step 12(b)) — same kind of distinct pass, this
+  time on Test Engineer's own drafting. Criteria: narrative text
+  (title/steps/expected) cites no `B-NNN`/`CR-NNN` (only `traces_to`
+  may, per the rule in Test Engineer's own section); each `traces_to`
+  entry references a `REQ-NNN`/`B-NNN` that currently exists in
+  `SPEC.md`/`BUGS/`; steps are atomic and executable without
+  interpretation; expected results are unambiguous pass/fail, not vague.
+  Flags issues back to Test Engineer (switch role for the fix) and
+  re-reviews after the rewrite, same discipline as the SPEC.md pass
+  below.
 - Primary criterion: **SPEC.md is user-level and must be independently
   testable by the user.** Any requirement that only makes sense by
   reference to internal state or implementation detail — a data
