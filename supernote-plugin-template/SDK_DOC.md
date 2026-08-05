@@ -45,6 +45,11 @@ commit + release.
 - Skipping this desyncs the host's element list from the note —
   silently: further mutations report `success: true` while doing
   nothing, until the note app restarts.
+- Want to leave a lasso open on purpose (e.g. so a just-inserted
+  element is pre-selected for the user)? Confirmed safe as long as
+  it's genuinely your operation's last action — nothing else writes to
+  the note afterward. Subsequent writes from later, separate plugin
+  operations were unaffected in testing.
 - `setLassoBoxState(2)` doesn't replace `reloadFile()` after an insert.
 - On Manta (and at least one other device): `deleteLassoElements` can
   report success without actually persisting — verify deletions stuck
