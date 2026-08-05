@@ -28,6 +28,19 @@ just the plugin's own operations. Verify that:
   its new location instead of concluding it was deleted,
   - and be sure to include cut-and-paste, not just page insert/delete —
     a fix keyed only to page-count changes can miss the paste case.
+- if the plugin keeps a separate in-memory cache of derived, page-scoped
+  facts (e.g. a hit-test/tap-target cache) alongside its persisted source
+  of truth, a successful repair that only updates the persisted data
+  without also invalidating the cache leaves stale entries behind — the
+  next read through the cache silently disagrees with the just-repaired
+  data, which can present as the repair having "no effect" even though it
+  genuinely succeeded.
+- if recreating/recovering an entity that owns auxiliary tagged content
+  elsewhere in the note (not just at the one location currently being
+  operated on), check for and clean up that content wherever it actually
+  is, not only at the current location — an old physical location left
+  unchecked can resurface later if content ever ends up co-located with
+  it by unrelated means (e.g. cut/paste).
 
 ---
 
