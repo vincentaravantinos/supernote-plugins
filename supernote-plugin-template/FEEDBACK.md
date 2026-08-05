@@ -90,3 +90,9 @@ Bug: `getNoteSystemTemplates`'s returned `vUri`/`hUri` do not work as the `templ
 2. Call `PluginFileAPI.insertNotePage({notePath, page, template: vUri})`.
 expected: the page is inserted using that template.
 observed: fails with error 802 ("Background template file does not exist!"). The authority in the returned URI (`com.symbol_definition`) does not match the calling plugin's package id or the host app's, so it never resolves to a real resource. Using the same entry's bare `name` field (e.g. `"style_white"`) as `template` works correctly.
+
+Bug: two `PluginManager.showPluginView()`/`closePluginView()` cycles landing close together in time (e.g. two different plugin operations both triggered off one overlapping tap) can permanently break ink/touch input in the Notes app afterward.
+1. Trigger two separate plugin view show/close cycles in quick succession — e.g. a native plugin button and the plugin's own motion listener both reacting to one tap that physically overlaps both.
+2. Let both cycles complete (sequentially or concurrently) and return to normal note interaction.
+expected: ink input continues working normally.
+observed: `Got DOWN touch before receiving UP or CANCEL from last gesture` appears in logcat shortly after, and ink can no longer be drawn on the note at all — other UI (e.g. the toolbar) stays responsive. Only recovers after deactivating/reinstalling the plugin.
