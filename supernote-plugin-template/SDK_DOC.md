@@ -481,3 +481,28 @@ from the note): the JS side can freeze mid-flight with **zero** log
 output, ever — not delayed, gone. Don't use logcat to confirm what fired
 in this scenario; check observable on-device behavior instead (did the
 expected UI/note change actually happen).
+
+---
+
+## One tap can dispatch to more than one plugin entry point at once
+
+A single physical tap that overlaps both a native plugin button (a
+toolbar/sidebar icon) and something the plugin itself reacts to (e.g. a
+motion listener watching for taps on note content) can fire **both**
+independently — the button's own press handler and the motion
+listener's handler both run, with no built-in mutual exclusion between
+them. Don't assume "one tap, one reaction."
+
+## Two `showPluginView()`/`closePluginView()` cycles landing close together can wedge touch input
+
+If a tap fires two separate plugin reactions each with their own
+plugin-view show/close cycle — even *sequentially*, one finishing
+before the other starts — the two native attach/detach sequences can
+race closely enough to desync React Native's own touch-gesture
+responder. Symptom: `Got DOWN touch before receiving UP or CANCEL from
+last gesture` in logcat, and ink input silently stops working
+afterward (native toolbar buttons keep working — a different touch
+path). Recovery requires deactivating/reinstalling the plugin. Avoid
+letting a tap-driven reaction start a fresh view cycle right on the
+heels of another operation's own cycle if at all avoidable; no fully
+reliable JS-side prevention is known yet.
