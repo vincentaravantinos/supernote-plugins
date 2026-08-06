@@ -544,3 +544,26 @@ path). Recovery requires deactivating/reinstalling the plugin. Avoid
 letting a tap-driven reaction start a fresh view cycle right on the
 heels of another operation's own cycle if at all avoidable; no fully
 reliable JS-side prevention is known yet.
+
+---
+
+## A stroke Link's own tap-to-navigate sometimes just never fires — binary, not slow
+
+A tap on a stroke Link (`category=1`) that hits it cleanly and should
+navigate the note can occasionally do nothing at all — no page turn,
+no error, nothing. Confirmed via 16 labeled on-device runs with
+per-poll timing: this is not a "sometimes slow" issue. Either
+`getCurrentPageNum()` already reflects the target page on the very
+first check after the tap (effectively instant, no waiting needed at
+all), or it never reflects it within a multi-second poll window — no
+run ever landed in between. Waiting longer than a handful of quick
+checks buys nothing; if it hasn't happened almost immediately, it
+isn't going to.
+
+A full-note operation that reads every page's elements (e.g. a forced
+rescan) has been observed to unstick a reference in this state
+afterward — mechanism unconfirmed (no `reloadFile()` call is involved;
+plausibly some side effect of the sweep itself or of that operation's
+own plugin-view show/close cycle), but reliable enough on-device to be
+worth suggesting to the user as a recovery step over a plain retry,
+which was tried and confirmed *not* reliable.
