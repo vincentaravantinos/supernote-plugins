@@ -96,8 +96,36 @@ mismatch, but it's easy to get backwards.
 - Empty/zero rect → **error 509** — pass a non-zero placeholder
   regardless: `category = 1` ignores your rect and recomputes it from
   `controlTrailNums`'s bounding box, so you cannot widen the clickable
-  area from the plugin.
+  area from the plugin directly through the rect/width fields — but you
+  *can* widen the recomputed box by including an extra covered stroke
+  positioned further out (confirmed working: a small dot stroke, its
+  `numInPage` added to `controlTrailNums`, extends the rendered
+  underline to include it).
 - Text links (`category = 0`) *do* honor the passed rect.
+
+---
+
+## A pure-white stroke is silently dropped from `insertElements`
+
+`insertElements` reports `success: true` for the whole batch even when
+one stroke in it never actually persists — confirmed for a stroke with
+`penColor` set to pure white (`0xFF`): present in the batch you sent,
+absent on the very next `getElements` read, no error anywhere. The
+lightest color confirmed to actually survive is `0xFE`. If a stroke you
+just inserted seems to have vanished, check whether it's pure white
+before suspecting anything else.
+
+---
+
+## EMR X/Y axes are swapped relative to screen X/Y — easy to get backwards
+
+Already covered by the screen↔EMR conversion formulas elsewhere in this
+doc, but worth calling out on its own: "move right on screen" is a
+change to `emrY` (inversely), not `emrX`, and "move down on screen" is
+a change to `emrX` (directly) — not the axis you'd naively reach for.
+Confirmed getting this backwards firsthand: two consecutive attempts at
+"shift a point rightward" moved it downward instead, because `emrX` was
+adjusted instead of `emrY`.
 
 ---
 
