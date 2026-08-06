@@ -95,6 +95,39 @@ always wins over a method step's named role.
 
 ---
 
+# Shared template repo
+
+Every plugin project bootstraps from `supernote-plugin-template` (a
+sibling directory) and stays linked to it for anything meant to be
+shared across every plugin built from the template. Know this before
+touching any of the following — it's all been confirmed firsthand, no
+need to rediscover it by trial and error:
+
+- **Symlinked from this project into `supernote-plugin-template`**
+  (editing the path shown here directly fails — Write/Edit refuse with
+  "Refusing to write through symlink" — resolve the real path with
+  `readlink -f <path>` first, then edit the file in
+  `supernote-plugin-template/` itself):
+  - `CLAUDE.md` — this file itself.
+  - `CORNER_CASES.md`, `FEEDBACK.md`, `SDK_DOC.md`.
+  - `.claude/methods/` (the whole directory) and `.claude/roles.md`.
+- **Not symlinked** — genuinely local to this project, edit directly
+  here as normal: `.claude/settings.local.json`, `BACKLOG.md`,
+  `SPEC.md`, `DECISIONS.md`, `TEST_CASES.md`, `BUGS/*.md`, `CRS/*.md`,
+  `README.md`, `CHANGES.md`, `PLAN.md`, `STACK.md`.
+- **`supernote-plugin-template` has no configured git remote.**
+  Commits there succeed and stay local; `git push` there fails with
+  "No configured push destination" — always, not just this once. This
+  is expected, not something to troubleshoot or retry: report that
+  commit as saved locally only and move on.
+- A symlinked-file edit needs its **own commit in that other repo**,
+  separate from this project's own commit for the same round of work —
+  `cd` there (or use its absolute path) for `git add`/`git commit`. It
+  will never show up in this project's own `git status`/`git log`, and
+  this project's own commit/push doesn't carry it along.
+
+---
+
 # Process banner
 
 Start every reply with a process banner — NO EXCEPTIONS, even for short answers or questions.
