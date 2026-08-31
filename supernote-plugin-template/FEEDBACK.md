@@ -96,3 +96,19 @@ Bug: two `PluginManager.showPluginView()`/`closePluginView()` cycles landing clo
 2. Let both cycles complete (sequentially or concurrently) and return to normal note interaction.
 expected: ink input continues working normally.
 observed: `Got DOWN touch before receiving UP or CANCEL from last gesture` appears in logcat shortly after, and ink can no longer be drawn on the note at all — other UI (e.g. the toolbar) stays responsive. Only recovers after deactivating/reinstalling the plugin.
+
+---
+
+doc of `PluginManager.requestPermission` is missing a hard prerequisite: it throws `PluginException: This permission has not been declared.` unless the same permission name is also listed in `PluginConfig.json`'s `uses-permissions` array. This is only documented on the website (plugin-base/permission page), not in the SDK's own in-editor type comments for `hasPermission`/`requestPermission` — which is exactly where a developer looks first. Proposal: put the `uses-permissions` requirement directly in those two methods' own doc comments.
+
+`hasPermission`/`requestPermission`'s own type comments list only `"plugin.permission.FILE:WRITE"`, `"plugin.permission.FILE:DELETE"`, and `"plugin.permission.INTERNET"` as supported permission names — `FILE:READ` is missing from that list, even though it's a real, required permission (`PluginFileAPI` reads fail with error 1503 without it). Proposal: add `FILE:READ` to both methods' doc comments.
+
+---
+
+Bug: on Chauvet 2.26.40 Beta (A5X), `PluginFileAPI.getElements` never returns a `userData` value for any element, of any type — it's simply absent from the returned object, even immediately after that exact element was written with `insertElements`.
+
+1. Grant `plugin.permission.FILE:WRITE`/`FILE:DELETE`/`FILE:READ` (declared in `uses-permissions`).
+2. Call `PluginFileAPI.insertElements(notePath, page, [{type: 0 (stroke), ..., userData: "some-tag"}])` — succeeds.
+3. Immediately call `PluginFileAPI.getElements(page, notePath)` on the same page, in the same operation.
+expected: the returned element(s) include `userData: "some-tag"`.
+observed: `userData` is missing from every returned element (stroke, text, and geometry types all confirmed) — not an empty string, the key itself isn't present. Confirmed on two separate notes, both immediately after insert and on a later independent read. This makes `userData` unusable for any plugin that tags its own elements, on this build.

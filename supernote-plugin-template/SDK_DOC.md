@@ -567,3 +567,43 @@ plausibly some side effect of the sweep itself or of that operation's
 own plugin-view show/close cycle), but reliable enough on-device to be
 worth suggesting to the user as a recovery step over a plain retry,
 which was tried and confirmed *not* reliable.
+
+## Runtime permissions (`PluginManager.hasPermission`/`requestPermission`)
+
+`requestPermission(name)` throws `PluginException: This permission has
+not been declared.` unless `name` is also listed in `PluginConfig.json`'s
+`uses-permissions` array — the SDK's own type-comments for these two
+methods say nothing about this; it's only in
+https://docs.supernote.com/en/plugin-base/permission.md. Declare every
+permission you'll ever request, e.g.:
+
+```json
+"uses-permissions": ["plugin.permission.FILE:WRITE", "plugin.permission.FILE:DELETE"]
+```
+
+Requesting two different permissions back-to-back (e.g. FILE:WRITE then
+FILE:DELETE) shows two separate native dialogs, not one combined prompt
+— plan the UX/copy accordingly. `requestPermission`'s result: `0` =
+denied, `1` = allowed this time, `2` = always allow.
+
+`FILE:READ` is a real, requestable permission — despite `hasPermission`/
+`requestPermission`'s own type-comments listing only `FILE:WRITE`,
+`FILE:DELETE`, and `INTERNET` as supported names. Without it,
+`PluginFileAPI.getPageSize` fails with `{success:false, error:{code:1503,
+message:"File read permission has not been requested, so related APIs
+cannot be called."}}`, and `PluginFileAPI.getElements` fails more quietly
+— `success:true` but an empty result — rather than an error. This applies
+even to the file the user currently has open; there's no exemption for
+"your own" plugin view's file.
+
+This file-read/write/delete permission set only gates `PluginFileAPI`
+(direct file I/O, bypassing the host's own editing session). It does
+**not** gate `PluginCommAPI`'s interactive lasso pipeline
+(`lassoElements`/`getLassoElements`/`deleteLassoElements`) — confirmed by
+requesting only `FILE:READ` and successfully deleting elements through
+that pipeline with no `FILE:WRITE`/`FILE:DELETE` declared or granted at
+all. Want to modify/delete elements without a write/delete permission
+prompt? Drive it through the lasso pipeline instead of
+`PluginFileAPI.insertElements`/`deleteElements`/`replaceElements` — it's
+bounded to what's currently on-screen, but skips this permission
+entirely (and is undoable, see above).
