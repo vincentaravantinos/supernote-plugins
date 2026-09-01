@@ -201,3 +201,42 @@ Verify: put the plugin into a state where it's showing its own view and
 waiting on a tap, sleep the screen, wake it, and confirm the plugin fully
 recovers on the next interaction — no permanently stuck busy state, no
 disabled input, no silently-clobbered second attempt.
+
+---
+
+## Runtime permission requested but never declared
+
+For any plugin that calls `PluginManager.requestPermission(name)` for a
+permission (`plugin.permission.FILE:WRITE`, `FILE:DELETE`, `FILE:READ`,
+`INTERNET`) that isn't also listed in its own `PluginConfig.json`'s
+`uses-permissions` array: the call throws rather than prompting. Verify
+that the plugin doesn't just let that exception propagate into a silent
+no-op — especially in a handler that shows no busy indicator/view until
+deep inside its own logic, where a thrown error early on can produce
+zero visible feedback (looks exactly like the button doing nothing).
+
+Verify: trigger the write/delete-requiring action, confirm a permission
+prompt actually appears (or, once granted, that none appears and the
+action proceeds), and confirm a declined/failed permission check always
+surfaces a clear message to the user rather than silent nothing.
+
+---
+
+## `userData` not returned on element read (Chauvet 2.26.40/3.29.43)
+
+On this firmware, `userData` set via `insertElements` is not returned
+by any read path (`PluginFileAPI.getElements`, `getElement`,
+`PluginCommAPI.getLassoElements`) — not even reading back the exact
+same element immediately after the insert that wrote it, in the same
+operation. The key is absent from the returned object entirely, not an
+empty string. Confirmed across stroke/text/geo element types. This is
+a Ratta-side platform bug, not something plugin code can work around —
+any plugin that relies on `userData` to identify or tag its own
+elements loses that ability entirely on an affected build. See
+SDK_DOC.md for the full pitfall writeup.
+
+Verify: for any plugin whose logic branches on `userData` read back
+from the SDK (not just the value it wrote), confirm on-device that the
+value round-trips correctly on the target firmware before trusting
+that logic — a call that succeeds (`success:true`) is not proof the
+data it needed came back intact.
