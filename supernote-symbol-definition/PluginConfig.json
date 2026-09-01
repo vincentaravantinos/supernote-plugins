@@ -1,0 +1,12 @@
+{
+  "name": "TermDefinition",
+  "desc": "Define, reference, and rename terms across your notes",
+  "iconPath": "assets/icon.png",
+  "versionName": "1.0.0",
+  "versionCode": "1",
+  "pluginID": "com.supernote.plugin.termdefinition",
+  "pluginKey": "TermDefinition",
+  "jsMainPath": "index",
+  "supportTypes": ["NOTE"],
+  "uses-permissions": ["plugin.permission.FILE:WRITE", "plugin.permission.FILE:DELETE", "plugin.permission.FILE:READ"]
+}

@@ -1,0 +1,1342 @@
+# Test Cases
+
+Grouped to mirror SPEC.md's own conceptual order — each group moves from
+a single-instance baseline to multi-instance/edge cases to stress tests,
+rather than the chronological order features were originally built in.
+
+---
+
+## Group 1: Define, reference, and navigate (the core loop)
+
+### TC-001 — Define a new term
+
+```yaml
+id: TC-001
+title: Define a new term
+traces_to:
+  - REQ-010
+  - REQ-011
+  - REQ-012
+  - REQ-013
+  - REQ-109
+steps:
+  - On a blank page, write a short term (a few connected strokes).
+  - Lasso it and press "(Re)Define Term".
+  - Finger-tap the term's own ink directly.
+  - Open "Insert Reference" from the sidebar.
+expected:
+  - The ink has a ≝ marker at its right edge, vertically centered.
+  - The ink is underlined.
+  - Tapping it (step 3) shows the spotlight immediately, with no navigation and
+    no delay.
+  - The term appears in the "Insert Reference" picker (step 4) with a preview
+    matching what you wrote.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-002 — Define refuses non-stroke-only and mixed selections
+
+```yaml
+id: TC-002
+title: Define refuses non-stroke-only and mixed selections
+traces_to:
+  - REQ-091
+  - REQ-140
+  - REQ-141
+steps:
+  - Lasso a selection containing only a non-stroke element (e.g. a text box), no
+    handwritten strokes at all. Press "(Re)Define Term".
+  - Lasso a selection containing handwritten strokes plus a non-stroke element
+    together. Press "(Re)Define Term".
+expected:
+  - "Step 1: refused with a message asking to lasso handwriting instead —
+    nothing is defined."
+  - "Step 2: refused outright with a message explaining the mix — nothing is
+    defined, the strokes are not used on their own."
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-003 — Use a term (insert a reference)
+
+```yaml
+id: TC-003
+title: Use a term (insert a reference)
+traces_to:
+  - REQ-020
+  - REQ-021
+  - REQ-022
+  - CR-041 (no REQ — underline width is a visual/implementation detail, not
+    user-facing plugin behavior)
+  - B-073 (no REQ — same reason as CR-041 above; a narrow term specifically
+    is what exposed the underline-width regression)
+steps:
+  - Define a very narrow term (e.g. a single short symbol or character) as
+    well as a normal-width one, on a different page.
+  - Press "Insert Reference", pick the narrow term from the picker.
+  - Lasso-drag the inserted copy into place.
+  - Hand-erase the inserted reference's visible ink completely.
+  - Repeat steps 2–3 for the normal-width term.
+expected:
+  - A copy of the term's own ink appears at a fixed insertion point.
+  - The inserted copy is underlined, with no ≝ marker.
+  - The underline visibly extends a little past the ink's own edge, not tight
+    against it — for the narrow term (step 2) just as much as the
+    normal-width one (step 5).
+  - After dragging it into place (step 3), it stays underlined at its new
+    position.
+  - Erasing (step 4) leaves nothing behind — no stray marks, no leftover
+    elements at that spot.
+last_result:
+  date: null
+  checks: null
+```
+
+---
+
+### TC-004 — Go to a term via tap
+
+```yaml
+id: TC-004
+title: Go to a term via tap
+traces_to:
+  - REQ-030
+  - REQ-032
+  - REQ-033
+steps:
+  - From a page with a reference, finger-tap the reference's underlined ink.
+  - Observe arrival on the term's page.
+  - Tap anywhere on the screen.
+expected:
+  - Arrival on the term's page is followed by a temporary spotlight — the rest
+    of the screen dims, leaving only the term's own area clear with a thin
+    outline — visible without any further action.
+  - That tap dismisses the spotlight instead of reaching the note underneath
+    (e.g. it doesn't turn the page, select ink, or leave a mark) — the note
+    becomes interactable again immediately after.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-005 — A lingering spotlight blocks everything until dismissed
+
+```yaml
+id: TC-005
+title: A lingering spotlight blocks everything until dismissed
+traces_to:
+  - REQ-034
+steps:
+  - From a page with a reference, finger-tap the reference to trigger the
+    spotlight.
+  - Without tapping to dismiss it, press a sidebar or lasso-toolbar button (e.g.
+    "Insert Reference").
+  - Tap anywhere to dismiss the spotlight, then press the same button again.
+expected:
+  - Step 2's button press does nothing — no picker, no message, no "Busy —
+    please wait." — the spotlight is still showing.
+  - Step 3's tap dismisses the spotlight; the button press right after it
+    proceeds normally.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+## Group 2: A term or definition moved by hand stays correct
+
+### TC-006 — Direct tap on a term stays correct after it moves by hand
+
+```yaml
+id: TC-006
+title: Direct tap on a term stays correct after it moves by hand
+traces_to:
+  - REQ-109
+  - REQ-093
+steps:
+  - Define a term, finger-tap its own ink to confirm the spotlight works.
+  - Cut the term's own ink by hand and paste it onto a different page (not via
+    any plugin button).
+  - Trigger a scan by performing any plugin operation unrelated to this term
+    (e.g. define a different term elsewhere, or press "Find Orphans").
+  - Finger-tap the term's ink at its new position, then finger-tap its former
+    position.
+expected:
+  - Step 4's first tap (new position) shows the spotlight correctly.
+  - Step 4's second tap (former, now-empty position) does nothing.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-007 — "Repair Terms" forces the same correction on demand
+
+```yaml
+id: TC-007
+title: '"Repair Terms" forces the same correction on demand'
+traces_to:
+  - REQ-160
+  - REQ-161
+steps:
+  - Define a term and assign it a definition, then finger-tap the term to
+    confirm the spotlight appears.
+  - By hand (native lasso, outside the plugin), move the definition's ink to a
+    different spot.
+  - Press "Repair Terms" in the sidebar.
+  - Finger-tap the term again, then finger-tap the definition's old, now-empty
+    spot.
+expected:
+  - Step 1's tap shows the spotlight correctly.
+  - Step 3 shows a message confirming the recheck completed.
+  - Step 4's first tap shows the spotlight correctly, including the definition
+    at its new location. (Whether this already worked before step 3 too isn't
+    something to check here — the plugin catching up on its own sooner is fine,
+    not a failure.)
+  - Step 4's second tap (old, empty spot) does nothing.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+## Group 3: Redefining a term
+
+### TC-008 — Redefine via erase-first workflow
+
+```yaml
+id: TC-008
+title: Redefine via erase-first workflow
+traces_to:
+  - REQ-040
+  - REQ-041
+  - REQ-044
+  - REQ-045
+  - REQ-046
+  - REQ-109
+steps:
+  - Pick a term with at least one reference on another page.
+  - On the term's own page, erase the old ink by hand, leaving only the ≝ marker.
+  - Write new ink in its place.
+  - Lasso the new ink together with the ≝ marker, press "(Re)Define Term".
+  - Finger-tap the term's own new ink directly.
+  - Visit the reference's page.
+expected:
+  - The term now shows the new ink.
+  - The ≝ marker and underline are both repositioned/resized to match the new
+    ink — no leftover old-sized underline.
+  - Tapping it (step 5) shows the spotlight immediately on the new ink, not
+    silently doing nothing.
+  - The reference on the other page (step 6) also now shows the new ink,
+    underlined to match its new size.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-009 — Redefine via extend workflow (old ink kept, new ink added)
+
+```yaml
+id: TC-009
+title: Redefine via extend workflow (old ink kept, new ink added)
+traces_to:
+  - REQ-040
+  - REQ-042
+steps:
+  - Pick a term with at least one reference on another page. On its own page,
+    write additional new ink near (not erasing) the old ink.
+  - Lasso the old ink, the ≝ marker, and the new ink all together, press
+    "(Re)Define Term".
+expected:
+  - The term now shows both the old ink and the new ink together (nothing
+    deleted) as its updated ink.
+  - The marker and underline are resized to match the combined ink.
+  - The reference on the other page shows the same combined ink.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-010 — Redefine refuses a selection spanning two terms
+
+```yaml
+id: TC-010
+title: Redefine refuses a selection spanning two terms
+traces_to:
+  - REQ-118
+steps:
+  - Define two separate terms, A and B, on the same page.
+  - Lasso a selection that includes ink/marker from both A and B (e.g. a
+    rectangle spanning both).
+  - Press "(Re)Define Term".
+expected:
+  - The operation is refused with a message asking to lasso one term's ink at a
+    time — neither A nor B is modified.
+  - Re-lassoing just A's own ink and marker and pressing "(Re)Define Term" again
+    redefines A normally, unaffected by the earlier refusal.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-011 — Working indicator reflects every slow step during redefine
+
+```yaml
+id: TC-011
+title: Working indicator reflects every slow step during redefine
+traces_to:
+  - REQ-104
+steps:
+  - Define a term and use it as a reference on several (5+) different pages.
+  - Redefine that term (new ink, same ≝ marker, "(Re)Define Term").
+  - Watch the "Working…" indicator for the whole operation, start to finish.
+expected:
+  - The indicator's text changes more than once as the operation progresses —
+    first reflecting the initial scan ("Scanning page N of M…"), then the
+    per-page reference rebuild ("Updating references (page N of K)…") — not just
+    the scan followed by a long stretch of unchanging text.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+```
+
+---
+
+## Group 4: Assigning a definition (separate from the term's own ink)
+
+### TC-012 — Assign a definition (fresh)
+
+```yaml
+id: TC-012
+title: Assign a definition (fresh)
+traces_to:
+  - REQ-105
+  - REQ-106
+steps:
+  - Define a term on some page.
+  - Elsewhere on the same page, write fresh ink meant to become its definition.
+  - Lasso that new ink together with the term's ≝ marker, press "Assign
+    Definition".
+  - Tap the term's own ink.
+expected:
+  - No refusal — the new ink becomes the term's definition.
+  - Tapping the term (step 4) shows a two-window spotlight — one around its own
+    ink, one around the newly assigned definition.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-013 — Reassigning replaces previous content; reselected ink is kept
+
+```yaml
+id: TC-013
+title: Reassigning replaces previous content; reselected ink is kept
+traces_to:
+  - REQ-106
+  - REQ-115
+steps:
+  - With a term that already has a definition assigned (previous case), write
+    additional new ink near the existing definition.
+  - Lasso the term's marker, the existing definition ink, and the new ink all
+    together, press "Assign Definition".
+  - Tap the term.
+expected:
+  - The new definition includes both the reselected old ink and the new ink —
+    nothing discarded.
+  - The spotlight's definition window covers the combined ink.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-014 — Assign refuses a selection spanning two terms
+
+```yaml
+id: TC-014
+title: Assign refuses a selection spanning two terms
+traces_to:
+  - REQ-111
+steps:
+  - Define two terms, A and B, on the same page.
+  - Lasso a selection that includes both A's and B's ≝ markers.
+  - Press "Assign Definition".
+expected:
+  - Refused with a message asking to select one term's marker at a time. Neither
+    term's definition changes.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-015 — Assign refuses an empty selection with no existing definition
+
+```yaml
+id: TC-015
+title: Assign refuses an empty selection with no existing definition
+traces_to:
+  - REQ-112
+steps:
+  - Pick a term with no definition assigned.
+  - Lasso just its ≝ marker (no other untagged ink).
+  - Press "Assign Definition".
+expected:
+  - Refused with a message asking to include the ink meant to become the
+    definition. Nothing changes.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-016 — Unassigning a definition confirms first and preserves the ink
+
+```yaml
+id: TC-016
+title: Unassigning a definition confirms first and preserves the ink
+traces_to:
+  - REQ-116
+  - REQ-119
+steps:
+  - Pick a term with a definition assigned.
+  - Lasso just its ≝ marker (leaving out the definition ink), press "Assign
+    Definition".
+  - Decline the confirmation dialog.
+  - Repeat step 2, this time confirm.
+expected:
+  - Declining (step 3) leaves the existing definition untouched — tapping the
+    term still shows the two-window spotlight.
+  - Confirming (step 4) reverts the term to no definition (tapping it now shows
+    only the single name-rect window), but the definition ink itself remains
+    visible on the page as ordinary strokes, not deleted — it can be lassoed
+    again for an unrelated purpose.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-017 — Assign refuses on a duplicated term
+
+```yaml
+id: TC-017
+title: Assign refuses on a duplicated term
+traces_to:
+  - REQ-113
+steps:
+  - Pick a defined term. Lasso its own ink together with its ≝ marker, copy it,
+    and paste the copy elsewhere (same or different page) — two physical copies
+    now share one identity.
+  - Lasso either copy's ≝ marker together with some fresh ink.
+  - Press "Assign Definition".
+expected:
+  - Refused with the same "more than one definition exists for this term (pages
+    …) — delete all but one copy first" message "(Re)Define Term" gives for this
+    situation. No definition is assigned.
+last_result:
+  date: 2026-08-06
+  checks:
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-018 — Redefining a term's own ink does not remove its assigned definition
+
+```yaml
+id: TC-018
+title: Redefining a term's own ink does not remove its assigned definition
+traces_to:
+  - REQ-107
+  - REQ-117
+steps:
+  - Pick a term with a definition assigned.
+  - Redefine the term's own ink (erase-first or extend workflow) without
+    touching the definition ink.
+  - Redefine it again, this time deliberately sweeping the definition ink into
+    the redefine selection along with the marker and new ink.
+expected:
+  - After the first redefine (step 2), the definition is unaffected (spotlight
+    still shows both windows, definition unchanged).
+  - After the second redefine (step 3), the definition ink swept into the
+    selection is left untouched as the term's definition — it does not become
+    part of the new name ink.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-019 — Spotlight shows both windows via reference tap, direct tap, and the no-definition case
+
+```yaml
+id: TC-019
+title: Spotlight shows both windows via reference tap, direct tap, and the
+  no-definition case
+traces_to:
+  - REQ-108
+  - REQ-109
+  - REQ-110
+steps:
+  - Pick a term with a definition assigned, referenced on another page.
+    Finger-tap the reference.
+  - Return to the term's own page and finger-tap its own ink directly.
+  - Tap a different term's own ink — one with no definition assigned.
+expected:
+  - Step 1 navigates to the term's page; the spotlight shows two separate clear
+    windows — one around the name ink, one around the definition — not merged
+    into one area.
+  - Step 2 shows the spotlight immediately, without navigating anywhere, with
+    the same two windows as step 1.
+  - Step 3 shows only the single name-rect window, no second empty window.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+## Group 5: Orphaned references
+
+### TC-020 — Tapping an orphaned reference marks it and explains why
+
+```yaml
+id: TC-020
+title: Tapping an orphaned reference marks it and explains why
+traces_to:
+  - REQ-050
+  - REQ-051
+  - REQ-052
+  - REQ-053
+  - REQ-054
+steps:
+  - Define a term, insert 3+ references to it (each via a separate "New Term
+    Reference" press), at least two of them on the same page.
+  - Erase the term's own ink by hand (not via any plugin button) — every
+    reference becomes orphaned.
+  - Navigate to one reference's page via swipe only, then tap somewhere that
+    misses that reference's own ink.
+  - Finger-tap directly on that reference's own ink.
+  - Tap the same reference again.
+  - Finger-tap a second, different reference to the same term.
+expected:
+  - No marker appears after the swipe or the miss-tap (step 3).
+  - Step 4's tap navigates to the term's old page and shows a message explaining
+    the term no longer exists and that this is where it used to be.
+  - After dismissing the message, that reference now shows a ⚠ marker.
+  - The second, not-yet-tapped reference (before step 6) does not show a marker
+    as a side effect of step 4.
+  - Repeating the tap on the same reference (step 5) does not add a second ⚠
+    marker.
+  - Step 6 marks that second reference independently, with its own ⚠ marker.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-021 — A tap intercepted by other UI is handled honestly either way
+
+```yaml
+id: TC-021
+title: A tap intercepted by other UI is handled honestly either way
+traces_to:
+  - REQ-120
+  - REQ-121
+known_limitation: Neither outcome can be triggered on demand — watch for it
+  opportunistically during normal use rather than trying to force it.
+steps:
+  - During normal use, if a tap on a valid reference happens to also hit some
+    other native UI and switches away from the note (e.g. it opens Settings)
+    before landing on the term's page can be confirmed, check what happened to
+    that reference once you return.
+expected:
+  - If the term's existence couldn't be confirmed either way, nothing observable
+    happened — no orphan marker, no message.
+  - If the term was confirmed gone despite the interception, the "no longer
+    exists" message appeared without claiming where you were taken (since that
+    isn't known to be true), and the reference was still marked orphaned.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-022 — Tapping a reference repairs it live when its definition has moved
+
+```yaml
+id: TC-022
+title: Tapping a reference repairs it live when its definition has moved,
+  instead of reporting it gone
+traces_to:
+  - REQ-130
+  - REQ-131
+  - REQ-132
+  - REQ-133
+  - REQ-053
+  - REQ-101
+  - REQ-102
+steps:
+  - Define a term, use it as a reference on a different page, then erase the
+    term's ink by hand so the reference becomes orphaned.
+  - Lasso the orphaned reference and press "(Re)Define Term" to recreate the
+    term from it.
+  - Cut the newly created term's ink and paste it onto a different page (not via
+    any plugin button).
+  - Finger-tap the reference (without pressing any plugin button in between).
+  - Finger-tap the same reference again.
+  - Regression check A — tap a different reference whose term is still exactly
+    where expected.
+  - Regression check B — tap a reference whose term was erased by hand (not
+    moved, genuinely gone).
+expected:
+  - After the first tap (step 4), a brief "Working…" indicator appears, then a
+    message says the term has moved and the reference has been repaired, asking
+    to tap again, instead of "no longer exists" — and no orphan marker is added.
+  - After the second tap (step 5), navigation goes straight to the term's new
+    page and shows the spotlight normally.
+  - Regression check A navigates promptly, with only a brief "Working…" flash,
+    same as any other reference.
+  - Regression check B still shows the existing "no longer exists" message and
+    orphan marker, unchanged.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-023 — Recover an orphaned term from one of its own references
+
+```yaml
+id: TC-023
+title: Recover an orphaned term from one of its own references
+traces_to:
+  - REQ-094
+  - REQ-095
+  - REQ-096
+  - REQ-097
+  - REQ-098
+  - REQ-099
+  - REQ-109
+steps:
+  - Define two terms, A and B, each referenced on at least one other page; erase
+    both by hand so all their references become orphaned (leave at least one
+    reference to each untapped).
+  - Lasso a selection containing orphaned references to both A and B together,
+    press "(Re)Define Term".
+  - Lasso a reference to a term that still has a live definition (not actually
+    orphaned) and press "(Re)Define Term".
+  - Lasso a single orphaned reference to A and press "(Re)Define Term"; decline
+    the confirmation dialog.
+  - Repeat step 4 on the same reference, this time confirm.
+  - Finger-tap A's own newly recreated ink directly.
+  - Check A's other reference(s) elsewhere in the note, including any already
+    ⚠-marked and any not yet tapped.
+expected:
+  - Step 2 is refused with a message asking to select references to only one
+    term at a time — nothing created.
+  - Step 3 creates/changes nothing — the user is told this is a reference, not
+    something "(Re)Define Term" can act on directly, and pointed at tapping it
+    to jump to the term instead.
+  - "Step 4 (decline): nothing changes."
+  - "Step 5 (confirm): a new term is created from a copy of the lassoed
+    reference's own ink, centered on the page — no new ink needed from the
+    user."
+  - Step 6 shows the spotlight immediately on the recreated ink, not silently
+    doing nothing.
+  - "Step 7: every reference to A — including the one used as the recovery
+    source, and any others (already ⚠-marked or not) — stops being orphaned;
+    existing ⚠ markers are removed."
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-024 — Orphan recovery does not carry over previously assigned definition
+
+```yaml
+id: TC-024
+title: Orphan recovery does not carry over previously assigned definition
+traces_to:
+  - REQ-114
+steps:
+  - Define a term with a definition assigned on one page (confirm via the
+    two-window spotlight), then use it as a reference on a different page.
+  - Erase the term's own ink and ≝ marker by hand on its page, leaving the
+    definition ink untouched — the reference becomes orphaned.
+  - Lasso the orphaned reference and press "(Re)Define Term", confirm the
+    recovery prompt — this recreates the term on the reference's page, a
+    different page than the old definition.
+  - Cut the newly recovered term's ink and paste it onto the same page as the
+    old, untouched definition ink.
+  - Tap the reference.
+expected:
+  - The term's own ink is recreated and the reference stops being orphaned.
+  - After navigating to the recovered (and relocated) term, only the single
+    name-rect spotlight shows — the old definition is not carried over, even
+    though it now shares a page with the recovered term.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+## Group 6: Reports — Find Orphans / Find Usages
+
+### TC-025 — Find Orphans, with orphans present
+
+```yaml
+id: TC-025
+title: Find Orphans, with orphans present
+traces_to:
+  - REQ-031
+  - REQ-060
+  - REQ-061
+  - REQ-062
+  - REQ-063
+  - REQ-064
+  - REQ-065
+  - REQ-066
+  - REQ-069
+  - REQ-104
+steps:
+  - Create at least two orphaned references to the same term on one page, and at
+    least one orphaned reference to a different term on another page — all on
+    pages you are not currently viewing.
+  - From any page, press "Find Orphans" and watch the "Working…" indicator
+    throughout, including its marking pass.
+  - Visit one orphan's page directly (without using the report).
+  - Run "Find Orphans" again.
+  - Inspect the report page's left edge against the device's own left-side
+    toolbar chrome.
+expected:
+  - '"Working…" appears immediately on step 2, not partway through or not at
+    all.'
+  - During the marking pass, the indicator names which reference on the page
+    ("Marking orphan N of M on page X of Y"), not just the page.
+  - A report page appears at the very end of the note, grouped by term with an
+    ink preview per group.
+  - Each orphan has a tappable, page-labeled entry; tapping an entry navigates
+    like a normal reference.
+  - Step 3 shows the ⚠ marker already placed (from step 2's scan), without
+    needing to tap.
+  - The second run (step 4) replaces the report page rather than adding another.
+  - Row content (preview, text, links) is not obscured by or overlapping the
+    device's toolbar.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-026 — Find Orphans with zero orphans (stale report cleanup)
+
+```yaml
+id: TC-026
+title: Find Orphans with zero orphans (stale report cleanup)
+traces_to:
+  - REQ-067
+steps:
+  - With an existing report page from a prior run, resolve every orphan
+    (redefine or otherwise make sure no orphaned references remain).
+  - Press "Find Orphans".
+expected:
+  - The stale report page is removed entirely (not just cleared to blank) — the
+    note's page count decreases by one, and no report page remains.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-027 — Orphan report page-cap with many groups
+
+```yaml
+id: TC-027
+title: Orphan report page-cap with many groups
+traces_to:
+  - REQ-068
+steps:
+  - Create enough distinct orphaned terms/groups that they cannot all fit
+    legibly on one report page.
+  - Run "Find Orphans".
+expected:
+  - The report shows only whole groups (never cuts a group off mid-list).
+  - The report ends with a "+N more group(s) — resolve some and re-run" note
+    instead of overflowing onto a second page.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-028 — Find Usages generates a report of every reference to a term
+
+```yaml
+id: TC-028
+title: Find Usages generates a report of every reference to a term
+traces_to:
+  - REQ-070
+  - REQ-031
+  - REQ-071
+  - REQ-072
+  - REQ-073
+  - REQ-074
+  - REQ-075
+  - REQ-078
+steps:
+  - Define a term and insert 3+ references to it across different pages,
+    including at least one page you haven't visited since.
+  - Lasso the term's own ink (including its ≝ marker) and press "Find Usages";
+    watch for the "Working…" indicator during the scan.
+  - Tap one of the report's entries.
+  - Go back, lasso the same term again, press "Find Usages" again.
+  - Define a second, different term and run "Find Usages" on it.
+  - Copy-paste the first term's own ink to create a duplicate (two physical
+    copies sharing one identity), then lasso either copy's marker and press
+    "Find Usages".
+expected:
+  - '"Working…" appears during the scan; a report page appears at the end of the
+    note, starting with an ink preview of the term, followed by one tappable
+    entry per usage, each labeled with its page number.'
+  - Tapping an entry (step 3) navigates to that reference's page, like a normal
+    reference.
+  - The second run on the same term (step 4) replaces the previous report page
+    rather than adding another.
+  - Running it for the second term (step 5) also replaces the first term's
+    report page — there is at most one usages-report page at a time.
+  - Step 6 (duplicated term) is refused with the same "more than one definition"
+    message "(Re)Define Term" gives for this situation — no report generated.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-029 — Find Usages with zero usages, and page-cap with many usages
+
+```yaml
+id: TC-029
+title: Find Usages with zero usages, and page-cap with many usages
+traces_to:
+  - REQ-076
+  - REQ-077
+steps:
+  - Define a term with no references to it anywhere, and press "Find Usages" on
+    it.
+  - With an existing usages-report page from a prior run, re-run "Find Usages"
+    on a term with zero usages again.
+  - Define a term and reference it enough times that the usages list cannot all
+    fit legibly on one report page, then run "Find Usages".
+expected:
+  - Step 1's report says "No usages found for this term." instead of showing an
+    empty page.
+  - Step 2 — if a previous usages-report page existed, it is removed entirely
+    (not left behind) when the new zero-usages result replaces it.
+  - Step 3's report shows as many usages as fit, then says "+N more usage(s) —
+    not shown" instead of growing unbounded or spilling onto additional pages.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+## Group 7: Copy-pasted duplicates
+
+### TC-030 — Copy-pasting a reference is recognized as independent
+
+```yaml
+id: TC-030
+title: Copy-pasting a reference is recognized as independent
+traces_to:
+  - REQ-023
+  - REQ-024
+steps:
+  - Insert a reference via "Insert Reference".
+  - Copy and paste that reference's ink (device copy/paste, not the plugin) to
+    create a second visual copy on the page.
+  - Perform any other plugin operation (e.g. define a different term elsewhere)
+    — this is what triggers recognition.
+  - Erase the term, then generate an orphan report.
+expected:
+  - The report lists two independent orphaned references, not one — each with
+    its own entry, not merged with the other's count or preview.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-031 — Redefining a term updates a disambiguated copy-paste independently
+
+```yaml
+id: TC-031
+title: Redefining a term updates a disambiguated copy-paste independently
+traces_to:
+  - REQ-023
+  - REQ-044
+steps:
+  - Continuing from the previous case (a term with a recognized, independent
+    copy-pasted reference) — or set up fresh via TC-030's steps 1-3.
+  - Redefine the term (erase-first or extend workflow).
+  - Visit both the original reference's location and the pasted copy's location.
+expected:
+  - The original reference shows the new ink, correctly underlined — it does not
+    disappear or show only partial/old ink.
+  - The pasted copy also shows the new ink, correctly underlined — it does not
+    disappear or show only partial/old ink.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+## Group 8: Robustness — external changes, environment, UI chrome
+
+### TC-032 — Persistence across restart
+
+```yaml
+id: TC-032
+title: Persistence across restart
+traces_to:
+  - REQ-080
+steps:
+  - Define a term, use it as a reference.
+  - Power off the device (or force-stop the note app/plugin host).
+  - Power back on, reopen the note.
+  - Press "Insert Reference" and tap the reference to go to its term.
+expected:
+  - The picker still lists the term.
+  - Tapping the reference still navigates to the correct page.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-033 — Survives a page insert/delete elsewhere in the note
+
+```yaml
+id: TC-033
+title: Survives a page insert/delete elsewhere in the note
+traces_to:
+  - REQ-092
+steps:
+  - Define a term on some page, and use it as a reference on a later page.
+  - Insert or delete a page anywhere before the term's own page (e.g. via the
+    device's own page-management UI, not the plugin).
+  - Press "Insert Reference" and tap the reference to go to its term.
+expected:
+  - The term is still listed.
+  - The reference still navigates to the term correctly.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-034 — Recovers when a term's page index ends up past the note's page count
+
+```yaml
+id: TC-034
+title: Recovers when a term's page index ends up past the note's page count
+traces_to:
+  - REQ-080
+steps:
+  - Define a term on some page, with several other pages after it in the note.
+  - Delete pages from the note such that the term's own page index would now be
+    beyond the note's new total page count.
+  - Press "Insert Reference".
+expected:
+  - The term still appears in the picker with a working preview, and inserting a
+    reference still succeeds — the plugin finds the term on its actual current
+    page instead of reporting it missing.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-035 — First use on a note with pre-existing tags but no plugin record
+
+```yaml
+id: TC-035
+title: First use on a note with pre-existing tags but no plugin record
+traces_to:
+  - REQ-100
+known_limitation: The recovered term's stroke-based preview may not render
+  correctly in the picker — an accepted SDK-level limitation, not something to
+  re-report.
+steps:
+  - Define a term and insert at least one reference to it in note A; confirm it
+    works normally (picker shows it, tap navigates).
+  - Duplicate note A's underlying `.note` file directly (device file manager /
+    any copy method other than Supernote's own "duplicate note" feature) to
+    produce note B containing the same tagged ink but no corresponding entry in
+    the plugin's own storage.
+  - Open note B and press "Insert Reference" (or any other plugin operation).
+  - Perform a second plugin operation on note B.
+expected:
+  - On the first operation (step 3), the plugin detects it has no record for
+    note B, scans its content, finds the existing term(s) and reference(s),
+    restores them, and tells the user how many terms were recovered — instead of
+    treating the note as having no terms.
+  - The reference in note B still navigates to the term normally afterward.
+  - The second operation (step 4) does not repeat the "recovered N terms"
+    message — the check only runs once per note.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-036 — Term scoped to a single note
+
+```yaml
+id: TC-036
+title: Term scoped to a single note
+traces_to:
+  - REQ-090
+steps:
+  - Define a term in note A.
+  - Open a different note, B, and press "Insert Reference".
+expected:
+  - The term defined in note A does not appear in note B's picker.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-037 — Leftover ink from a deleted term is treated as ordinary handwriting
+
+```yaml
+id: TC-037
+title: Leftover ink from a deleted term is treated as ordinary handwriting
+traces_to:
+  - REQ-142
+  - REQ-040
+steps:
+  - Define a term and assign it a definition (confirm via the two-window
+    spotlight). Erase the term's own name ink and ≝ marker by hand, leaving the
+    definition ink in place.
+  - Lasso just that leftover definition ink and press "(Re)Define Term".
+  - Repeat step 1 for a second, separate term to get a second piece of leftover
+    ink. Lasso it together with a different, still-live term's ≝ marker and some
+    fresh ink, and press "Assign Definition".
+expected:
+  - Step 2 creates a brand-new term from the leftover ink — no refusal.
+  - Step 3 accepts the leftover ink as part of the live term's new definition —
+    neither refused nor silently dropped.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-038 — Result/busy messages display and dismiss cleanly, never leave the plugin stuck
+
+```yaml
+id: TC-038
+title: Result/busy messages display and dismiss cleanly, never leave the plugin stuck
+traces_to:
+  - REQ-103
+  - B-036 (no REQ — pure hardware/robustness detail, not plugin behavior)
+  - B-057 (no REQ — view-lifecycle robustness/implementation detail, not plugin
+    behavior)
+  - B-045 (no REQ — same reason)
+steps:
+  - Run "Find Orphans" with at least one orphaned reference present, then
+    pen-tap the resulting message's OK button.
+  - While one operation is still busy, press a different sidebar button so it
+    hits the "Busy — please wait." guard.
+  - Lasso a text-box-only selection and press "(Re)Define Term" several times in
+    quick succession (fast back-to-back, minimal pause between presses).
+  - Press "Insert Reference" on a note with no defined terms, several times in
+    quick succession.
+expected:
+  - Step 1's message displays correctly in the plugin's own view (not a native
+    dialog); pen-tapping OK leaves no stray ink stroke on the page underneath.
+  - Step 2's notice displays correctly in the plugin's own view and disappears
+    on its own after a short delay, without needing a tap.
+  - Every attempt in steps 3-4 shows its result message fully rendered, with a
+    visible OK button you can tap to dismiss it.
+  - After each dismissal, drawing/note interaction works normally — never left
+    stuck or unresponsive.
+last_result:
+  date: 2026-08-07
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-039 — A write/delete operation requests permission and handles it correctly
+
+```yaml
+id: TC-039
+title: A write/delete operation requests permission and handles it correctly
+traces_to:
+  - REQ-170
+  - REQ-180
+steps:
+  - On a note, lasso some handwriting and press "(Re)Define Term" for the
+    very first time since installing the plugin.
+  - If a permission prompt appears, decline it.
+  - Retry the same action, and this time accept/allow the permission
+    prompt(s) if shown.
+expected:
+  - Step 1 either proceeds normally (permission already granted) or shows
+    a permission prompt before doing anything else.
+  - Step 2's decline cleanly aborts the action with a message explaining
+    that permission was declined — not silence, not a stuck/unresponsive
+    plugin. A subsequent, unrelated action (e.g. tapping a different
+    button) still works normally afterward.
+  - Step 3 completes the term definition normally, with no further
+    permission prompt needed for later operations.
+last_result:
+  date: 2026-08-30
+  checks:
+    - status: pass
+      note: "Initially failed silently (B-075, now fixed) — requestPermission threw instead of prompting because the permission wasn't declared in PluginConfig.json."
+    - status: not run
+      note: "Not yet exercised on-device — the live retest granted both permissions (Always allow) rather than declining one."
+    - status: pass
+      note: null
+```
