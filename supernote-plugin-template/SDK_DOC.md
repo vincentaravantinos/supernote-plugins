@@ -581,10 +581,27 @@ permission you'll ever request, e.g.:
 "uses-permissions": ["plugin.permission.FILE:WRITE", "plugin.permission.FILE:DELETE"]
 ```
 
-Requesting two different permissions back-to-back (e.g. FILE:WRITE then
-FILE:DELETE) shows two separate native dialogs, not one combined prompt
+Requesting two different permissions back-to-back (e.g. FILE:READ then
+FILE:WRITE) shows two separate native dialogs, not one combined prompt
 — plan the UX/copy accordingly. `requestPermission`'s result: `0` =
 denied, `1` = allowed this time, `2` = always allow.
+
+Community-reported (r/Supernote_dev, not independently confirmed here):
+requesting a name that isn't in `uses-permissions` can throw inside the
+native module in a way that never rejects the JS promise — it escapes
+synchronously and can kill the plugin process outright, uncatchable by a
+try/catch at the call site. Reason enough to always declare every
+permission you'll ever request, not just handle the documented
+`PluginException` defensively.
+
+The dialog's **title** is fixed and host-generated per permission (e.g.
+"Unable to read files" for `FILE:READ`) — `requestPermission(name,
+desc?)` only lets you set the body text, not the title, and the title
+alone doesn't name your plugin. If the dialog could appear without an
+obvious trigger the user just performed (e.g. a background check,
+rather than right after tapping something plugin-specific), lead the
+`desc` with the plugin's own name — otherwise the user has no way to
+tell which plugin is asking.
 
 `FILE:READ` is a real, requestable permission — despite `hasPermission`/
 `requestPermission`'s own type-comments listing only `FILE:WRITE`,
@@ -601,9 +618,36 @@ This file-read/write/delete permission set only gates `PluginFileAPI`
 **not** gate `PluginCommAPI`'s interactive lasso pipeline
 (`lassoElements`/`getLassoElements`/`deleteLassoElements`) — confirmed by
 requesting only `FILE:READ` and successfully deleting elements through
-that pipeline with no `FILE:WRITE`/`FILE:DELETE` declared or granted at
-all. Want to modify/delete elements without a write/delete permission
-prompt? Drive it through the lasso pipeline instead of
+that pipeline with no `FILE:WRITE` declared or granted at all. Want to
+modify/delete elements without a permission prompt? Drive it through the
+lasso pipeline instead of
 `PluginFileAPI.insertElements`/`deleteElements`/`replaceElements` — it's
 bounded to what's currently on-screen, but skips this permission
 entirely (and is undoable, see above).
+
+`FILE:DELETE` does **not** gate `deleteElements`/`deletePageElements`.
+Per the official docs (docs.supernote.com/en/plugin-base/permission,
+"Permission Dependencies"): deleting elements removes note content,
+which counts as a file *modification*, so it's validated against
+`FILE:WRITE` like every other `PluginFileAPI` write call.
+`FILE:DELETE` is for file-level deletion instead (deleting a whole
+file/note) — a plugin that only inserts/modifies/deletes elements within
+the currently-open note, and never deletes a file itself, has no use for
+it. Don't declare it just because the plugin calls something with
+"delete" in the name.
+
+## `userData` doesn't survive a round trip on Chauvet 2.26.40/3.29.43 (confirmed bug, reported to Ratta)
+
+On this firmware, `userData` set via `insertElements` is not returned by
+**any** read path — `PluginFileAPI.getElements`, `getElement`, or
+`PluginCommAPI.getLassoElements` — even reading back the exact same
+element immediately after the insert that wrote it. Not an empty
+string: the key is absent entirely. Confirmed across stroke/text/geo
+element types, on two separate notes, on an A5X (Chauvet 2.26.40 Beta).
+
+This breaks any plugin that tags its own elements via `userData` —
+which is the SDK's only supported way to persist plugin-owned state on
+an element (see "Lassoed elements are a stale snapshot" above for the
+general pattern this then makes impossible). Not something to work
+around client-side; it needs a fix from Ratta. Reported:
+https://www.reddit.com/r/Supernote_dev/comments/1w44uvs/bug_userdata_never_returned_by/
