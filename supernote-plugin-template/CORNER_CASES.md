@@ -240,3 +240,38 @@ from the SDK (not just the value it wrote), confirm on-device that the
 value round-trips correctly on the target firmware before trusting
 that logic — a call that succeeds (`success:true`) is not proof the
 data it needed came back intact.
+
+---
+
+## An SDK call can hang forever — no error, no timeout, no native cancellation
+
+For any plugin `await`-ing an SDK call as the last step before dismissing
+its own busy/working view (e.g. a final sync/reload call after a batch of
+writes): don't assume every SDK call either resolves or rejects in a
+bounded time. Some calls can simply never settle — not slow, genuinely
+stuck — with nothing on the JS side able to detect or cancel it (`await`
+has no cancellation; the promise just never fires). If that call is on
+the only path back to closing the plugin's own view, the user is left
+staring at a "Working…" card with no built-in way out, even though the
+actual work the operation was doing may have already completed
+correctly underneath it (confirmed: page content already correct, only
+the final sync call itself was stuck).
+
+A user-triggered Cancel escape hatch (see the busy/status overlay corner
+case above) mitigates the symptom but isn't a fix — it's still stuck
+until the user notices and acts, and can't undo partial work already
+committed. The actual fix is a timeout race around any SDK call you
+depend on to reach your own cleanup: `Promise.race` it against a
+`setTimeout`, and treat a timeout the same as any other failure path
+that call already has. Before adding the timeout, also test removing
+the call outright where it's only there for a stale reason (e.g. an
+older SDK build actually needing it) — the safest fix for a hang is not
+calling the hang-prone API at all, where testing confirms it's no longer
+needed. Reserve the timeout wrapper for call sites where testing shows
+the call is still genuinely required.
+
+Verify: for any terminal or otherwise load-bearing SDK call, confirm
+(a) whether removing it changes behavior at all on the current
+firmware, and (b) if it's kept, that a timeout guards it so a hang there
+degrades to an existing failure path instead of blocking the UI
+indefinitely.

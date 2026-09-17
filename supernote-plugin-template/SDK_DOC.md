@@ -75,6 +75,13 @@ rendered cache is async and may not have landed when the call returns.
 - `modifyElements` failing with **error 102**? The note isn't in a
   stable state (mid-reload/crash/hang) — require a stable, loaded note
   first.
+- Don't assume you need `reloadFile()` just because an older build did —
+  test without it first. On recent firmware, a write's already visible
+  to the very next read/render in cases that used to need an explicit
+  reload; calling it anyway just adds a hang risk (see next section) for
+  no benefit. The one case that still needs it: reading a page back
+  immediately after inserting on it, in the same operation (e.g.
+  resolving `numInPage` for elements you just inserted).
 
 ---
 
@@ -457,6 +464,11 @@ writes (`insertElements`/`deleteElements`/`replaceElements`/
 - `insertElements` does not faithfully round-trip a read-back element —
   a delete-then-reinsert shifts its position. Don't use it to "restore"
   something unchanged.
+- `reloadFile()` can hang forever — the promise never resolves, no
+  error, no timeout. If you have a genuine need for it (see previous
+  section), wrap the call in your own timeout race and treat a timeout
+  the same as a failed reload; don't let it block a UI you can't then
+  close.
 
 ---
 
@@ -636,18 +648,12 @@ the currently-open note, and never deletes a file itself, has no use for
 it. Don't declare it just because the plugin calls something with
 "delete" in the name.
 
-## `userData` doesn't survive a round trip on Chauvet 2.26.40/3.29.43 (confirmed bug, reported to Ratta)
+## `userData` didn't survive a round trip on Chauvet 2.26.40/3.29.43 — fixed in 3.29.44/2.26.41
 
-On this firmware, `userData` set via `insertElements` is not returned by
-**any** read path — `PluginFileAPI.getElements`, `getElement`, or
-`PluginCommAPI.getLassoElements` — even reading back the exact same
-element immediately after the insert that wrote it. Not an empty
-string: the key is absent entirely. Confirmed across stroke/text/geo
-element types, on two separate notes, on an A5X (Chauvet 2.26.40 Beta).
-
-This breaks any plugin that tags its own elements via `userData` —
-which is the SDK's only supported way to persist plugin-owned state on
-an element (see "Lassoed elements are a stale snapshot" above for the
-general pattern this then makes impossible). Not something to work
-around client-side; it needs a fix from Ratta. Reported:
-https://www.reddit.com/r/Supernote_dev/comments/1w44uvs/bug_userdata_never_returned_by/
+On the affected builds, `userData` set via `insertElements` wasn't
+returned by any read path (`getElements`, `getElement`,
+`getLassoElements`) — not even reading back the same element right
+after inserting it. Anything tagging its own elements via `userData`
+(the SDK's only supported way to persist plugin-owned state on an
+element) was broken. Confirmed fixed on 3.29.44/2.26.41 — update
+`sn-plugin-lib` and firmware together if you still hit this.

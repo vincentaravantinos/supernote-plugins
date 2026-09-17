@@ -112,3 +112,12 @@ Bug: on Chauvet 2.26.40 Beta (A5X), `PluginFileAPI.getElements` never returns a 
 3. Immediately call `PluginFileAPI.getElements(page, notePath)` on the same page, in the same operation.
 expected: the returned element(s) include `userData: "some-tag"`.
 observed: `userData` is missing from every returned element (stroke, text, and geometry types all confirmed) — not an empty string, the key itself isn't present. Confirmed on two separate notes, both immediately after insert and on a later independent read. This makes `userData` unusable for any plugin that tags its own elements, on this build.
+
+---
+
+Bug: `PluginCommAPI.reloadFile()` can hang forever — the returned promise never resolves, not even after several minutes, and never throws or times out on its own.
+
+1. Perform a file-level write on the open note (e.g. `insertElements` then `deleteElements`).
+2. Call `PluginCommAPI.reloadFile()` right after.
+expected: the call resolves, success or error, within a short time — as it does the vast majority of the time.
+observed: occasionally the call never resolves at all. Confirmed with a log line placed immediately after the call (unconditional, fires on success or failure): it never printed, even minutes later, while every other log line up to and including the call itself printed normally. Since this call is typically the last step of a plugin operation, a caller awaiting it before dismissing its own "working" UI gets stuck with no way to detect or recover from the hang itself.
