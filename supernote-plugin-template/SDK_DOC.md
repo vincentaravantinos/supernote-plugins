@@ -657,3 +657,26 @@ after inserting it. Anything tagging its own elements via `userData`
 (the SDK's only supported way to persist plugin-owned state on an
 element) was broken. Confirmed fixed on 3.29.44/2.26.41 — update
 `sn-plugin-lib` and firmware together if you still hit this.
+
+---
+
+## `batchUpdatePageElements`'s delete component silently does nothing (confirmed bug, reported to Ratta)
+
+Want to combine an insert and a delete into one round-trip via
+`PluginCommAPI.batchUpdatePageElements(deleteNumList, elements, page)`?
+Don't rely on it yet — the delete half doesn't actually delete anything
+on this SDK build, for a single valid, currently-existing target, with
+no bogus entries involved. The call still returns `{success: true,
+result: true}`, and the insert half works correctly on its own. Mixing
+in an additional bogus/nonexistent delete target makes it worse: the
+insert can then silently fail too, in the same call, still reporting
+success. There's no way to detect either failure from the response —
+`result` is a plain boolean, not a per-item breakdown. Not usable for
+anything that needs the delete to actually happen; use the separate
+`insertElements`/`deleteElements` calls instead until this is fixed.
+
+Also: `batchUpdatePageElements`/`insertPageElements`/`modifyPageElements`
+all want `getPageDisplaySize()`, not `getPageSize()`, for position data
+on the current page per their own docs — in practice the two returned
+identical values in portrait/non-split testing, but confirm on your own
+target orientation before mixing page-size sources.

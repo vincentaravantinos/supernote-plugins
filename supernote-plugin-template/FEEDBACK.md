@@ -121,3 +121,13 @@ Bug: `PluginCommAPI.reloadFile()` can hang forever — the returned promise neve
 2. Call `PluginCommAPI.reloadFile()` right after.
 expected: the call resolves, success or error, within a short time — as it does the vast majority of the time.
 observed: occasionally the call never resolves at all. Confirmed with a log line placed immediately after the call (unconditional, fires on success or failure): it never printed, even minutes later, while every other log line up to and including the call itself printed normally. Since this call is typically the last step of a plugin operation, a caller awaiting it before dismissing its own "working" UI gets stuck with no way to detect or recover from the hang itself.
+
+---
+
+Bug: `PluginCommAPI.batchUpdatePageElements`'s delete component doesn't actually delete anything, even for a single valid, currently-existing element — while the call still reports `{success: true, result: true}`, and the insert component in the same call works correctly.
+
+1. Lasso an existing, untagged stroke/element on a note page; note its `numInPage` (e.g. `1`).
+2. Call `PluginCommAPI.batchUpdatePageElements([1], [someNewElement], page)` — a single valid delete target, no bogus entries, one element to insert.
+3. `getElements` the page again.
+expected: element `1` is gone, and `someNewElement` is present.
+observed: element `1` is still present (delete silently did nothing) — confirmed both with and without an additional bogus/nonexistent delete target mixed into the same `deleteNumList`. `someNewElement` was inserted correctly in the clean (no-bogus) case, but also silently failed to appear when a bogus entry was present in the same call — i.e. one bad `deleteNumList` entry can also suppress the insert half of the same call, not just other deletes.

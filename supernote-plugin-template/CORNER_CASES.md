@@ -275,3 +275,24 @@ Verify: for any terminal or otherwise load-bearing SDK call, confirm
 firmware, and (b) if it's kept, that a timeout guards it so a hang there
 degrades to an existing failure path instead of blocking the UI
 indefinitely.
+
+---
+
+## A combined batch API's overall success doesn't mean every sub-operation in it happened
+
+For any plugin adopting a "do several things in one call" API (e.g. a
+mixed insert+delete batch): don't trust the top-level `success`/`result`
+boolean as proof that each individual operation inside the batch
+actually took effect. Confirmed on-device: a delete-plus-insert batch
+call reported full success while the delete silently did nothing (for a
+single, valid, currently-existing target — not a missing/stale one),
+and the insert worked; a second variant with one additional bad delete
+target reported success while *both* halves silently did nothing.
+Nothing in the response distinguished either broken case from a fully
+correct one.
+
+Verify: after any batch/combined write call, re-read the affected data
+and confirm every individual operation you asked for actually landed —
+don't infer per-item correctness from an aggregate success flag,
+especially before relying on such a call anywhere a crash-safety
+invariant depends on knowing precisely what did or didn't happen.
