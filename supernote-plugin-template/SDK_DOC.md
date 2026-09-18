@@ -402,6 +402,31 @@ strokes both appear in the array.
 
 ---
 
+## `modifyElements` can report success without the write landing
+
+A plain, single-element `modifyElements([el])` updating just `userData`
+can return `{success: true}` while the field never actually changes —
+confirmed by reading the same element back afterward. Not limited to
+batches or links; an ordinary single-field update can silently no-op.
+If later logic depends on that field (e.g. a state flag read on the
+next interaction), read it back and retry the write a few times before
+trusting it — see CORNER_CASES.md's "A write call's reported success
+doesn't mean it actually applied" for the general pattern, confirmed
+across `deleteElements`/`modifyElements`/`batchUpdatePageElements`.
+
+---
+
+## `showPluginView()`/`closePluginView()` resolve to a plain boolean, not `{success, result}`
+
+Unlike almost every other SDK call, these two resolve directly to
+`true`/`false` (confirmed against `NativePluginManager`'s own type
+declaration). Checking `.success` on the result is always `undefined` —
+silently miscategorizing every call as a "failure" if you log on
+`!res?.success` the way you would for `{success, result}` APIs. Check
+the boolean itself.
+
+---
+
 ## Stroke re-insertion requires EMR rescaling
 
 Points from `stroke.points.getRange()` are in that stroke's own

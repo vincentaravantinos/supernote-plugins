@@ -131,3 +131,17 @@ Bug: `PluginCommAPI.batchUpdatePageElements`'s delete component doesn't actually
 3. `getElements` the page again.
 expected: element `1` is gone, and `someNewElement` is present.
 observed: element `1` is still present (delete silently did nothing) — confirmed both with and without an additional bogus/nonexistent delete target mixed into the same `deleteNumList`. `someNewElement` was inserted correctly in the clean (no-bogus) case, but also silently failed to appear when a bogus entry was present in the same call — i.e. one bad `deleteNumList` entry can also suppress the insert half of the same call, not just other deletes.
+
+---
+
+Bug: `PluginFileAPI.deleteElements` and `PluginFileAPI.modifyElements` can both report `{success: true}` without the change actually landing, even for a single, ordinary, non-batch target.
+
+1. `deleteElements`: call it with several valid, currently-existing `numInPage` targets on the same page in one call.
+2. `getElements` the page again.
+expected: all the targeted elements are gone.
+observed: some targeted elements are deleted, others silently remain — the call still reports `{success: true}`. Retrying the delete for just the survivors, immediately after, works.
+
+3. `modifyElements`: call it with a single existing element, changing only its `userData` (e.g. flipping a JSON flag inside it).
+4. `getElement` that same element back.
+expected: the element's `userData` reflects the change.
+observed: `userData` is unchanged — the call reported `{success: true}` regardless. Retrying the same `modifyElements` call, immediately after, sometimes succeeds on the 2nd or 3rd attempt.

@@ -278,21 +278,34 @@ indefinitely.
 
 ---
 
-## A combined batch API's overall success doesn't mean every sub-operation in it happened
+## A write call's reported success doesn't mean it actually applied — even a single-target one
 
-For any plugin adopting a "do several things in one call" API (e.g. a
-mixed insert+delete batch): don't trust the top-level `success`/`result`
-boolean as proof that each individual operation inside the batch
-actually took effect. Confirmed on-device: a delete-plus-insert batch
-call reported full success while the delete silently did nothing (for a
-single, valid, currently-existing target — not a missing/stale one),
-and the insert worked; a second variant with one additional bad delete
-target reported success while *both* halves silently did nothing.
-Nothing in the response distinguished either broken case from a fully
-correct one.
+Don't trust a write call's `success`/`result` as proof the change
+actually took effect — confirmed for `deleteElements`, `modifyElements`,
+and `batchUpdatePageElements` alike, and not limited to multi-target
+batches:
+- A delete-plus-insert batch call reported full success while the
+  delete silently did nothing (for a single, valid, currently-existing
+  target — not a missing/stale one), and the insert worked; a variant
+  with one additional bad delete target reported success while *both*
+  halves silently did nothing.
+- A plain `modifyElements([oneElement])` call updating a single existing
+  element's `userData` reported success while the field it set (an
+  `isExpanded`-equivalent flag) read back unchanged on a later fetch —
+  no batch, no mixed operations, just one ordinary single-element write.
+  The consequence compounds: code that trusts the flag then made a
+  wrong decision on the next interaction, because the write it thought
+  succeeded never happened.
 
-Verify: after any batch/combined write call, re-read the affected data
-and confirm every individual operation you asked for actually landed —
-don't infer per-item correctness from an aggregate success flag,
-especially before relying on such a call anywhere a crash-safety
-invariant depends on knowing precisely what did or didn't happen.
+Nothing in any of these responses distinguished the broken case from a
+genuinely correct one.
+
+Verify: after any write you depend on for correctness (not just
+performance-motivated batches), re-read the affected data and confirm
+it actually changed, and retry a few times before giving up — don't
+infer correctness from a success flag, especially anywhere a
+crash-safety invariant or a later decision depends on precisely what
+did or didn't happen. This cost real debugging time exactly because the
+first write in a chain (not the last) was the one that silently failed
+— the visible symptom showed up one interaction later, looking like an
+unrelated bug in whatever ran next.
