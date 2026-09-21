@@ -309,3 +309,32 @@ did or didn't happen. This cost real debugging time exactly because the
 first write in a chain (not the last) was the one that silently failed
 — the visible symptom showed up one interaction later, looking like an
 unrelated bug in whatever ran next.
+
+**When verifying, compare the whole payload, not one field of it.** A
+verification that only checks one field (e.g. a status flag inside a
+JSON blob written via `userData`) can pass "confirmed" on a write that
+changed *other* fields silently failed to apply, if that one checked
+field happened not to need changing on this particular call (e.g. it's
+already `true` and stays `true`). Compare the full written value (the
+whole string, if it's a single string field) against what you just set,
+not a value parsed back out of it.
+
+---
+
+## `insertElements` can silently insert nothing, right after this plugin's own `deleteElements` — not a read-timing issue
+
+Distinct from the write-success-lies pattern above: this was a genuine
+"nothing landed at all" outcome, confirmed by an immediate raw-count
+re-read (not a tag/filter mismatch, not fixed by retrying the read or
+adding a `reloadFile()` first). It reproduced specifically for an
+`insertElements` call immediately following this same plugin's own
+`deleteElements` call on the same page, in the same synchronous
+sequence — not after user pen input, which is the scenario this
+pattern is usually described for.
+
+Fix: a `PluginNoteAPI.saveCurrentNote()` flush between the delete and
+the following insert resolved it. If you have a delete-then-insert
+sequence that's exhibiting silent insert failures, try this even if
+there's no user-editing step involved — the "let the native side
+settle before mutating again" need isn't limited to flushing pending
+pen input.

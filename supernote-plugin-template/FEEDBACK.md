@@ -145,3 +145,13 @@ observed: some targeted elements are deleted, others silently remain — the cal
 4. `getElement` that same element back.
 expected: the element's `userData` reflects the change.
 observed: `userData` is unchanged — the call reported `{success: true}` regardless. Retrying the same `modifyElements` call, immediately after, sometimes succeeds on the 2nd or 3rd attempt.
+
+---
+
+Bug: `PluginFileAPI.insertElements` can silently insert nothing at all when called immediately after this same plugin's own `PluginFileAPI.deleteElements` on the same page — reports `{success: true}`, but a re-read finds none of the new elements, by raw count, not just a tag/filter mismatch.
+
+1. `deleteElements` a batch of existing elements on a page.
+2. Immediately (same synchronous sequence, no user input in between) `insertElements` a new batch of elements on that same page.
+3. `getElements` the page again.
+expected: the deleted elements are gone, the new ones are present.
+observed: the deleted elements are gone, but none of the new elements are present — `insertElements` reported success regardless. Adding a `PluginNoteAPI.saveCurrentNote()` call between the delete and the insert reliably fixes it.
