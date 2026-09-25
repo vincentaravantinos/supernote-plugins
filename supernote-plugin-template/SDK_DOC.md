@@ -134,6 +134,13 @@ Confirmed getting this backwards firsthand: two consecutive attempts at
 "shift a point rightward" moved it downward instead, because `emrX` was
 adjusted instead of `emrY`.
 
+Community-reported (r/Supernote_dev, not independently confirmed
+here): `insertFiveStar` takes plain **pixel** coordinates for its
+points, despite `FiveStar.points` reading back in EMR space on a later
+`getElements` — an asymmetry between what you write and what you read
+back for this specific element kind, easy to miss if you assume every
+element's points are EMR-space both ways.
+
 ---
 
 ## Text links can be built via raw `insertElements`
@@ -688,6 +695,33 @@ the currently-open note, and never deletes a file itself, has no use for
 it. Don't declare it just because the plugin calls something with
 "delete" in the name.
 
+Community-reported (r/Supernote_dev, not independently confirmed
+here): on Chauvet `3.29.43_beta`, a missing `FILE:READ` can gate
+`PluginFileAPI.getPageSize` *silently* — no error response, just an
+unusable result, with the actual denial (`PluginSec: DENY
+reason=sdcard_no_read`) visible only in logcat. The symptom looks
+exactly like an unrelated bug (e.g. "the lasso selects nothing"), with
+permission never suspected. Prefer `PluginCommAPI.getPageDisplaySize()`
+over `PluginFileAPI.getPageSize()` when you only need the *current*
+file's size — it's not gated by `FILE:READ` at all. More generally: a
+permission-gated API silently regressing after a firmware update isn't
+limited to this one call, so don't assume a working integration stays
+working across firmware bumps without retesting.
+
+Community-reported: `INTERNET` is gated for every outbound socket, not
+just JS-level `fetch`/`XMLHttpRequest` — a native module opening its
+own socket without going through the JS permission check still fails
+(`SocketException`, no NETWORK permission), visible only in logcat, not
+as a catchable JS error unless the native code explicitly forwards it.
+
+Community-reported: an "allow this time only" grant (`requestPermission`
+result `1`) doesn't persist across a plugin restart — check
+`hasPermission` again on every launch rather than caching a grant from
+a previous session. A dialog dismissed without an explicit choice
+resolves as `-1`; treat it as a denial, but don't loop-retry
+immediately — the same dialog will simply reappear the next time the
+operation is actually attempted.
+
 ## `userData` didn't survive a round trip on Chauvet 2.26.40/3.29.43 — fixed in 3.29.44/2.26.41
 
 On the affected builds, `userData` set via `insertElements` wasn't
@@ -720,3 +754,54 @@ all want `getPageDisplaySize()`, not `getPageSize()`, for position data
 on the current page per their own docs — in practice the two returned
 identical values in portrait/non-split testing, but confirm on your own
 target orientation before mixing page-size sources.
+
+---
+
+## `sn-plugin-lib` version drift to check before upgrading
+
+Community-reported (r/Supernote_dev, not independently confirmed
+here) — if you bump `sn-plugin-lib` past whatever version this project
+is pinned to, check for these breaking changes along the way:
+
+- `addPluginLifeListener` was renamed to `registerPluginLifeListener`,
+  with a shape change, at `0.1.65`.
+- `generateDocImage` was renamed to `generateCurrentDocImage` and
+  gained a new required parameter, also at `0.1.65`.
+- The `showPluginView(int)` overload was removed from the SDK's own
+  TypeScript types at `0.1.43`, even though the device firmware itself
+  still supports it — a reflection-based workaround exists but is
+  firmware-fragile.
+- A newer, separate element-CRUD family
+  (`modifyPageElements`/`insertPageElements`/`deletePageElements`/
+  `batchUpdatePageElements`, all on `PluginCommAPI`, operating on the
+  *current* file) exists as of `0.1.65`, distinct from the
+  `PluginFileAPI` family (`modifyElements`/`insertElements`/
+  `deleteElements`, operating on an explicit file path) documented
+  elsewhere in this file. `batchUpdatePageElements`'s delete-does-nothing
+  bug (above) applies to both families' equivalent call.
+- `PointUtils.getNotePageSize` was removed with no replacement.
+
+---
+
+## Build/deploy pitfalls
+
+Community-reported (r/Supernote_dev, not independently confirmed
+here):
+
+- Reinstalling an already-installed plugin from Settings → Apps →
+  Plugins reads the host's own managed copy at
+  `MyStyle/Plugins/<name>.snplg` — pushing a fresh build to
+  `MyStyle/` root and then tapping a passive "reinstall" action can
+  silently rerun the *old* build. Either push directly to
+  `MyStyle/Plugins/<name>.snplg`, or use "Add Plugin"/"Install
+  plugin" to explicitly browse to and pick the freshly-pushed file
+  each time (the latter is what this project's own build/deploy
+  method already does, which avoids this trap by construction).
+- Native (Kotlin/Java) changes need `com.ratta.supernote.pluginhost`
+  force-stopped after a push to take effect — only JS/TS changes
+  hot-reload via the bundle. Not relevant unless the plugin adds a
+  native module.
+- `adb logcat`'s default "chatty" filter drops repeated identical
+  lines, which can hide relevant repeated log output (e.g. plugin-host
+  init messages). Use `adb logcat -P ""` to disable it, or filter by
+  PID instead of relying on the default dedup behavior.
