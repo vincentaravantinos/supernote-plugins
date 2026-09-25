@@ -97,6 +97,12 @@ Bug: two `PluginManager.showPluginView()`/`closePluginView()` cycles landing clo
 expected: ink input continues working normally.
 observed: `Got DOWN touch before receiving UP or CANCEL from last gesture` appears in logcat shortly after, and ink can no longer be drawn on the note at all — other UI (e.g. the toolbar) stays responsive. Only recovers after deactivating/reinstalling the plugin.
 
+Bug: `GEO_polygon` geometry elements are lasso-selectable across their entire bounding box, regardless of how little of that box is actually painted ink — a thin rectangle outline can be swept into a selection by lassoing anywhere inside it, not just by touching the drawn line itself. `STROKE` elements don't have this problem.
+1. Insert a `GEO_polygon` rectangle outline (thin `penWidth`) around some area, with real content (e.g. hand-drawn strokes) inside it.
+2. Lasso a small piece of that real content, drawn well inside the rectangle, without the lasso touching the rectangle's own outline.
+expected: only the real content gets selected.
+observed: the entire `GEO_polygon` rectangle is swept into the selection too — reproducible for a lasso drawn anywhere inside the rectangle's bounding box, regardless of distance from the actual outline. Rebuilding the same closed-rectangle shape as a `STROKE` instead of a `GEO_polygon` does not have this problem — a lasso only picks up what it actually crosses/encloses.
+
 ---
 
 doc of `PluginManager.requestPermission` is missing a hard prerequisite: it throws `PluginException: This permission has not been declared.` unless the same permission name is also listed in `PluginConfig.json`'s `uses-permissions` array. This is only documented on the website (plugin-base/permission page), not in the SDK's own in-editor type comments for `hasPermission`/`requestPermission` — which is exactly where a developer looks first. Proposal: put the `uses-permissions` requirement directly in those two methods' own doc comments.

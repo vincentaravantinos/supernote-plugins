@@ -167,6 +167,21 @@ Don't need `insertTextLink`? A raw `Link` element (`category = 0`) via
 
 ---
 
+## Lasso hit-testing differs by element type
+
+Want something to visually cover an area without blocking the user
+from lassoing real content near or under it? Use `STROKE`, not
+`GEO_polygon`. A `GEO_polygon`'s entire bounding box counts as "hit" by
+a lasso, even where nothing is actually painted — a lasso drawn
+anywhere inside a `GEO_polygon` rectangle sweeps in the whole shape,
+not just the parts touching its visible outline. A `STROKE` (including
+a synthesized closed-path "rectangle" built from stroke points) is
+hit-tested by its actually-rendered ink instead — background-colored
+ink becomes both invisible and fully unselectable by lasso, while real
+content nearby stays independently selectable.
+
+---
+
 ## Render order is fixed by element type
 
 Strokes and geometry always draw above text boxes, regardless of
