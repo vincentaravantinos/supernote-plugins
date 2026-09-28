@@ -210,6 +210,21 @@ geometry fill.
 
 ---
 
+## A finger drag over an element fires the same DOWN/UP as a real move — but doesn't move anything
+
+`registerMotionListener` reports the identical DOWN/UP sequence whether
+the touch was a finger or the pencil. Only the pencil actually
+relocates a page element on-device — a finger touch is reserved for
+panning/scrolling and doesn't move anything, even when it passes right
+over an element and travels far enough to look like a drag. If your
+handler reacts generically ("did this move past a tap threshold?")
+without checking `toolType`, a finger drag still triggers your full
+reaction — you just end up re-reading the element at its unchanged
+position and redrawing it right back to itself. Check `toolType` before
+reacting to anything meant to track a real element move.
+
+---
+
 ## Toolbar button labels are fixed for the open toolbar
 
 Want a lasso-toolbar button's label to reflect the current selection?
