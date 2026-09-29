@@ -2,6 +2,8 @@
 
 ---
 
+doc/API request: `NativeUIUtils.showRattaDialog` takes no title, so every plugin's dialog shows the same generic "Prompt" and users can't tell which plugin is asking. Proposal: add an optional title parameter.
+
 doc of `PluginFileAPI.getElements` is unclear on which element types are returned. Proposal: document the full set. Confirmed so far: STROKE (0), TEXT (500), and GEO (700) all appear in the result. LINK (600) and PICTURE (200) are unconfirmed either way.
 
 doc of undo behavior is missing, here is a proposal: document which plugin edits the device Undo can reverse. In practice lasso-pipeline edits (lassoElements/deleteLassoElements/insertGeometry) are undoable while file-level PluginFileAPI writes (deleteElements/insertElements/replaceElements) are not. Please confirm and document this.
