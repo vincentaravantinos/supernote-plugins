@@ -799,6 +799,13 @@ is pinned to, check for these breaking changes along the way:
   elsewhere in this file. `batchUpdatePageElements`'s delete-does-nothing
   bug (above) applies to both families' equivalent call.
 - `PointUtils.getNotePageSize` was removed with no replacement.
+- At `0.2.x` (Chauvet 3.30.45/2.27.42), coordinates switch from EMR to
+  Android pixels — but **PEN_UP payload points are still EMR** while
+  `getElements` returns px (reported to Ratta). Comparing a just-drawn
+  stroke with page content? Stay on `0.1.65` until that's fixed.
+- When moving to px, re-derive any size threshold tuned in EMR: the
+  EMR/px ratio is device-dependent (A5X ≈ 11.2, Manta ≈ 8.45), so make
+  it relative to `getPageSize`, not a fixed constant.
 
 ---
 

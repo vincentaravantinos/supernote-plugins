@@ -2,6 +2,12 @@
 
 ---
 
+With sn-plugin-lib 0.2.3 on Chauvet 2.27.42 (A5X), the PEN_UP event still delivers stroke points in EMR coordinates, while `getElements` returns the very same stroke in Android pixels. A plugin that compares the stroke just drawn with what's already on the page now gets two coordinate systems that don't line up. Mine (erase-by-scribble) simply stops working, so I'm staying on 0.1.65 for now.
+
+Proposal: deliver PEN_UP payload points in Android pixels too for plugins on the new lib, consistent with the rest of the API.
+
+---
+
 doc/API request: `NativeUIUtils.showRattaDialog` takes no title, so every plugin's dialog shows the same generic "Prompt" and users can't tell which plugin is asking. Proposal: add an optional title parameter.
 
 doc of `PluginFileAPI.getElements` is unclear on which element types are returned. Proposal: document the full set. Confirmed so far: STROKE (0), TEXT (500), and GEO (700) all appear in the result. LINK (600) and PICTURE (200) are unconfirmed either way.
