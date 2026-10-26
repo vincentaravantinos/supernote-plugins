@@ -169,3 +169,13 @@ Bug: `PluginFileAPI.insertElements` can silently insert nothing at all when call
 3. `getElements` the page again.
 expected: the deleted elements are gone, the new ones are present.
 observed: the deleted elements are gone, but none of the new elements are present — `insertElements` reported success regardless. Adding a `PluginNoteAPI.saveCurrentNote()` call between the delete and the insert reliably fixes it.
+
+---
+
+Bug: `PluginCommAPI.reloadFile()` can resolve `{success: true}` without refreshing anything, so a write made just before it is still missing from the next read.
+
+1. `insertElements` an element on the open page.
+2. `reloadFile()`; it resolves `{success: true}`.
+3. `getElements` the page.
+expected: the inserted element is in the result.
+observed: sometimes it isn't. Reading again after another `reloadFile()` finds it. The note app logs `reloadCurrentNotePage isLoadCurrentLayersRunning return`, meaning it skipped the reload because a layer load was already in progress.

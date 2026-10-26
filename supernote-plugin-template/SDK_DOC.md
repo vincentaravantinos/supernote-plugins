@@ -69,8 +69,9 @@ rendered cache is async and may not have landed when the call returns.
 
 - Reading right after a write? `getElements`/`getElementNumList` can
   return stale data indefinitely — call `reloadFile()` first.
-- Guarding `reloadFile()` with a timeout? When it times out, the next
-  read can still be the pre-write snapshot. Verifying a write? Retry the
+- Guarding `reloadFile()` with a timeout? Clear the timer once it
+  resolves. Don't trust either outcome: even a reload that resolves with
+  success can leave the next read on the pre-write snapshot. Verifying a write? Retry the
   read (reload + read, a few times) before concluding it didn't land —
   never re-insert on that basis.
 - About to call `saveCurrentNote`? Not right after a write — it can
