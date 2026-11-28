@@ -117,6 +117,8 @@ doc of `PluginManager.requestPermission` is missing a hard prerequisite: it thro
 
 `hasPermission`/`requestPermission`'s own type comments list only `"plugin.permission.FILE:WRITE"`, `"plugin.permission.FILE:DELETE"`, and `"plugin.permission.INTERNET"` as supported permission names — `FILE:READ` is missing from that list, even though it's a real, required permission (`PluginFileAPI` reads fail with error 1503 without it). Proposal: add `FILE:READ` to both methods' doc comments.
 
+doc of `PluginManager.requestPermission`: say what it returns when the permission was previously removed and the dialog sends the user to Settings — observed: `0`, as soon as the dialog closes, before the user has done anything in Settings, so it's indistinguishable from Cancel.
+
 ---
 
 Bug: on Chauvet 2.26.40 Beta (A5X), `PluginFileAPI.getElements` never returns a `userData` value for any element, of any type — it's simply absent from the returned object, even immediately after that exact element was written with `insertElements`.

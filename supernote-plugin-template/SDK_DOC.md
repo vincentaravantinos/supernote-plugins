@@ -742,6 +742,14 @@ resolves as `-1`; treat it as a denial, but don't loop-retry
 immediately — the same dialog will simply reappear the next time the
 operation is actually attempted.
 
+Permission removed in device settings after a grant? `requestPermission`
+no longer offers "Allow" — the dialog only routes the user to Settings,
+and the call resolves `0` as soon as it closes, before they've acted
+there. Don't report that as a denial; cancel the operation and let the
+user retry. Don't cache grants either: `hasPermission` takes a couple of
+ms, so check it live per operation — a cached result goes stale the
+moment the user changes it in Settings.
+
 ## `userData` didn't survive a round trip on Chauvet 2.26.40/3.29.43 — fixed in 3.29.44/2.26.41
 
 On the affected builds, `userData` set via `insertElements` wasn't
