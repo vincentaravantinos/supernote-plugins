@@ -859,3 +859,12 @@ region, put an absolutely positioned `<Image>` inside a fixed-size
 Element coordinates are in screen pixels, but React Native layout is in
 points: divide by `PixelRatio.get()` (1.4125 on an A5X), or every offset
 lands in the wrong place.
+
+## A stroke's `maxX`/`maxY` isn't always the page's
+
+A stroke can carry another device's EMR scale (e.g. `20967×15725` on a
+page whose own is `15819×11864`); the device still draws it correctly,
+normalized to the page. Convert its points to page scale **once**
+(`point × pageMax / strokeMax`), then use the page's
+`PointUtils.getRealMaxX/Y(pageSize)` for anything after that — reusing
+the stroke's own max scales it twice and shifts it toward the top-right.

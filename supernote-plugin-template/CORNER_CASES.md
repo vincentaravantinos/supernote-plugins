@@ -338,3 +338,14 @@ sequence that's exhibiting silent insert failures, try this even if
 there's no user-editing step involved — the "let the native side
 settle before mutating again" need isn't limited to flushing pending
 pen input.
+
+---
+
+## Strokes carrying a different device's coordinate scale
+
+A note can contain strokes whose own `maxX`/`maxY` differs from the
+page's (e.g. created elsewhere, or by an earlier plugin build). They
+display fine, but anything a plugin positions from them — markers,
+highlights, tap targets, previews — must land on the visible ink, not
+offset toward a page corner. Worth checking whenever a plugin places
+something relative to existing ink.
