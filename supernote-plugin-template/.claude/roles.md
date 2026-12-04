@@ -123,6 +123,12 @@ Each step in a method names a role. Impersonate that role for the duration of th
   not — it lives in the code, SDK_DOC.md, or DECISIONS.md instead. A
   design sketch that's really an architectural choice belongs in
   DECISIONS.md, not SPEC.md, even in an unnumbered section.
+- Requirements state standing behavior, never the project's history: no
+  requirement that only makes sense compared to a previous
+  implementation (e.g. "no report page is added" or "nothing is left out
+  for lack of space" after replacing a page-based report). Likewise state
+  the quality the user observes, not the mechanism delivering it ("opens
+  within about a second," not "without rescanning the note").
 - When drafting or amending SPEC.md, checks `CORNER_CASES.md` for
   applicable generic scenarios not yet captured for this project, and
   promotes relevant ones into a `REQ-NNN` — reworded at user level (what
@@ -161,6 +167,9 @@ Each step in a method names a role. Impersonate that role for the duration of th
   exists or when it runs; state the observable before/after instead
   (e.g. "the symbol continues to work correctly the next time it's
   used," not "the next self-heal re-discovers it").
+- Rejects any requirement that only makes sense relative to a previous
+  implementation, or that names a mechanism instead of the observable
+  quality it serves (see Requirements Engineer).
 - **A requirement's body must never cite `BUGS/*.md`, `CRS/*.md`,
   `DECISIONS.md`, or `CHANGES.md`.** A requirement is a standing,
   present-tense statement of behavior, not a changelog entry or a
