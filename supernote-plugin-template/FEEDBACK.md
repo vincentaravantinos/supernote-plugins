@@ -119,6 +119,8 @@ doc of `PluginManager.requestPermission` is missing a hard prerequisite: it thro
 
 doc of `PluginManager.requestPermission`: say what it returns when the permission was previously removed and the dialog sends the user to Settings — observed: `0`, as soon as the dialog closes, before the user has done anything in Settings, so it's indistinguishable from Cancel.
 
+doc of `PluginFileAPI.generateNotePng`: what do `times` and `type` mean, and what are their valid values? `times: 1, type: 0` renders a page at screen resolution, but nothing documents either parameter.
+
 ---
 
 Bug: on Chauvet 2.26.40 Beta (A5X), `PluginFileAPI.getElements` never returns a `userData` value for any element, of any type — it's simply absent from the returned object, even immediately after that exact element was written with `insertElements`.

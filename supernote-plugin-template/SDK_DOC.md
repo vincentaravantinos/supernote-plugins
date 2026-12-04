@@ -840,3 +840,22 @@ here):
   lines, which can hide relevant repeated log output (e.g. plugin-host
   init messages). Use `adb logcat -P ""` to disable it, or filter by
   PID instead of relying on the default dedup behavior.
+
+---
+
+## Navigate to a page from the plugin's own UI
+
+Want to open a page without a native link to tap? `PluginCommAPI.jumpToPage(page)`
+(0-based) does it and lands immediately. Close your plugin view first.
+
+## Show part of any page inside your plugin view
+
+`PluginFileAPI.generateNotePng({notePath, page, times: 1, pngPath, type: 0})`
+renders any page of a note — not just the current one — to a PNG at
+screen resolution (1404×1872 here), about a second per page. To show a
+region, put an absolutely positioned `<Image>` inside a fixed-size
+`overflow: 'hidden'` view instead of writing a cropped file.
+
+Element coordinates are in screen pixels, but React Native layout is in
+points: divide by `PixelRatio.get()` (1.4125 on an A5X), or every offset
+lands in the wrong place.
