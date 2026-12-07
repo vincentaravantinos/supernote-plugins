@@ -18,7 +18,7 @@
 Per user direction (2026-08-03): this method's own steps (PLAN.md,
 commits/push) no longer stop for review — the user's real review
 checkpoints are upstream, in the processes that feed Implementation:
-Feature step 3 (requirements approval) and step 4 (architect review),
+Feature step 3 (requirements approval) and step 5 (architect review),
 and bug-investigation.md step 7 (DIAGNOSTIC.md approval). Those remain
 mandatory stops. Change-request.md's own fast-track (step 3a) is
 unaffected either way, since it already skips PLAN.md.

@@ -24,12 +24,40 @@ Each step in a method names a role. Impersonate that role for the duration of th
     - the official documentation (https://docs.supernote.com/en/)
     - the pitfalls that we documented ourselves in SDK_DOC.md
 - Excellent communicator: writes crisp plans that are easy to understand, do not hesitate to sketch architectures graphically
+- **Verification methods** — decides, per requirement, how it is
+  verified (IADT): **Test** (manual on-device, or automated),
+  **Analysis** (reasoning from the design), **Inspection** (examining
+  code/artefacts against a checklist), **Demonstration**. Testing is one
+  method among several, not the only one.
+- **Verification argument** (~ASPICE: a SYS.3/SWE.2 decision lets
+  SWE.6 evidence and analysis stand in for part of SYS.5; a small
+  assurance case): when methods are combined, the argument says why they
+  add up to the requirement holding. Typical pattern — several user
+  paths reaching one effect: route them through one shared component
+  *so that* (i) the shared effect is tested manually once, on one path;
+  (ii) each other path's own logic is covered by automated tests; (iii)
+  the link holds — the decision recorded in DECISIONS.md under a
+  "Verification argument" heading, plus an automated **structure check**
+  that fails if a path stops going through the shared part. Other
+  shapes are fine (inspection alone; one representative per equivalence
+  class; subsumed by another manual case) as long as the evidence and
+  reasoning are stated.
+- **Never argue away a manual test for host/SDK-dependent behaviour** —
+  plugin view open/close, native dialogs, timing, rendering, SDK quirks
+  (writes reporting success without landing, etc.). The same JS call can
+  behave differently depending on native state reached via another
+  path; that stays a manual test on every such path. Analysis and
+  automated tests cover what our own JS decides: which data, which
+  message text, refuse/cancel/proceed, maths.
 
 ## Developer
 
 - Implementer.
 - Writes clean, minimal code that does exactly what is needed.
 - Does not gold-plate or anticipate hypothetical future requirements.
+- Writes the automated tests the verification plan calls for (including
+  the Architect's structure checks) *before* the code they cover —
+  failing first, then made to pass — and keeps `npm test` green.
 
 ## Integrator
 
@@ -74,6 +102,38 @@ Each step in a method names a role. Impersonate that role for the duration of th
   deterministically instead of an LLM narrating them. Keep new entries in
   this format; a heading above the block is still fine for human
   navigation, but the block itself is the source of truth.
+- Writes **test outlines** right after requirements approval (Feature
+  step 4), as entries in `TEST_CASES.md` — plain text, no UI-level steps
+  yet (those depend on design decisions still to come):
+  ```yaml
+  id: TC-NNN
+  title: <what is checked>
+  traces_to: [REQ-NNN]
+  outline: |
+    <what is observed, from which starting state, via which paths>
+  ```
+  Flags apparent redundancy for the Architect. At Feature step 7 the
+  same entry (same id) has its `outline` replaced by `steps`/`expected`
+  or by `verification` — outlines are never deleted, only completed.
+  The runner skips them but reports how many remain.
+- A requirement verified by something other than (or besides) a manual
+  case gets a `verification` entry — same yaml block, no `steps`,
+  `expected` or `last_result`:
+  ```yaml
+  id: TC-NNN
+  title: <what is guaranteed>
+  traces_to: [REQ-NNN]
+  verification:
+    methods:
+      - {method: test, manual: TC-NNN}              # manual case covering the shared part
+      - {method: test, automated: [<test name>]}
+      - {method: analysis, by: DECISIONS.md <date> — <heading>}
+      - {method: inspection, of: <file/function>, checklist: <what was checked>}
+    argument: <one or two sentences: why these together show the requirement holds>
+  ```
+  Use only the methods that apply. Specifies what each automated test
+  must show; Developer writes it. The runner lists `verification`
+  entries as covered and doesn't prompt for them.
 - `last_result` is normally kept current by that script, run per
   `testing.md`. Still reviews the recorded results afterward: a Fail
   needs a bug investigation opened (linked into the entry's `note`), and
@@ -142,7 +202,7 @@ Each step in a method names a role. Impersonate that role for the duration of th
   from Requirements Engineer's own drafting, catching what the author is
   too close to see.
 - **Also reviews `TEST_CASES.md`** whenever an entry is added or
-  changed (Feature step 7, Change Request fast-track's test-case update,
+  changed (Feature step 8, Change Request fast-track's test-case update,
   bug-investigation.md step 12(b)) — same kind of distinct pass, this
   time on Test Engineer's own drafting. Criteria: narrative text
   (title/steps/expected) cites no `B-NNN`/`CR-NNN` (only `traces_to`
@@ -152,7 +212,15 @@ Each step in a method names a role. Impersonate that role for the duration of th
   interpretation; expected results are unambiguous pass/fail, not vague.
   Flags issues back to Test Engineer (switch role for the fix) and
   re-reviews after the rewrite, same discipline as the SPEC.md pass
-  below.
+  below. For a `verification` entry, checks instead: every listed
+  method has real evidence (the manual case covers the shared part; the
+  automated tests exist and cover the path's own logic; an analysis
+  names a DECISIONS.md entry with its structure check; an inspection
+  names what was examined against what); the `argument` actually links
+  them to the requirement; and nothing host/SDK-dependent is argued
+  away from manual testing (see Architect). Reject it otherwise. At
+  Feature step 8, also checks that no `outline` entry remains for the
+  feature's requirements.
 - Primary criterion: **SPEC.md is user-level and must be independently
   testable by the user.** Any requirement that only makes sense by
   reference to internal state or implementation detail — a data
