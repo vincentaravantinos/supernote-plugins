@@ -137,6 +137,9 @@ are compatibility-only — this section then no longer applies (but see 9).
 - **Wait for page arrival** by polling `getCurrentPageNum()` in an
   `await` loop (no timer). A stroke-link tap either navigates at once or
   never — don't wait long.
+- **A stroke-link tap sometimes never navigates**, even with the link in
+  place and the tap inside it, until the note is reopened. Need the jump?
+  When the page doesn't change, close your view and `jumpToPage` yourself.
 - `jumpToPage(page)` navigates from your own UI — close your view first.
 - **JS timers and `requestAnimationFrame` don't fire while idle** — they
   flush late on the next input. Don't debounce with timers; bound any
