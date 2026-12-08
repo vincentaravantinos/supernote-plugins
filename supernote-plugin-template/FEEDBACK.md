@@ -119,18 +119,6 @@ doc of `PluginManager.requestPermission` is missing a hard prerequisite: it thro
 
 doc of `PluginManager.requestPermission`: say what it returns when the permission was previously removed and the dialog sends the user to Settings — observed: `0`, as soon as the dialog closes, before the user has done anything in Settings, so it's indistinguishable from Cancel.
 
-doc of `PluginFileAPI.generateNotePng`: what do `times` and `type` mean, and what are their valid values? `times: 1, type: 0` renders a page at screen resolution, but nothing documents either parameter.
-
----
-
-Bug: on Chauvet 2.26.40 Beta (A5X), `PluginFileAPI.getElements` never returns a `userData` value for any element, of any type — it's simply absent from the returned object, even immediately after that exact element was written with `insertElements`.
-
-1. Grant `plugin.permission.FILE:WRITE`/`FILE:DELETE`/`FILE:READ` (declared in `uses-permissions`).
-2. Call `PluginFileAPI.insertElements(notePath, page, [{type: 0 (stroke), ..., userData: "some-tag"}])` — succeeds.
-3. Immediately call `PluginFileAPI.getElements(page, notePath)` on the same page, in the same operation.
-expected: the returned element(s) include `userData: "some-tag"`.
-observed: `userData` is missing from every returned element (stroke, text, and geometry types all confirmed) — not an empty string, the key itself isn't present. Confirmed on two separate notes, both immediately after insert and on a later independent read. This makes `userData` unusable for any plugin that tags its own elements, on this build.
-
 ---
 
 Bug: `PluginCommAPI.reloadFile()` can hang forever — the returned promise never resolves, not even after several minutes, and never throws or times out on its own.
