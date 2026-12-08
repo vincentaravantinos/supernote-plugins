@@ -38,7 +38,8 @@ confirmed here.
 - **Undocumented errors:** 102 — note not stable (mid-reload); 502 — stroke link
   modified in the same call as its own strokes (split: strokes, then
   link); 509/510 — stroke link with empty rect / empty
-  `controlTrailNums`; 1211 — `modifyElements` on a picture whose path you
+  `controlTrailNums`; 513 — stroke link over strokes another link already
+  covers; 1211 — `modifyElements` on a picture whose path you
   didn't re-resolve.
 
 ## 2. The open note is a cached copy
@@ -91,6 +92,9 @@ are compatibility-only — this section then no longer applies (but see 9).
   rect anyway. **Text links** (`category 0`) honour the rect; build them
   with `createElement(LINK)` + `insertElements` (fields under `el.link`,
   set `el.pageNum`, `reloadFile()` after).
+- **One link per stroke.** A stroke link can't cover strokes another link
+  covers (error 513). Replacing a link? Delete the old one, `saveCurrentNote()`,
+  re-read to check it's gone, then insert the new one.
 - **Geometry:** `GEO_polygon` is outline-only and is hit by a lasso over
   its whole bbox — use a `STROKE` for anything that mustn't block lassoing
   nearby content. No dashed pens; `penType 0` rejected; `penWidth` ≈

@@ -173,3 +173,7 @@ expected: the inserted element is in the result.
 observed: sometimes it isn't. Reading again after another `reloadFile()` finds it. The note app logs `reloadCurrentNotePage isLoadCurrentLayersRunning return`, meaning it skipped the reload because a layer load was already in progress.
 
 Question: after `showPluginView()`, the notes app blocks the pen under the plugin (logcat `onPluginState state:1`), but as soon as the host logs `PluginRootView: content detected, lock full-window touch` it switches to `state:2`/`state:0` and the pen writes on the page again, under a full-screen, non-pass-through plugin view. Is that intended? If `state:2` is a "pen stays live around the plugin" mode, it'd be great for floating panels — how does a plugin choose it, or opt out of it for modal pop-ups?
+
+---
+
+Doc request: `insertElements` error 513 ("strokes already occupied by another link or title") — please document that a stroke can belong to only one link, and how to replace a link in place.
