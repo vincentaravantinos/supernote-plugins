@@ -349,3 +349,13 @@ display fine, but anything a plugin positions from them — markers,
 highlights, tap targets, previews — must land on the visible ink, not
 offset toward a page corner. Worth checking whenever a plugin places
 something relative to existing ink.
+
+---
+
+## Pen taps on a plugin pop-up
+
+Tap every control of a plugin pop-up with the **pen** (not just the
+finger), with the pen as the active drawing tool — including Cancel/close
+buttons and tap-anywhere-to-dismiss overlays. Nothing should be written on
+the page underneath. Flows started from a lasso can hide the problem (the
+lasso owns the page), so also try ones started from the sidebar.

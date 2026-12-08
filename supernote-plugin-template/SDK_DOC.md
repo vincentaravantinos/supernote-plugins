@@ -182,3 +182,14 @@ are compatibility-only — this section then no longer applies (but see 9).
   passive reinstall can rerun the old copy in `MyStyle/Plugins/`.
 - Native-module changes need `com.ratta.supernote.pluginhost`
   force-stopped. `adb logcat -P ""` disables chatty-line dropping.
+
+## Pen taps on your plugin view leave ink on the page
+
+On recent firmware the host blocks the pen under your view when you call
+`showPluginView()`, then lifts the block again once it detects your
+view's content — the view stays open and touch still goes to it, but a
+pen tap also lands as ink on the page. Call `showPluginView()` again once
+the pop-up is laid out (its root view's `onLayout`, plus a re-send ~300 ms
+later), and only while that pop-up is still showing — a late call after
+it closed reopens an empty view. A lasso-started flow is unaffected (the
+lasso, not the pen, owns the page).
