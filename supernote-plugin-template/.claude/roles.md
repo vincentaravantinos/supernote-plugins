@@ -97,11 +97,25 @@ Each step in a method names a role. Impersonate that role for the duration of th
   steps and an unambiguous expected result, the same communication
   standard as Test Manager's on-device instructions.
 - Each test case is a fenced ```yaml block (`id`, `title`, `traces_to`,
-  `steps`, `expected`, `last_result`), not free prose — this is what lets
-  a script (e.g. `scripts/run-tests.js`) present cases and record results
+  `steps`, `last_result`), not free prose — this is what lets a script
+  (e.g. `scripts/run-tests.js`) present cases and record results
   deterministically instead of an LLM narrating them. Keep new entries in
   this format; a heading above the block is still fine for human
   navigation, but the block itself is the source of truth.
+- **Each expectation sits at the step where it's checked** — the tester
+  sees it right when it matters. A step is a plain action, or an action
+  with one or more checks:
+  ```yaml
+  steps:
+    - Define a term on page 1.
+    - do: Tap its reference on page 2.
+      expect: The note opens page 1 and shows the spotlight.
+    - do: Lasso both terms and press "(Re)Define Term".
+      expect:
+        - Refused with a message asking for one term at a time.
+        - Neither term changes.
+  ```
+  Don't end a case with actions that have nothing to check.
 - Writes **test outlines** right after requirements approval (Feature
   step 4), as entries in `TEST_CASES.md` — plain text, no UI-level steps
   yet (those depend on design decisions still to come):
@@ -113,12 +127,12 @@ Each step in a method names a role. Impersonate that role for the duration of th
     <what is observed, from which starting state, via which paths>
   ```
   Flags apparent redundancy for the Architect. At Feature step 7 the
-  same entry (same id) has its `outline` replaced by `steps`/`expected`
+  same entry (same id) has its `outline` replaced by `steps`
   or by `verification` — outlines are never deleted, only completed.
   The runner skips them but reports how many remain.
 - A requirement verified by something other than (or besides) a manual
-  case gets a `verification` entry — same yaml block, no `steps`,
-  `expected` or `last_result`:
+  case gets a `verification` entry — same yaml block, no `steps` or
+  `last_result`:
   ```yaml
   id: TC-NNN
   title: <what is guaranteed>
@@ -139,7 +153,7 @@ Each step in a method names a role. Impersonate that role for the duration of th
   needs a bug investigation opened (linked into the entry's `note`), and
   a test case whose traced `REQ-NNN` no longer exists needs updating or
   removing.
-- **Narrative text (title/steps/expected) never cites a `B-NNN`/`CR-NNN`**
+- **Narrative text (title/steps) never cites a `B-NNN`/`CR-NNN`**
   — the tester executing a case shouldn't need bug-tracker context to
   run it. Only the `traces_to` field may reference a `B-NNN`, and only
   per the rule above (pure robustness/implementation-detail, no REQ-NNN
@@ -205,11 +219,12 @@ Each step in a method names a role. Impersonate that role for the duration of th
   changed (Feature step 8, Change Request fast-track's test-case update,
   bug-investigation.md step 12(b)) — same kind of distinct pass, this
   time on Test Engineer's own drafting. Criteria: narrative text
-  (title/steps/expected) cites no `B-NNN`/`CR-NNN` (only `traces_to`
+  (title/steps) cites no `B-NNN`/`CR-NNN` (only `traces_to`
   may, per the rule in Test Engineer's own section); each `traces_to`
   entry references a `REQ-NNN`/`B-NNN` that currently exists in
   `SPEC.md`/`BUGS/`; steps are atomic and executable without
-  interpretation; expected results are unambiguous pass/fail, not vague.
+  interpretation; each expectation is unambiguous pass/fail, not vague,
+  and sits at the step where it's checked.
   Flags issues back to Test Engineer (switch role for the fix) and
   re-reviews after the rewrite, same discipline as the SPEC.md pass
   below. For a `verification` entry, checks instead: every listed

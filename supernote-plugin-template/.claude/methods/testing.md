@@ -8,8 +8,8 @@ it.
 
 If the project has a `scripts/run-tests.js` (or equivalent `npm run
 test:cases`), use it instead of narrating TEST_CASES.md's entries
-conversationally — it presents each case's steps and expected result
-verbatim (not paraphrased) and writes `last_result` back deterministically,
+conversationally — it presents each step and its expectations
+verbatim (not paraphrased), asking for each result at its step, and writes `last_result` back deterministically,
 which is a stronger reproducibility story than an LLM re-describing the
 same entry differently each run.
 
