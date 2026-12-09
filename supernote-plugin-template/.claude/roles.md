@@ -59,6 +59,10 @@ Each step in a method names a role. Impersonate that role for the duration of th
   shapes are fine (inspection alone; one representative per equivalence
   class; subsumed by another manual case) as long as the evidence and
   reasoning are stated.
+- **Reuses nothing blind.** Before a design reuses an existing piece (a
+  poll, a conversion, a helper), reads its comments and the SDK_DOC.md
+  rules it relies on, and checks they still hold for the new use — then
+  says so in the design review.
 - **Never argue away a manual test for host/SDK-dependent behaviour** —
   plugin view open/close, native dialogs, timing, rendering, SDK quirks
   (writes reporting success without landing, etc.). The same JS call can
@@ -75,6 +79,11 @@ Each step in a method names a role. Impersonate that role for the duration of th
 - Writes the automated tests the verification plan calls for (including
   the Architect's structure checks) *before* the code they cover —
   failing first, then made to pass — and keeps `npm test` green.
+- Asserts against an **independent reference**, never against the
+  design's own formula: what an existing, proven path produces for the
+  same input ("the list's spotlight equals a tapped term's spotlight for
+  the same ink"), or values observed on-device — so a wrong assumption in
+  the design can't be copied into the test.
 
 ## Integrator
 
