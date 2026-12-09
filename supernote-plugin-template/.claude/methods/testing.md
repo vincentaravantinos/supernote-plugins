@@ -13,6 +13,11 @@ verbatim (not paraphrased), asking for each result at its step, and writes `last
 which is a stronger reproducibility story than an LLM re-describing the
 same entry differently each run.
 
+The runner also captures logcat for the whole run, marks each case's
+start, and on a Fail saves a report (case, steps done, failed check,
+note, logs) under `test-logs/` and offers to open a Claude session on it.
+That session starts a bug investigation from the report — no re-telling.
+
 | # | Step                  | Role          | Instructions                                                                                                                                                                                                                                                                                                                                                                                                    |
 |---|-----------------------|---------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 0 | Run automated tests   | Developer     | Run `npm test` (if the project has one). All green before any manual testing — a red automated test is a bug investigation first; a structure-check failure also voids the `verification` entries whose argument relies on it until fixed. |
