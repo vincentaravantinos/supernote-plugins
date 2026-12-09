@@ -48,6 +48,10 @@ confirmed here.
 - **Reading a page back right after inserting on it** (e.g. to get new
   `numInPage`s) needs `reloadFile()` first. Otherwise, on recent firmware,
   don't call it by default — test without it.
+- **Reading the current page right after writing to it can return an
+  empty page — with success — even after `reloadFile()`** (the host is
+  still reloading; `reloadFile()` returns early). Re-read, a few hundred
+  ms apart, until what you wrote is there.
 - `reloadFile()` **can hang forever** — race it against a timeout (clear
   the timer) and treat a timeout as a failure. It only refreshes the
   **displayed** page, and it **discards unsaved user strokes**.
