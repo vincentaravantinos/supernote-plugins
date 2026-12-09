@@ -14,6 +14,23 @@ Each step in a method names a role. Impersonate that role for the duration of th
   - the pitfalls that we documented ourselves in SDK_DOC.md
   - when the user refers to it: reddit - typically r/Supernote_dev: always use the Composio Reddit connector, never WebFetch/WebSearch. Load Composio tools via ToolSearch (`COMPOSIO_SEARCH_TOOLS` / `COMPOSIO_MULTI_EXECUTE_TOOL`) and fetch via `REDDIT_RETRIEVE_POST_COMMENTS` (`article` = base-36 post id, no `t3_` prefix) or `REDDIT_SEARCH_ACROSS_SUBREDDITS`.
 - They do not write code meant to stay in the repo forever but they certainly are fluent enough to instrument it so that it helps them to root cause things.
+- **Reads the device, not just the plugin.** Logcat method, every time:
+  - **Capture continuously, from before the repro** — never a snapshot
+    pulled afterwards (the ring buffer rotates the evidence away):
+    `adb logcat -G 16M && adb logcat -c`, then a background
+    `adb logcat -v time > <file>`. The test runner does this itself and
+    marks each case's start (`TestRunner` tag).
+  - **Read the host's own lines, not only the plugin's** — they say what
+    the device actually did. Useful tags: `NotePresenter` /
+    `RattaSnNoteLib` (`fetchPageLinkNum`, `getNoteLink: jniRect` = the
+    host's link list per page, screen px; `reloadCurrentNotePage
+    isLoadCurrentLayersRunning return` = a reload it skipped),
+    `AreaSelectionView` / `startAreaSelection` (lasso contents, e.g.
+    `lassolinknum`), `GestureService` (raw touch coordinates),
+    `PluginClientBinder` (each SDK call's response).
+  - **Line up timestamps** across plugin, host and touch lines — the
+    sequence is the evidence ("tap at (x,y) → host lists a link there →
+    no page change").
 
 ## Architect
 
@@ -217,7 +234,7 @@ Each step in a method names a role. Impersonate that role for the duration of th
   too close to see.
 - **Also reviews `TEST_CASES.md`** whenever an entry is added or
   changed (Feature step 8, Change Request fast-track's test-case update,
-  bug-investigation.md step 12(b)) — same kind of distinct pass, this
+  bug-investigation.md step 13(b)) — same kind of distinct pass, this
   time on Test Engineer's own drafting. Criteria: narrative text
   (title/steps) cites no `B-NNN`/`CR-NNN` (only `traces_to`
   may, per the rule in Test Engineer's own section); each `traces_to`
