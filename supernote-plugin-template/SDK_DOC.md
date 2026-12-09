@@ -55,8 +55,11 @@ confirmed here.
 - `reloadFile()` **can hang forever** — race it against a timeout (clear
   the timer) and treat a timeout as a failure. It only refreshes the
   **displayed** page, and it **discards unsaved user strokes**.
-- Need `saveCurrentNote()`? Call it *before* your write, never right
-  after — it can flush the stale copy over your write.
+- Need `saveCurrentNote()`? Call it *before* your write; right after one
+  it can flush the stale copy over it. Two exceptions, both seen
+  on-device: between a delete and an insert on the same page (or the
+  insert lands nothing), and after inserting stroke links on a page other
+  than the one shown (or they stay invisible until the note is reopened).
 - Inserted on another page and want it visible? Navigate there (see 6),
   then `reloadFile()`. Never `getElements` that page while the navigation
   is still in flight — it can return the source page.
@@ -96,6 +99,10 @@ are compatibility-only — this section then no longer applies (but see 9).
   rect anyway. **Text links** (`category 0`) honour the rect; build them
   with `createElement(LINK)` + `insertElements` (fields under `el.link`,
   set `el.pageNum`, `reloadFile()` after).
+- **Insert stroke links one per call.** One bad link in a batch fails the
+  whole batch with 502 — the good ones too.
+- **Error 502 on a stroke link whose strokes exist?** Check they're on the
+  page: a link over strokes lying entirely outside the page is refused.
 - **One link per stroke.** A stroke link can't cover strokes another link
   covers (error 513). Replacing a link? Delete the old one, `saveCurrentNote()`,
   re-read to check it's gone, then insert the new one.

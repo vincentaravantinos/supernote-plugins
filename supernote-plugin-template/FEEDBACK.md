@@ -177,3 +177,12 @@ Question: after `showPluginView()`, the notes app blocks the pen under the plugi
 ---
 
 Doc request: `insertElements` error 513 ("strokes already occupied by another link or title") — please document that a stroke can belong to only one link, and how to replace a link in place.
+
+---
+
+Bug: `insertElements` with several stroke links fails the whole batch with 502 ("Invalid element index for the link. Corresponding element not found") when only one of them is invalid — here, a link over strokes lying entirely outside the page.
+
+1. On a page, have 3 references' strokes inside the page and 1 reference's strokes entirely beyond its right edge.
+2. `insertElements` the 4 stroke links in one call.
+expected: the 3 valid links are inserted; the off-page one is refused with an error that says why.
+observed: none is inserted; one 502 "element not found" for the whole batch, although every referenced element exists.
