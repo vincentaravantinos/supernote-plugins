@@ -186,3 +186,13 @@ Bug: `insertElements` with several stroke links fails the whole batch with 502 (
 2. `insertElements` the 4 stroke links in one call.
 expected: the 3 valid links are inserted; the off-page one is refused with an error that says why.
 observed: none is inserted; one 502 "element not found" for the whole batch, although every referenced element exists.
+
+---
+
+Bug: `lassoElements(rect)` sometimes skips a stroke whose ink lies well inside the rect, because the host keeps a box for that stroke that's wider than its ink.
+
+1. Take a handwritten stroke, build a copy with `createElement` + its points, `insertElements` it, and delete the original. (Happens for some copies, not all.)
+2. `saveCurrentNote()` and `reloadFile()`.
+3. `lassoElements` a rect that contains every point of the copy with ~17 px to spare.
+expected: the copy is selected.
+observed: not selected. Its `recognizeResult` box ends ~35 px further right than its points; it stays that way after save + reload.

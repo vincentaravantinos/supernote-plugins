@@ -125,9 +125,16 @@ are compatibility-only — this section then no longer applies (but see 9).
   the selected elements (e.g. link navigation).
 - `generateLassoPreview(path)` *before* releasing — afterwards it gives
   nothing. Use the returned `imagePath`, not your input path.
-- `lassoElements(rect)` selects fully-inside elements only; check
-  `getLassoElements` isn't empty before `deleteLassoElements` (error 904).
-  On Manta, `deleteLassoElements` can report success without deleting.
+- `lassoElements(rect)` selects strokes fully inside *ink width
+  included* — pad ~15–20 px past the points — but a text box the rect
+  merely touches. Selects nothing? It returns `result: false` and the
+  previous lasso stays active. Check `getLassoElements` is exactly what
+  you meant before `deleteLassoElements` (empty → error 904) or
+  `generateLassoPreview` (it captures the active selection, no more).
+- A stroke you just inserted can carry a host box wider than its ink
+  (~35 px, survives save + reload) and then escape a lasso drawn around
+  its points. Check the selection; don't retry hoping it clears.
+- On Manta, `deleteLassoElements` can report success without deleting.
 - **Only the lasso pipeline is undoable**, and it isn't gated by file
   permissions (see 8). `PluginFileAPI` writes are never in undo.
 - `recognizeElements(elements, pageSize)` → plain text, ~2.4 s per word.

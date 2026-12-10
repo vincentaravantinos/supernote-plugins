@@ -359,3 +359,15 @@ finger), with the pen as the active drawing tool — including Cancel/close
 buttons and tap-anywhere-to-dismiss overlays. Nothing should be written on
 the page underneath. Flows started from a lasso can hide the problem (the
 lasso owns the page), so also try ones started from the sidebar.
+
+---
+
+## Ink preview the plugin lassoes itself
+
+For any plugin that captures a preview of ink by lassoing it
+programmatically: capture (a) a multi-stroke item whose outermost
+strokes are short or thin, and (b) ink written right up against another
+element (a text box, a marker the plugin placed). Verify that:
+- the preview shows every stroke of the item and nothing else,
+- it is never empty, a single dot, or only the neighbouring element,
+- also after the plugin has rewritten that ink (e.g. a redefine).
