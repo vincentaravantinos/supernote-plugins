@@ -371,3 +371,14 @@ element (a text box, a marker the plugin placed). Verify that:
 - the preview shows every stroke of the item and nothing else,
 - it is never empty, a single dot, or only the neighbouring element,
 - also after the plugin has rewritten that ink (e.g. a redefine).
+
+---
+
+## A button press over page content the plugin reacts to
+
+For any plugin that reacts to finger taps on page content: put that
+content right under one of the plugin's buttons (sidebar plugin list,
+lasso toolbar) and under an item of the tablet's own menus, then press
+the button / item with a finger — quickly, and after the menu has been
+open a few seconds. Verify only the button acts; the content underneath
+doesn't react.

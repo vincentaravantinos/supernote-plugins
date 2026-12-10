@@ -196,3 +196,7 @@ Bug: `lassoElements(rect)` sometimes skips a stroke whose ink lies well inside t
 3. `lassoElements` a rect that contains every point of the copy with ~17 px to spare.
 expected: the copy is selected.
 observed: not selected. Its `recognizeResult` box ends ~35 px further right than its points; it stays that way after save + reload.
+
+---
+
+Doc request: `canHandwrite()` — is it meant to read false while the sidebar's plugin list is open? It reads false for some taps on a plugin-list button and true for most, so a plugin can't use it to ignore those taps.

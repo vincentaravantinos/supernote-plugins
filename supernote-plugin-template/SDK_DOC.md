@@ -151,7 +151,13 @@ are compatibility-only — this section then no longer applies (but see 9).
 - **`getElements` during a page turn crashes the note app.**
   `getCurrentPageNum()` doesn't guard it. Only read on a single-finger
   tap: DOWN→UP under ~80 px and no `pointerCount > 1` during MOVE.
-- One tap can fire both a plugin button and your motion listener.
+- One tap can fire both a plugin button and your motion listener — the
+  listener gets taps on the sidebar, toolbar and menus too. Ignoring
+  them? Wait ~250 ms after the lift (`await` loop, no timer) and drop
+  the tap if your button fired meanwhile (it follows within ~150 ms).
+- `canHandwrite()` reads false while some host menus are open, but not
+  reliably while the sidebar's plugin list is — don't rely on it alone.
+  Ask it at finger-down: by the lift the menu may have closed.
 - **Wait for page arrival** by polling `getCurrentPageNum()` in an
   `await` loop (no timer). A stroke-link tap either navigates at once or
   never — don't wait long.
