@@ -384,3 +384,14 @@ open a few seconds. Verify only the button acts; the content underneath
 doesn't react. Then, with no button involved, tap content that is also a
 stroke-link: the plugin's own reaction must still happen alongside the
 host's jump.
+
+---
+
+## Copy-pasting tagged content by hand
+
+For any plugin that tags its elements (`userData`) and later finds them by
+tag: copy-paste such an element with the device's own copy/paste, on the
+same page and on another. The copy carries the identical tag. Verify every
+plugin action still treats the two as separate items (each listed, marked,
+updated on its own), and that marking or updating one never adds a
+duplicate to the other or to itself.
