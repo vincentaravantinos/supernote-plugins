@@ -155,6 +155,8 @@ are compatibility-only — this section then no longer applies (but see 9).
   listener gets taps on the sidebar, toolbar and menus too. Ignoring
   them? Wait ~250 ms after the lift (`await` loop, no timer) and drop
   the tap if your button fired meanwhile (it follows within ~150 ms).
+  Read the current page *before* that wait: a tapped stroke-link moves
+  the host to its page ~240 ms after the lift.
 - `canHandwrite()` reads false while some host menus are open, but not
   reliably while the sidebar's plugin list is — don't rely on it alone.
   Ask it at finger-down: by the lift the menu may have closed.

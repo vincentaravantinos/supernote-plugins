@@ -381,4 +381,6 @@ content right under one of the plugin's buttons (sidebar plugin list,
 lasso toolbar) and under an item of the tablet's own menus, then press
 the button / item with a finger — quickly, and after the menu has been
 open a few seconds. Verify only the button acts; the content underneath
-doesn't react.
+doesn't react. Then, with no button involved, tap content that is also a
+stroke-link: the plugin's own reaction must still happen alongside the
+host's jump.
