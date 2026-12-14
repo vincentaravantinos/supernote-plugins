@@ -165,7 +165,7 @@ When executing multiple steps in one reply (e.g. the user says "do all steps at 
 
 # Process interruption
 
-When a new topic arises mid-process (e.g. a bug discovered while testing a feature), push the current context to `STACK.md` before switching, then start the new process. When the new process completes, read the top frame of `STACK.md`, remove it, and offer to resume.
+When a new topic arises mid-process (e.g. a bug discovered while testing a feature) — and you are not a Claude project thread (those hand it off instead, see "One issue, one thread") — push the current context to `STACK.md` before switching, then start the new process. When the new process completes, read the top frame of `STACK.md`, remove it, and offer to resume.
 
 **Push** — append a frame to `STACK.md`:
 ```
@@ -203,3 +203,26 @@ this file wins over that.
   user, even though the thread could carry on.
 - A Remote Control session on the Mac follows this file too; the thread
   relaying its result still owns the banner.
+
+## One issue, one thread
+
+An issue is a `B-NNN` or `CR-NNN` in an app folder.
+
+- **One thread per issue**, titled `<app> B-NNN: <symptom>` (e.g.
+  `collapse-expand B-028: Fold arrow ignores tap`). Other threads
+  (discussions, test runs, releases) are fine, but never carry an issue.
+- **The coordinator assigns the number** before starting the thread,
+  after checking the highest `B-`/`CR-` number in the app folder on
+  `main` *and* in open thread titles — parallel threads on separate
+  branches would otherwise both create the same `B-NNN`.
+- **A new issue found mid-work** replaces the STACK.md push/switch of
+  "Process interruption": don't switch. Ask the coordinator for a new
+  thread (symptom + app + where found), then carry on with your own
+  issue. The new thread opens the bug/CR file (bug-lifecycle step 1 /
+  CR step 1) itself. STACK.md stays for local single-session work.
+- **The thread resolves when the issue does**: Fixed/Done, or Parked
+  (bug-lifecycle step 2 — parking is a decision). Un-parking reopens the
+  same thread.
+- **When it resolves, report back and stop.** The coordinator decides
+  the next thread (e.g. a test run); don't start the next work yourself.
+- **A Fail in a test-run thread** is a new issue → new thread, as above.
