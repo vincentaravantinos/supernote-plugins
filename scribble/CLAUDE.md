@@ -11,6 +11,5 @@ particular to this app.
 - Per-app tracking files (BACKLOG.md, SPEC.md, DECISIONS.md, BUGS/,
   CRS/, CHANGES.md, README.md, TEST_CASES.md) are the ones in this folder.
 - Commit messages start with `scribble:`. Release tags are
-  `scribble-vX.Y.Z` in this repo; the public GitHub Release with the
-  `.snplg` asset goes to `vincentaravantinos/scribble`, which is where README.md's download
-  links point.
+  `scribble-vX.Y.Z`; the GitHub Release with the `.snplg` asset is
+  published on this repo, and README.md's download link points at that tag.

@@ -7,7 +7,7 @@ reference updates automatically.
 
 ## Installing
 
-1. Download `term_definition.snplg` (see the latest [Release](../../releases)).
+1. Download `term_definition.snplg` (see the latest [Release](https://github.com/vincentaravantinos/supernote-symbol-definition/releases/latest)).
 2. On the device: **Settings → Apps → Plugins → Add Plugin**, pick the
    downloaded file, **Install**.
 
