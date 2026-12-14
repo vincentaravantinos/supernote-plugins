@@ -1,0 +1,11 @@
+{
+  "name": "PluginTemplate",
+  "desc": "TODO: one-line plugin description",
+  "iconPath": "assets/icon.png",
+  "versionName": "0.1.0",
+  "versionCode": "1",
+  "pluginID": "com.supernote.plugin.plugintemplate",
+  "pluginKey": "PluginTemplate",
+  "jsMainPath": "index",
+  "supportTypes": ["NOTE"]
+}
