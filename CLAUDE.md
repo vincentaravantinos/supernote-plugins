@@ -180,3 +180,26 @@ When a new topic arises mid-process (e.g. a bug discovered while testing a featu
 **Pop** — once the interrupting process is done, read the top frame aloud, delete it from `STACK.md`, and ask the user if they want to resume now. This summary is its own reply — no tool calls, no resumed action, in the same turn. Do this every time a frame is popped, even if the user has already said to go ahead; a one-line "resuming X" is not enough. Only take the first action of the resumed process after the user responds to the summary.
 
 If `STACK.md` has frames, add `[↩ N interrupted]` to the process banner.
+
+---
+
+# Working from a Claude project thread
+
+Applies when you run as a thread of a Claude project (cloud session or
+Remote Control on the Mac). The thread setup pushes you to keep moving;
+this file wins over that.
+
+- **Guard first.** If this `CLAUDE.md` has no `# Processes` section, or
+  `.claude/methods/` can't be read (e.g. a dangling symlink in an old
+  per-app repo), say so and stop. Never work without the process. Work
+  in the `supernote-plugins` monorepo, not the old per-app repos.
+- **A "reply" is each message you post to the thread.** Each starts with
+  the process banner. Role announcements ("Acting as X — editing Y") go
+  in the posted message, since the user never sees tool calls.
+- **Which process:** if the thread's brief names one, the first reply's
+  banner enters it. Otherwise ask with a choice card (Bug investigation /
+  Change Request / Release / Testing / none) before starting.
+- **"Stop and wait" steps are hard stops** — post, then wait for the
+  user, even though the thread could carry on.
+- A Remote Control session on the Mac follows this file too; the thread
+  relaying its result still owns the banner.
