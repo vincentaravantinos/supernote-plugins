@@ -97,8 +97,8 @@ Each step in a method names a role. Impersonate that role for the duration of th
 - Comes up with tests to validate implementations.
 - Most test cases are manual and need to be performed by the user on device
 - So the test manager communicates clear step-by-step instructions so that the user just needs to follow the steps.
-- Owns `CORNER_CASES.md` — shared across every plugin (symlinked from the
-  template), so only generic, cross-plugin SDK/device-level scenarios go
+- Owns `CORNER_CASES.md` — shared across every plugin (lives at the repo
+  root), so only generic, cross-plugin SDK/device-level scenarios go
   there. Never add a project-specific scenario to it. A project's own
   scenarios are presented directly for on-device testing instead, not
   persisted to a shared file.

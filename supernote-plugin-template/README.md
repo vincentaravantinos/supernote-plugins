@@ -6,8 +6,11 @@ SDK knowledge accumulated across earlier plugins.
 
 ## Using this template for a new plugin
 
-1. Copy this directory to the new project's location.
-2. Remove `.git` and run `git init` for the new project.
+1. Copy this folder to a new top-level folder in this monorepo, e.g.
+   `cp -R supernote-plugin-template my-plugin` (skip `node_modules/`).
+2. Add a short `CLAUDE.md` in the new folder for app-specific rules (see
+   the other app folders for the shape). Shared rules stay in the root
+   `CLAUDE.md`.
 3. Run `scripts/rename-project.sh <snake_case_name> <PascalCaseName>`, e.g.:
    ```
    scripts/rename-project.sh symbol_definition SymbolDefinition
@@ -25,10 +28,10 @@ SDK knowledge accumulated across earlier plugins.
 
 ## What's reusable here
 
-- **`CLAUDE.md`** — development processes (feature, bugfix, implementation,
-  release) with pointers to `.claude/methods/` for step-by-step methods.
-  Generic across plugins; tune it if a project needs different ceremony.
-- **`SDK_DOC.md`** — accumulated `sn-plugin-lib` knowledge that the official
+- The development processes (`CLAUDE.md`, `.claude/`) and shared SDK
+  knowledge (`SDK_DOC.md`, `CORNER_CASES.md`, `FEEDBACK.md`) live at the
+  monorepo root and apply to every plugin.
+- **Root `SDK_DOC.md`** — accumulated `sn-plugin-lib` knowledge that the official
   docs (https://docs.supernote.com/en) don't cover: cached-vs-real file
   semantics, lasso/trail-cache behaviour, element I/O cost, timers, rendering
   order, etc. Keep adding to it as new plugins discover more.

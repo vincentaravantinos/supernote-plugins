@@ -1,1 +1,0 @@
-../supernote-plugin-template/SDK_DOC.md

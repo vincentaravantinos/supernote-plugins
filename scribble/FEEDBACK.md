@@ -1,1 +1,0 @@
-../supernote-plugin-template/FEEDBACK.md

@@ -95,36 +95,43 @@ always wins over a method step's named role.
 
 ---
 
-# Shared template repo
+# Monorepo layout
 
-Every plugin project bootstraps from `supernote-plugin-template` (a
-sibling directory) and stays linked to it for anything meant to be
-shared across every plugin built from the template. Know this before
-touching any of the following — it's all been confirmed firsthand, no
-need to rediscover it by trial and error:
+This repo holds every Supernote plugin plus the shared template. Claude
+Code loads this root `CLAUDE.md` from any subfolder, and the app's own
+`CLAUDE.md` on top of it.
 
-- **Symlinked from this project into `supernote-plugin-template`**
-  (editing the path shown here directly fails — Write/Edit refuse with
-  "Refusing to write through symlink" — resolve the real path with
-  `readlink -f <path>` first, then edit the file in
-  `supernote-plugin-template/` itself):
-  - `CLAUDE.md` — this file itself.
-  - `CORNER_CASES.md`, `FEEDBACK.md`, `SDK_DOC.md`.
-  - `.claude/methods/` (the whole directory) and `.claude/roles.md`.
-- **Not symlinked** — genuinely local to this project, edit directly
-  here as normal: `.claude/settings.local.json`, `BACKLOG.md`,
-  `SPEC.md`, `DECISIONS.md`, `TEST_CASES.md`, `BUGS/*.md`, `CRS/*.md`,
-  `README.md`, `CHANGES.md`, `PLAN.md`, `STACK.md`.
-- **`supernote-plugin-template` has no configured git remote.**
-  Commits there succeed and stay local; `git push` there fails with
-  "No configured push destination" — always, not just this once. This
-  is expected, not something to troubleshoot or retry: report that
-  commit as saved locally only and move on.
-- A symlinked-file edit needs its **own commit in that other repo**,
-  separate from this project's own commit for the same round of work —
-  `cd` there (or use its absolute path) for `git add`/`git commit`. It
-  will never show up in this project's own `git status`/`git log`, and
-  this project's own commit/push doesn't carry it along.
+```
+CLAUDE.md, .claude/          shared processes, roles, methods (this file)
+SDK_DOC.md, CORNER_CASES.md,
+FEEDBACK.md                  shared, cross-plugin knowledge (root only)
+supernote-plugin-template/   scaffold for new plugins (code + build tooling)
+<app>/                       one self-contained React Native plugin per folder
+  CLAUDE.md                  app-specific rules and facts
+  SPEC.md, BACKLOG.md, DECISIONS.md, TEST_CASES.md, CHANGES.md,
+  STACK.md, PLAN.md, BUGS/, CRS/, README.md   per-app tracking files
+```
+
+- **Work inside one app folder at a time.** Every per-app file named in
+  the methods (`BACKLOG.md`, `SPEC.md`, `BUGS/B-NNN.md`, `PLAN.md`, …)
+  means the copy in the active app's folder. If it isn't clear which app
+  a task is about, ask before touching any file.
+- **Shared files live only at the repo root**: `SDK_DOC.md`,
+  `CORNER_CASES.md`, `FEEDBACK.md`, `CLAUDE.md`, `.claude/`. Never create
+  per-app copies of them. An edit to them is part of the same commit as
+  the app work that prompted it.
+- **No symlinks.** Everything is committed in this one repo.
+- **Builds are per folder.** Each app is a standalone React Native
+  project: run `npm install` and `./buildPlugin.sh` from inside the app's
+  folder. There is no root Gradle or npm project.
+- **Commits** touch one app (plus any shared root files) and start with
+  the app's short name, e.g. `symbol-definition: B-090 fix …`.
+- **Tags and releases** are prefixed with the app folder name, e.g.
+  `supernote-symbol-definition-v1.0.2`.
+- **Shared code is copied, not linked.** `src/logic/busy.ts` and similar
+  pieces started in the template and were copied into each app; a fix to
+  one copy does not reach the others. When fixing such a piece, say which
+  other apps carry a copy and offer to port the fix.
 
 ---
 

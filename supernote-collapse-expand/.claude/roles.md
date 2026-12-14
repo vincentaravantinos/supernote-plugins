@@ -1,1 +1,0 @@
-../../supernote-plugin-template/.claude/roles.md
