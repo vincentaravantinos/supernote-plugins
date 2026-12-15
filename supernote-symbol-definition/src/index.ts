@@ -143,6 +143,10 @@ export async function onMotionDown(): Promise<void> {
 // Called from index.js for every ACTION_UP with toolType=1 (finger).
 // By action=1 the gesture is complete and the native element list is stable.
 // If the page changed since action=0 it was a navigation gesture — skip entirely.
+// REQ-035: arrival not confirmed — a plain retry is not reliable enough
+// to suggest (B-070), so point at the two heavier recovery options.
+const NOT_LANDED_MESSAGE = "Couldn't confirm arrival — try Repair Terms, or deactivate and reactivate the plugin.";
+
 export async function onMotionUp(x: number, y: number): Promise<void> {
   const liftAt = Date.now();
   if (_highlightInFlight) {
@@ -306,25 +310,33 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     } catch (e) {
       console.log(`${LOG} onMotionUp: showPluginView threw`, e);
     }
-    // B-052: `landed` replaces the old unconditional-true `navOk` — it
-    // reflects whether navigateToDefinition's poll actually confirmed
-    // arrival, instead of assuming success whenever nothing threw.
+    // Navigate to defPage, then spotlight the term there. Shared by the
+    // tap itself and the moved-term follow-up below (CR-062), so both go
+    // through the same arrival check and spotlight.
     let landed = false;
+    const goAndSpotlight = async (defPage: number, token?: number) => {
+      // B-052: `landed` reflects whether navigateToDefinition's poll
+      // actually confirmed arrival, instead of assuming success whenever
+      // nothing threw.
+      landed = false;
+      try {
+        landed = await navigateToDefinition(hit.filePath, defPage);
+      } catch (e) {
+        console.error(`${LOG} navigateToDefinition error`, e);
+      } finally {
+        // Release now, before the highlight-wait below (CR-018) — not so a
+        // button can interrupt the highlight while it's actively showing
+        // (REQ-034: it can't, confirmed on-device), but so that if the view
+        // is later torn down without our JS knowing (screen sleep, B-039)
+        // and a button is pressed afterward, it doesn't see a stale "Busy".
+        if (token !== undefined) releaseBusy(token);
+      }
+      const outcome = await showHighlightAndAwaitDismiss(hit.filePath, defPage, hit.symbolId, landed);
+      console.log(`${LOG} [B-070] onMotionUp: showHighlightAndAwaitDismiss outcome=${outcome} landed=${landed} defPage=${defPage}`);
+      return outcome;
+    };
     try {
-      landed = await navigateToDefinition(hit.filePath, hit.defPage);
-    } catch (e) {
-      console.error(`${LOG} navigateToDefinition error`, e);
-    } finally {
-      // Release now, before the highlight-wait below (CR-018) — not so a
-      // button can interrupt the highlight while it's actively showing
-      // (REQ-034: it can't, confirmed on-device), but so that if the view
-      // is later torn down without our JS knowing (screen sleep, B-039)
-      // and a button is pressed afterward, it doesn't see a stale "Busy".
-      releaseBusy(busyToken);
-    }
-    try {
-      const outcome = await showHighlightAndAwaitDismiss(hit.filePath, hit.defPage, hit.symbolId, landed);
-      console.log(`${LOG} [B-070] onMotionUp: showHighlightAndAwaitDismiss outcome=${outcome} landed=${landed}`);
+      const outcome = await goAndSpotlight(hit.defPage, busyToken);
       if (outcome === 'shown') return; // it owns setIdle()/closePluginView() via the generation guard
       if (outcome === 'missing') {
         if (!isBusy()) {
@@ -354,20 +366,23 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
             releaseBusy(repairToken);
 
             if (resolution.status === 'moved') {
-              // B-062: the reference's own cached defPage (refRectCache) is
-              // now stale — without this, the next tap keeps reading the
-              // old value and re-triggers this same "repair" forever, even
-              // though the link/table are already correctly fixed.
+              // B-062: every repaired page's cached defPage (refRectCache)
+              // is now stale — without this, the next tap there keeps
+              // reading the old value and re-triggers this same repair.
+              for (const p of resolution.repairedPages) invalidatePage(p);
               invalidatePage(page);
-              // REQ-131/132/133: repaired, not orphaned — tell the user
-              // to tap again instead of claiming the definition is gone.
-              const message = landed
-                ? "This term has moved and the reference has been repaired — you were taken to where it used to be. Tap it again to go to the right page."
-                : "This term has moved — the reference has been repaired. Tap it again to go to the right page.";
-              // B-057: view has been open since this function's own
-              // showPluginView() call earlier, never closed since — skip
-              // showResultMessage's own reopen.
-              await showResultMessage(message, true);
+              // CR-062 (REQ-030/032/035): go there ourselves, through the
+              // same navigate+spotlight as any tap — no "tap again". Only
+              // once: a second 'missing' closes quietly instead of
+              // repairing again, so this can't loop.
+              const again = await goAndSpotlight(resolution.newDefPage);
+              if (again === 'shown') return;
+              if (again === 'not-landed') {
+                await showResultMessage(NOT_LANDED_MESSAGE, true);
+                return;
+              }
+              setIdle();
+              try { await PluginManager.closePluginView(); } catch {}
               return;
             }
             if (resolution.status === 'gone') {
@@ -403,7 +418,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
         // B-070: a plain retry was tried and confirmed on-device NOT
         // reliable enough to suggest — point at the two heavier (but
         // actually effective) recovery options instead.
-        await showResultMessage("Couldn't confirm arrival — try Repair Terms, or deactivate and reactivate the plugin.", true);
+        await showResultMessage(NOT_LANDED_MESSAGE, true);
         return;
       }
       // 'inconclusive' (REQ-121): we can't confirm anything right now —

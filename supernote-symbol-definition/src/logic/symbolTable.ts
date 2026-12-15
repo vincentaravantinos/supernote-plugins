@@ -483,24 +483,45 @@ export async function repairMovedDefinitionLink(
   return true;
 }
 
-// REQ-130/131: called from the tap-to-navigate path (onMotionUp) when a
-// reference's cached navigation target didn't pan out — before concluding
-// the definition is gone, checks whether it exists elsewhere in the note
-// and, if so, repairs just this one reference's link. Deliberately scoped
-// to this single symbolId/refId rather than routing through healTable's
-// full per-symbol loop, which would redundantly re-check every other
-// symbol in the table for what is, at the tap call site, a single-ref
-// question. Runs its own scanTags — a full-note read is unavoidable here,
-// same cost model as findOrphanedReferences/healTable, but this function
-// is only ever invoked from the already-rare "not found where expected"
-// branch, never on the common tap path.
+// CR-015/CR-063 (REQ-101/135): rebuild every listed reference's link so
+// it navigates to the term's current page. Shared by healTable (scan
+// found the term moved) and resolveMovedDefinition (a tap found it
+// moved). Returns the pages whose links were rebuilt, so callers can drop
+// any cached read of them.
+export async function repairRefLinks(
+  filePath: string,
+  symbolId: string,
+  refs: RefLocation[],
+  defPage: number,
+  getPageEls: (page: number) => Promise<any[]>,
+): Promise<Set<number>> {
+  const repairedPages = new Set<number>();
+  for (const ref of refs) {
+    const refPageEls = await getPageEls(ref.page);
+    if (await repairMovedDefinitionLink(filePath, symbolId, ref.refId, ref.page, defPage, refPageEls)) {
+      repairedPages.add(ref.page);
+    }
+  }
+  return repairedPages;
+}
+
+// REQ-130/131/135: called from the tap-to-navigate path (onMotionUp) when
+// a reference's cached navigation target didn't pan out — before
+// concluding the definition is gone, checks whether it exists elsewhere
+// in the note and, if so, repairs every reference to it (CR-063: not just
+// the tapped one — the others point to the same stale page). Deliberately
+// scoped to this one symbol rather than routing through healTable's full
+// per-symbol loop. Runs its own scanTags — a full-note read, but only
+// ever from the already-rare "not found where expected" branch, never the
+// common tap path. The scan's own ref list is used (current pages), and
+// the tapped ref is included even if the scan missed it.
 export async function resolveMovedDefinition(
   filePath: string,
   symbolId: string,
   refId: string,
   refPage: number,
   refPageEls: any[],
-): Promise<{status: 'moved'; newDefPage: number} | {status: 'gone'} | {status: 'inconclusive'}> {
+): Promise<{status: 'moved'; newDefPage: number; repairedPages: Set<number>} | {status: 'gone'} | {status: 'inconclusive'}> {
   const scan = await scanTags(filePath);
   if (scan.stoppedDueToFailure) return {status: 'inconclusive'};
 
@@ -508,7 +529,15 @@ export async function resolveMovedDefinition(
   if (!sym) return {status: 'gone'};
 
   const newDefPage = sym.defPage;
-  await repairMovedDefinitionLink(filePath, symbolId, refId, refPage, newDefPage, refPageEls);
+  const refs: RefLocation[] = sym.refs.some(r => r.refId === refId && r.page === refPage)
+    ? sym.refs
+    : [{page: refPage, refId}, ...sym.refs];
+  const getPageEls = async (page: number): Promise<any[]> => {
+    if (page === refPage) return refPageEls;
+    const res: any = await getElementsWithRetry(filePath, page);
+    return res?.success ? (res.result ?? []) : [];
+  };
+  const repairedPages = await repairRefLinks(filePath, symbolId, refs, newDefPage, getPageEls);
 
   // Cache hygiene only — patch just this one symbol's defPage so the next
   // lookup agrees, without re-running healTable's disambiguation/orphan
@@ -520,7 +549,7 @@ export async function resolveMovedDefinition(
     await writeTable(filePath, table);
   }
 
-  return {status: 'moved', newDefPage};
+  return {status: 'moved', newDefPage, repairedPages};
 }
 
 // Check every symbol in the table against the real file. For each symbol:
@@ -762,13 +791,7 @@ export async function healTable(
     // settled. Only runs for a symbol whose definition actually moved
     // this call — the common case (nothing moved) pays nothing extra.
     if (defMoved) {
-      const finalRefs = [...validRefs, ...newRefsToAdd];
-      const repairedPages = new Set<number>();
-      for (const ref of finalRefs) {
-        const refPageEls = await getPageElements(ref.page);
-        const repaired = await repairMovedDefinitionLink(filePath, sym.id, ref.refId, ref.page, defPage, refPageEls);
-        if (repaired) repairedPages.add(ref.page);
-      }
+      const repairedPages = await repairRefLinks(filePath, sym.id, [...validRefs, ...newRefsToAdd], defPage, getPageElements);
       for (const p of repairedPages) pageCache.delete(p);
     }
 

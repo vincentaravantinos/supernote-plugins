@@ -688,17 +688,29 @@ traces_to:
   - REQ-053
   - REQ-101
   - REQ-102
-outline: |
-  Start: a term with references on two other pages; the term's ink is then
-  cut and pasted onto another page by hand (no plugin button). Optionally the
-  term was first recreated from an orphaned reference.
-  Observe, tapping the first reference: the app ends on the term's new page
-  with the spotlight, no "tap again" message, no orphan marker (its old page
-  may show briefly first).
-  Observe, tapping the second reference: it goes straight to the new page with
-  the spotlight.
-  Regression: a reference to an unmoved term navigates as usual; a reference to
-  an erased term still gets "no longer exists" and the orphan marker.
+steps:
+  - Define a term on page 1, and insert a reference to it on page 2 and
+    another on page 3.
+  - Cut the term's ink and paste it onto page 4 by hand (not via any plugin
+    button).
+  - do: Go to page 2 and finger-tap the reference.
+    expect:
+      - The app ends on page 4 with the spotlight on the term (page 1 may show
+        briefly first).
+      - No message appears, and no orphan marker is added to the reference.
+  - Tap anywhere to dismiss the spotlight.
+  - do: Go to page 3 and finger-tap the reference there.
+    expect: The app goes straight to page 4 and shows the spotlight, with only a
+      brief "Working…" flash.
+  - Tap anywhere to dismiss the spotlight.
+  - Define a second term and insert a reference to it on another page, then
+    erase the second term's ink by hand.
+  - do: Go to that reference and finger-tap it.
+    expect: The "no longer exists" message appears and the orphan marker is
+      added to the reference.
+last_result:
+  date: null
+  checks: null
 ```
 
 ---
@@ -1724,3 +1736,25 @@ steps:
     expect: The note opens page 1 and shows the spotlight.
 last_result: null
 ```
+
+---
+
+### TC-062 — Arrival not confirmed after a tap
+
+```yaml
+id: TC-062
+title: When arrival on the term's page can't be confirmed, the user is told
+  how to recover
+traces_to:
+  - REQ-035
+verification:
+  methods:
+    - {method: test, automated: ["jump to the new page not confirmed → the REQ-035 message"]}
+    - {method: inspection, of: "src/index.ts onMotionUp", checklist: "every not-landed outcome (first navigation and the moved-term follow-up) shows NOT_LANDED_MESSAGE"}
+  argument: >-
+    A failed arrival can't be provoked on the tablet on demand. What the
+    plugin decides once it happens is ours. Both tap outcomes that report
+    not landed show the same message (inspection), and the moved-term one is
+    tested end to end against the fake tablet.
+```
+
