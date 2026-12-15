@@ -341,8 +341,8 @@ last_result:
       note: null
     - status: pass
       note: null
-    - status: pass
-      note: null
+    - status: fail
+      note: the preview is not captured. Instead it says 'Term x page y'.
 ```
 
 ---
