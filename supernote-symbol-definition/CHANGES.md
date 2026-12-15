@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Changed: a term whose ink ends too close to the right edge of the page
+  is no longer defined or redefined, because its ≝ wouldn't fit and its
+  preview could go missing. A message asks you to lasso the ink again and
+  move it further left.
 - Fixed: after a redefine that couldn't save a new preview, Repair terms
   no longer brings back the term's old preview; it captures the current ink.
 - Fixed: redefining a term by adding ink on its right no longer moves the
