@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: after a redefine that couldn't save a new preview, Repair terms
+  no longer brings back the term's old preview; it captures the current ink.
 - Fixed: redefining a term by adding ink on its right no longer moves the
   whole term, and the Terms list keeps showing its preview. References now
   keep their left edge and grow to the right.

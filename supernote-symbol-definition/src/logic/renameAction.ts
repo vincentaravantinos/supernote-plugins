@@ -6,7 +6,7 @@ import {buildDefTag, buildDefmTag, buildRefTag, buildRefPadTag} from '../utils/t
 import {parseTag} from '../utils/tags';
 import {
   serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl,
-  buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault,
+  buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault, deletePreviewPng,
 } from '../utils/elementSerializer';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
 import {resolveSymbolElementsOnPage, getElements} from './resolve';
@@ -149,6 +149,8 @@ export async function renameAction(
   // moved clear of it by now, wherever the user wrote (B-090).
   const previewPath = await captureTermPreview(filePath, defPage, symbolId, 'renameAction', newDefStrokeCount);
   if (previewPath) await upsertSymbol(filePath, {...sym, previewPath});
+  // B-097: no new preview → drop the old ink's image too.
+  else await deletePreviewPng('renameAction', symbolId);
 
   // [B-027] correlates with the parked native-crash investigation — a
   // crash recurring shortly after this line narrows the trigger to this
