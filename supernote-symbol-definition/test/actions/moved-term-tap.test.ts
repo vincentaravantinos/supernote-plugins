@@ -4,7 +4,7 @@
 import {freshWorld, defineTerm, insertReference, moveTermByHand, termLinks} from '../helpers/scenario';
 import {onMotionDown, onMotionUp} from '../../src/index';
 import {ensurePageLoaded, hitTest, invalidateAllLoadedPages} from '../../src/logic/refRectCache';
-import {getPickerState, dismissHighlight, dismissMessage} from '../../src/logic/pickerBridge';
+import {getPickerState, dismissHighlight, dismissMessage, setPickerListener} from '../../src/logic/pickerBridge';
 import {world} from '../fakes/snPluginLib';
 
 let termId: string;
@@ -78,4 +78,41 @@ test('jump to the new page not confirmed → the REQ-035 message', async () => {
   expect(getPickerState().message).toMatch(/Couldn't confirm arrival/);
   dismissMessage();
   await waitForMode('idle');
+});
+
+// CR-064 (REQ-104): the indicator says what is happening — looking for the
+// term, then updating its references — with page progress for each step.
+// References are updated a page at a time (one round per page, not per
+// reference), so the update step counts pages with references.
+test('the indicator says the term is being looked for, then that its references are being updated', async () => {
+  freshWorld(5);
+  invalidateAllLoadedPages();
+  termId = await defineTerm(0);
+  await insertReference(2, termId);
+  await insertReference(2, termId); // two references on page 2, one on page 3
+  await insertReference(3, termId);
+  moveTermByHand(0, 1, termId);
+  invalidateAllLoadedPages();
+  const texts: string[] = [];
+  setPickerListener(() => {
+    const s = getPickerState();
+    if (s.mode === 'busy' && texts[texts.length - 1] !== s.message) texts.push(s.message);
+  });
+  try {
+    await tapReferenceOn(2, 0);
+    await waitForMode('highlight');
+  } finally {
+    setPickerListener(null);
+  }
+  dismissHighlight();
+  await waitForMode('idle');
+  expect(texts).toContain('Term not where expected. Looking for it (page 1 of 5)…');
+  expect(texts).toContain('Term not where expected. Looking for it (page 5 of 5)…');
+  const updating = texts.filter(t => t.startsWith('Term was moved'));
+  expect(updating).toEqual([
+    'Term was moved to page 2. Updating its references (page 1 of 2 with references)…',
+    'Term was moved to page 2. Updating its references (page 2 of 2 with references)…',
+  ]);
+  expect(termLinks(2, termId).map(l => l.destPage)).toEqual([1, 1]);
+  expect(termLinks(3, termId).map(l => l.destPage)).toEqual([1]);
 });

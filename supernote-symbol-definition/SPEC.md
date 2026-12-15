@@ -129,9 +129,10 @@ list of all terms defined in the file.
 - **REQ-104**: While an operation works its way through the note's
   pages — whether scanning them or writing changes to them, and
   regardless of which specific step of the operation that is — the
-  "Working…" indicator (REQ-031) reflects which page is currently
-  being handled and how many there are in total, instead of a single
-  static message for the operation's entire duration. If an operation
+  "Working…" indicator (REQ-031) says what that step is doing (e.g.
+  looking for a term, updating its references) and which page is
+  currently being handled out of how many, instead of a single static
+  message for the operation's entire duration. If an operation
   has more than one such step in sequence, each one is reflected in
   turn as it becomes the current bottleneck, not just the first. Where
   a page itself involves handling several references one at a time,

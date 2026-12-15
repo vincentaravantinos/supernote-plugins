@@ -3,7 +3,7 @@ import {LOG, SCHEMA_V, TAG_DEF, TAG_DEFMARK, TAG_REF} from '../constants';
 import {SymbolTable, SymbolRecord, RefLocation, OrphanGroup} from '../model/types';
 import {parseTag, buildRefTag, buildRefPadTag, makeRefId} from '../utils/tags';
 import {readStorageJson, writeStorageJson} from '../utils/fileStorage';
-import {linkReferences} from './refLinks';
+import {linkReferences, RefLinkTarget} from './refLinks';
 import {updateBusyText} from './pickerBridge';
 import {getElements} from './resolve';
 
@@ -150,7 +150,12 @@ interface ScanResult {
   stoppedDueToFailure: boolean;
 }
 
-export async function scanTags(filePath: string): Promise<ScanResult> {
+// `label` (CR-064, REQ-104) words the busy text for a caller whose scan
+// has a specific purpose; the default names none.
+export async function scanTags(
+  filePath: string,
+  label: (page: number, total: number) => string = (page, total) => `Scanning page ${page} of ${total}…`,
+): Promise<ScanResult> {
   const symbolMap = new Map<string, SymbolRecord>();
   const pendingRefs = new Map<string, RefLocation[]>(); // refs seen before their def
   const reflinksByTag = new Map<string, Array<{page: number; numInPage: number}>>();
@@ -234,7 +239,7 @@ export async function scanTags(filePath: string): Promise<ScanResult> {
   if (knownTotal !== null) {
     for (let page = 0; page < knownTotal; page++) {
       // CR-017: no-op unless the busy indicator is actually showing.
-      updateBusyText(`Scanning page ${page + 1} of ${knownTotal}…`);
+      updateBusyText(label(page + 1, knownTotal));
       const res: any = await getElementsWithRetry(filePath, page);
       if (!res?.success) {
         stoppedDueToFailure = true;
@@ -450,44 +455,17 @@ async function disambiguateDuplicateRef(
   return {page, refId: newRefId};
 }
 
-// Rebuild one reference's stroke-link so it navigates to its symbol's
-// current definition page (CR-015) — used when healTable's re-anchor scan
-// (B-013) finds a definition has moved to a different page since the
-// reference's link was created, leaving the link's own target stale.
-// Deletes the stale link and inserts a freshly built one rather than
-// rewriting its destination page in place: modifyElements is only proven
-// here for userData edits (disambiguateDuplicateRef above), not link
-// geometry, and per direction that class of in-place rewrite isn't to be
-// trusted without cause.
-// Takes the ref's own page elements (already fetched by the caller) to
-// find the stale link without an extra read. Returns false — not a fatal
-// error — if the link can't be located or rebuilt, so the caller can just
-// leave it for a later heal pass to retry rather than treat it as fatal.
-export async function repairMovedDefinitionLink(
-  filePath: string,
-  symbolId: string,
-  refId: string,
-  refPage: number,
-  newDefPage: number,
-  pageEls: any[],
-): Promise<boolean> {
-  const hasLink = pageEls.some(el => {
-    const t = parseTag(el?.userData);
-    return t.kind === 'reflink' && t.id === symbolId && t.refId === refId;
-  });
-  if (!hasLink) return false;
-  // CR-058: the shared writer replaces the stale link.
-  const failed = await linkReferences(filePath, refPage, [{symbolId, refId, destPage: newDefPage}]);
-  if (failed.length > 0) return false;
-  console.warn(`${LOG} repairMovedDefinitionLink: repaired ${symbolId}:${refId} on page=${refPage} → defPage=${newDefPage}`);
-  return true;
-}
-
 // CR-015/CR-063 (REQ-101/135): rebuild every listed reference's link so
-// it navigates to the term's current page. Shared by healTable (scan
-// found the term moved) and resolveMovedDefinition (a tap found it
-// moved). Returns the pages whose links were rebuilt, so callers can drop
-// any cached read of them.
+// it navigates to the term's current page (B-013: its definition moved).
+// Shared by healTable (scan found the term moved) and
+// resolveMovedDefinition (a tap found it moved). Returns the pages whose
+// links were rebuilt, so callers can drop any cached read of them.
+//
+// CR-064: references are grouped by page, one linkReferences call per
+// page (it takes several targets per page, as Rename and Recover use it):
+// each call costs a few saves and reads, so one per reference made a
+// term with a dozen references take most of a minute. The busy text says
+// what is happening, page by page (REQ-104).
 export async function repairRefLinks(
   filePath: string,
   symbolId: string,
@@ -495,11 +473,32 @@ export async function repairRefLinks(
   defPage: number,
   getPageEls: (page: number) => Promise<any[]>,
 ): Promise<Set<number>> {
-  const repairedPages = new Set<number>();
+  const byPage = new Map<number, string[]>();
   for (const ref of refs) {
-    const refPageEls = await getPageEls(ref.page);
-    if (await repairMovedDefinitionLink(filePath, symbolId, ref.refId, ref.page, defPage, refPageEls)) {
-      repairedPages.add(ref.page);
+    const ids = byPage.get(ref.page) ?? [];
+    if (!ids.includes(ref.refId)) ids.push(ref.refId);
+    byPage.set(ref.page, ids);
+  }
+  const repairedPages = new Set<number>();
+  let pageIdx = 0;
+  for (const [page, refIds] of byPage) {
+    pageIdx++;
+    updateBusyText(`Term was moved to page ${defPage + 1}. Updating its references (page ${pageIdx} of ${byPage.size} with references)…`);
+    const els = await getPageEls(page);
+    // Only references that carry a link: one without is left to Repair
+    // terms, as before.
+    const targets: RefLinkTarget[] = refIds
+      .filter(refId => els.some(el => {
+        const t = parseTag(el?.userData);
+        return t.kind === 'reflink' && t.id === symbolId && t.refId === refId;
+      }))
+      .map(refId => ({symbolId, refId, destPage: defPage}));
+    if (targets.length === 0) continue;
+    // CR-058: the shared writer replaces the stale links.
+    const failed = await linkReferences(filePath, page, targets);
+    if (failed.length < targets.length) {
+      repairedPages.add(page);
+      console.warn(`${LOG} repairRefLinks: ${symbolId} page=${page} repaired ${targets.length - failed.length}/${targets.length} → defPage=${defPage}`);
     }
   }
   return repairedPages;
@@ -522,7 +521,7 @@ export async function resolveMovedDefinition(
   refPage: number,
   refPageEls: any[],
 ): Promise<{status: 'moved'; newDefPage: number; repairedPages: Set<number>} | {status: 'gone'} | {status: 'inconclusive'}> {
-  const scan = await scanTags(filePath);
+  const scan = await scanTags(filePath, (page, total) => `Term not where expected. Looking for it (page ${page} of ${total})…`);
   if (scan.stoppedDueToFailure) return {status: 'inconclusive'};
 
   const sym = scan.symbolMap.get(symbolId);
