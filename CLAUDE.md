@@ -135,8 +135,9 @@ supernote-plugin-template/   scaffold for new plugins (code + build tooling)
   the app work that prompted it.
 - **No symlinks.** Everything is committed in this one repo.
 - **Builds are per folder.** Each app is a standalone React Native
-  project: run `npm install` and `./buildPlugin.sh` from inside the app's
-  folder. There is no root Gradle or npm project.
+  project: run `npm install` inside the app's folder, then build it with
+  `scripts/build-branch.sh <app>` (see "Branches, builds and the
+  tablet"). There is no root Gradle or npm project.
 - **Commits** touch one app (plus any shared root files) and start with
   the app's short name, e.g. `symbol-definition: B-090 fix …`. A PCR's
   commits touch only root files and start with `process: PCR-NNN …`.
@@ -146,6 +147,36 @@ supernote-plugin-template/   scaffold for new plugins (code + build tooling)
   pieces started in the template and were copied into each app; a fix to
   one copy does not reach the others. When fixing such a piece, say which
   other apps carry a copy and offer to port the fix.
+
+---
+
+# Branches, builds and the tablet
+
+Several threads work in parallel; the tablet holds one build per plugin
+(same `pluginID` replaces it). So the user must always know which branch
+is installed, and test results must never be hidden by a branch switch.
+
+- **The main folder stays on `main`.** `~/Desktop/supernote-plugins` on
+  the Mac is never switched to another branch. Full test runs
+  (`testing.md`) happen only there, against a `main` build.
+- **One worktree per branch.** A thread that builds or tests on the Mac
+  works in its own worktree, created from the main folder:
+  `git worktree add ../supernote-plugins-wt/<short> <branch>` (`<short>`
+  = branch name after `project-thread-`), then `npm install` in the app
+  folder. Nothing else touches that worktree.
+- **Every build is stamped.** Build with `scripts/build-branch.sh <app>`,
+  never `./buildPlugin.sh` directly: it puts branch + commit in the
+  version and the `.snplg` name (not committed). An install request
+  names the file and the version to check under Settings → Apps →
+  Plugins.
+- **Branch checks stay on the branch.** Single-case checks
+  (`--case TC-NNN`) run in the branch's worktree, so their results ride
+  in its PR.
+- **Remove the worktree when its PR merges** (or the branch is
+  dropped): `git worktree remove`, from the main folder, then bring the
+  main folder up to date on `main`.
+- **Never two copies side by side.** A second `pluginID` is a different
+  plugin, not the build that ships.
 
 ---
 
