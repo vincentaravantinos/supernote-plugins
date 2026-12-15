@@ -75,14 +75,51 @@ test('extend redefine (old ink kept, new ink on its left) → preview of all of 
   await expectPreviewOf(id, ownInk(1, id));
 });
 
-test('redefine from another page → preview of the new ink as written there', async () => {
+// B-096: points of strokes, as plain sorted strings — the reference is what
+// the user wrote, not the action's own placement maths.
+const pointsOf = (els: any[]) =>
+  els.flatMap(e => e.stroke.points._data.map((q: any) => `${q.x},${q.y}`)).sort();
+
+test('extend redefine with new ink on its right → the ink stays where written, preview of all of it', async () => {
   freshWorld();
   const id = await defineTerm(1);
+  world.currentPage = 1;
+  const old = termElements(1, id).filter(e => ['def', 'defm'].includes(kind(e)));
+  const ink = writeInk(1, 3000, 1500); // smaller EMR y = further right on screen
+  const written = pointsOf([...old, ink]);
+  world.lasso = [...old, ink];
+  expect(await renameAction(world.currentFile, 1, id, [...old, ink])).toBeNull();
+  const own = termElements(1, id).filter(e => ['def', 'defm'].includes(kind(e)));
+  expect(pointsOf(own)).toEqual(written);
+  await expectPreviewOf(id, ownInk(1, id));
+});
+
+test('extend redefine on the right → each reference keeps its left edge', async () => {
+  freshWorld();
+  const id = await defineTerm(1);
+  await insertReference(2, id);
+  // Screen left = largest EMR y.
+  const leftEdge = (els: any[]) => Math.max(...els.flatMap(e => e.stroke.points._data.map((q: any) => q.y)));
+  const before = leftEdge(referenceStrokes(2, id));
+  world.currentPage = 1;
+  const old = termElements(1, id).filter(e => ['def', 'defm'].includes(kind(e)));
+  const ink = writeInk(1, 3000, 1500);
+  world.lasso = [...old, ink];
+  expect(await renameAction(world.currentFile, 1, id, [...old, ink])).toBeNull();
+  expect(referenceStrokes(2, id)).toHaveLength(2);
+  expect(leftEdge(referenceStrokes(2, id))).toBe(before);
+});
+
+test('a redefine started off the term\'s own page is refused and changes nothing', async () => {
+  freshWorld();
+  const id = await defineTerm(1);
+  const termBefore = pointsOf(termElements(1, id).filter(e => ['def', 'defm'].includes(kind(e))));
   world.currentPage = 2;
   const ink = [writeInk(2, 6000, 6000)];
   world.lasso = [...ink];
-  expect(await renameAction(world.currentFile, 2, id, ink)).toBeNull();
-  await expectPreviewOf(id, ink.map(e => e.numInPage));
+  expect(await renameAction(world.currentFile, 2, id, ink)).toMatch(/own page/);
+  expect(pointsOf(termElements(1, id).filter(e => ['def', 'defm'].includes(kind(e))))).toEqual(termBefore);
+  expect(world.note().pages[2].map((e: any) => e.numInPage)).toContain(ink[0].numInPage);
 });
 
 test('Repair terms re-captures from exactly the term\'s own strokes', async () => {
