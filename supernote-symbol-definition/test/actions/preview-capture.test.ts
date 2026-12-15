@@ -114,3 +114,46 @@ test('recovering an orphaned term captures exactly its new strokes', async () =>
   expect(await recoverOrphanAction(world.currentFile, 1, id, referenceStrokes(1, id))).toBeNull();
   await expectPreviewOf(id, ownInk(1, id));
 });
+
+// B-097 / REQ-020: a redefine that captures no preview leaves no image of
+// the old ink behind, so Repair terms captures the current ink instead of
+// linking the old image again.
+describe('redefine and the stored image', () => {
+  let id: string;
+  let file: string;
+  beforeEach(async () => {
+    freshWorld();
+    id = await defineTerm(1);
+    file = (await previewOf(id))!;
+    world.currentPage = 1;
+  });
+  const redefine = async () => {
+    const marker = eraseAllButMarker(1, id);
+    const ink = [writeInk(1, 3000, 3000)];
+    world.lasso = [marker, ...ink];
+    expect(await renameAction(world.currentFile, 1, id, ink)).toBeNull();
+  };
+
+  test('capture fails → old image gone; Repair terms captures the new ink', async () => {
+    world.failNextPreviews = 1;
+    await redefine();
+    expect(await previewOf(id)).toBeUndefined();
+    expect(world.files.has(file)).toBe(false);
+
+    world.previewSelections.clear();
+    world.currentPage = 0;
+    const done = handleRepairButton();
+    const end = Date.now() + 8000;
+    while (getPickerState().mode !== 'message' && Date.now() < end) await new Promise(r => setTimeout(r, 5));
+    dismissMessage();
+    await done;
+    expect(await previewOf(id)).toBe(file);
+    expect(sorted(world.previewSelections.get(file)!)).toEqual(sorted(ownInk(1, id)));
+  });
+
+  test('capture works → image kept', async () => {
+    await redefine();
+    expect(world.files.has(file)).toBe(true);
+    await expectPreviewOf(id, ownInk(1, id));
+  });
+});
