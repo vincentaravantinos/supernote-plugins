@@ -249,11 +249,13 @@ was, then lasso the ≝ marker together with the new ink.
   those reused strokes too, combined with the new ink — nothing the user
   re-selects is discarded.
 - **REQ-117**: When redefining, every non-marker stroke in the selection
-  becomes the new term's ink (REQ-041/042), except the term's own
+  becomes the new term's ink (REQ-041/042), exactly where it was
+  written, except the term's own
   definition (CR-025) — if swept into the selection, it is left
   untouched rather than becoming part of the new name ink.
 - **REQ-044**: Every reference to the term, on any page, is replaced
-  with the ink corresponding to the new term.
+  with the ink corresponding to the new term, keeping the reference's
+  left edge where it was (unless REQ-049 shifts it).
 - **REQ-045**: The term's underline (REQ-012) is replaced to
   match the new ink's size — never left over from the old ink.
 - **REQ-046**: The links of references
