@@ -20,8 +20,6 @@
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
 | [CR-056](CRS/CR-056.md) | CR   | Logged  | Shorten the manual test run: fold repeated observations, automate logic-only cases |
-| [CR-062](CRS/CR-062.md) | CR   | Logged  | Navigate straight to a moved term instead of asking for a second tap |
-| [CR-063](CRS/CR-063.md) | CR   | Logged  | When a term has moved, repair all its references, not just the tapped one |
 
 ---
 
@@ -29,6 +27,8 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-062](CRS/CR-062.md) | CR   | Done   | Navigate straight to a moved term instead of asking for a second tap |
+| [CR-063](CRS/CR-063.md) | CR   | Done   | When a term has moved, repair all its references, not just the tapped one |
 | [B-094](BUGS/B-094.md)  | Bug  | Fixed  | Tapping a reference navigates but shows no spotlight — tap missed the plugin's own hit area (TC-022) |
 | [CR-061](CRS/CR-061.md) | CR   | Done   | Clearer wording for the recreate-orphan confirmation                                       |
 | [B-093](BUGS/B-093.md)  | Bug  | Fixed  | Tapping an already-marked orphaned reference again added a second ⚠ marker (TC-020)        |

@@ -142,7 +142,10 @@ list of all terms defined in the file.
 **Trigger**: the user **finger-taps** a reference. No button or lasso interaction is required.
 
 **Outcome**:
-- **REQ-030**: The app navigates to the page holding the referenced term.
+- **REQ-030**: The app navigates to the page currently holding the
+  referenced term, wherever it is — including after the term was moved
+  to another page. After such a move, the page the term used to be on
+  may show briefly first.
 - **REQ-032**: A temporary "spotlight" (so-called "highlight") appears
   when the user arrives on that page — visible immediately, with no
   extra touch — dimming the rest of the screen and leaving only the
@@ -156,8 +159,8 @@ list of all terms defined in the file.
   (REQ-033) before it can reach anything else. The user must dismiss
   it first, as its own separate tap, before a different operation's
   button press registers.
-- **REQ-035**: If the term is confirmed to be exactly where expected
-  but navigation cannot be confirmed to have landed on its page, the
+- **REQ-035**: If the term is confirmed to exist but navigation
+  cannot be confirmed to have landed on its current page, the
   user is told to try repairing the plugin's tracking, or deactivating
   and reactivating the plugin, instead of nothing happening — a plain
   retry is not reliable enough on its own to suggest here.
@@ -192,8 +195,8 @@ terms and references, for whatever reason.
   to be on.
 - **REQ-102**: This correction is not guaranteed to happen the instant
   the term moves — it takes effect the next time a scan covering
-  that reference runs, for any reason, or when the reference itself is
-  tapped (REQ-130).
+  that reference runs, for any reason, or when any reference to that
+  term is tapped (REQ-130).
 
 ### Reference navigation target repaired at tap time (automatic)
 **Trigger**: user finger-taps a reference (REQ-030) and the term is
@@ -202,17 +205,12 @@ not found at the page the reference's navigation currently targets.
 **Outcome**:
 - **REQ-130**: Before concluding the term is gone, the plugin
   checks whether that term exists elsewhere in the note.
-- **REQ-131**: If the term is found elsewhere, the reference's
+- **REQ-131**: If the term is found elsewhere, the tapped reference's
   navigation target is corrected the same way REQ-101 describes —
   instead of REQ-053's orphan-marking outcome applying.
-- **REQ-132**: If navigation is confirmed to have landed on the page the
-  term used to be on, the user is told directly: the term
-  has moved, the reference has been repaired to point to its current
-  page, and they need to tap it again to get there.
-- **REQ-133**: If navigation cannot be confirmed to have landed on that
-  page, the same "moved and repaired, tap again" message (REQ-132)
-  applies without the claim about the page currently shown, mirroring
-  REQ-120's caveat.
+- **REQ-135**: At the same time, every other reference to that term, on
+  any page, is corrected the same way, so tapping any of them afterwards
+  goes straight to the term's current page.
 - **REQ-134**: If the plugin cannot determine whether the term
   exists elsewhere either — as opposed to confirming it does — nothing
   observable happens: no repair, no orphan marker, no message, mirroring

@@ -673,46 +673,52 @@ last_result:
 
 ---
 
-### TC-022 — Tapping a reference repairs it live when its definition has moved
+### TC-022 — Tapping a reference to a moved term goes straight to it
 
 ```yaml
 id: TC-022
-title: Tapping a reference repairs it live when its definition has moved,
-  instead of reporting it gone
+title: Tapping a reference to a moved term goes straight to it and repairs
+  all its references
 traces_to:
+  - REQ-030
+  - REQ-032
   - REQ-130
   - REQ-131
-  - REQ-132
-  - REQ-133
+  - REQ-135
   - REQ-053
   - REQ-101
   - REQ-102
 steps:
-  - Define a term, use it as a reference on a different page, then erase the
-    term's ink by hand so the reference becomes orphaned.
-  - Lasso the orphaned reference and press "Term Operations" to recreate the
-    term from it.
-  - Cut the newly created term's ink and paste it onto a different page (not via
-    any plugin button).
-  - do: Finger-tap the reference (without pressing any plugin button in between).
-    expect: After the first tap, a brief "Working…" indicator appears, then a
-      message says the term has moved and the reference has been repaired,
-      asking to tap again, instead of "no longer exists" — and no orphan marker
-      is added.
-  - do: Finger-tap the same reference again.
-    expect: After the second tap, navigation goes straight to the term's new page
-      and shows the spotlight normally.
-  - do: Regression check A — tap a different reference whose term is still exactly
-      where expected.
-    expect: Regression check A navigates promptly, with only a brief "Working…"
-      flash, same as any other reference.
-  - do: Regression check B — tap a reference whose term was erased by hand (not
-      moved, genuinely gone).
-    expect: Regression check B still shows the existing "no longer exists" message
-      and orphan marker, unchanged.
+  - Define a term on page 1, and insert a reference to it on page 2 and
+    another on page 3.
+  - Cut the term's ink and paste it onto page 4 by hand (not via any plugin
+    button).
+  - do: Go to page 2 and finger-tap the reference.
+    expect:
+      - The app ends on page 4 with the spotlight on the term (page 1 may show
+        briefly first).
+      - No message appears, and no orphan marker is added to the reference.
+  - Tap anywhere to dismiss the spotlight.
+  - do: Go to page 3 and finger-tap the reference there.
+    expect: The app goes straight to page 4 and shows the spotlight, with only a
+      brief "Working…" flash.
+  - Tap anywhere to dismiss the spotlight.
+  - Define a second term and insert a reference to it on another page, then
+    erase the second term's ink by hand.
+  - do: Go to that reference and finger-tap it.
+    expect: The "no longer exists" message appears and the orphan marker is
+      added to the reference.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1738,3 +1744,25 @@ steps:
     expect: The note opens page 1 and shows the spotlight.
 last_result: null
 ```
+
+---
+
+### TC-062 — Arrival not confirmed after a tap
+
+```yaml
+id: TC-062
+title: When arrival on the term's page can't be confirmed, the user is told
+  how to recover
+traces_to:
+  - REQ-035
+verification:
+  methods:
+    - {method: test, automated: ["jump to the new page not confirmed → the REQ-035 message"]}
+    - {method: inspection, of: "src/index.ts onMotionUp", checklist: "every not-landed outcome (first navigation and the moved-term follow-up) shows NOT_LANDED_MESSAGE"}
+  argument: >-
+    A failed arrival can't be provoked on the tablet on demand. What the
+    plugin decides once it happens is ours. Both tap outcomes that report
+    not landed show the same message (inspection), and the moved-term one is
+    tested end to end against the fake tablet.
+```
+
