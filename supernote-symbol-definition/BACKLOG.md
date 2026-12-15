@@ -15,6 +15,7 @@
 | [B-066](BUGS/B-066.md)  | Bug  | Parked  | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page           |
 | [B-089](BUGS/B-089.md)  | Bug  | Parked  | After a page insert/delete, the Terms list shows a term without its preview (TC-033)                             |
 | [B-095](BUGS/B-095.md)  | Bug  | Parked  | First "Terms" press in a new, empty note shows nothing and blocks the page (TC-054) |
+| [B-098](BUGS/B-098.md)  | Bug  | Pending | No preview after redefining a term near the right page edge |
 | [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                                                |
 | [CR-047](CRS/CR-047.md) | CR   | Logged  | Audit write-success-lies / alert-suppression / reloadFile-hang patterns from collapse_expand (see COLLAPSE_EXPAND_FINDINGS.md) |
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
