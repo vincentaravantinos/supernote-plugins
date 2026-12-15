@@ -673,46 +673,32 @@ last_result:
 
 ---
 
-### TC-022 — Tapping a reference repairs it live when its definition has moved
+### TC-022 — Tapping a reference to a moved term goes straight to it
 
 ```yaml
 id: TC-022
-title: Tapping a reference repairs it live when its definition has moved,
-  instead of reporting it gone
+title: Tapping a reference to a moved term goes straight to it and repairs
+  all its references
 traces_to:
+  - REQ-030
+  - REQ-032
   - REQ-130
   - REQ-131
-  - REQ-132
-  - REQ-133
+  - REQ-135
   - REQ-053
   - REQ-101
   - REQ-102
-steps:
-  - Define a term, use it as a reference on a different page, then erase the
-    term's ink by hand so the reference becomes orphaned.
-  - Lasso the orphaned reference and press "Term Operations" to recreate the
-    term from it.
-  - Cut the newly created term's ink and paste it onto a different page (not via
-    any plugin button).
-  - do: Finger-tap the reference (without pressing any plugin button in between).
-    expect: After the first tap, a brief "Working…" indicator appears, then a
-      message says the term has moved and the reference has been repaired,
-      asking to tap again, instead of "no longer exists" — and no orphan marker
-      is added.
-  - do: Finger-tap the same reference again.
-    expect: After the second tap, navigation goes straight to the term's new page
-      and shows the spotlight normally.
-  - do: Regression check A — tap a different reference whose term is still exactly
-      where expected.
-    expect: Regression check A navigates promptly, with only a brief "Working…"
-      flash, same as any other reference.
-  - do: Regression check B — tap a reference whose term was erased by hand (not
-      moved, genuinely gone).
-    expect: Regression check B still shows the existing "no longer exists" message
-      and orphan marker, unchanged.
-last_result:
-  date: null
-  checks: null
+outline: |
+  Start: a term with references on two other pages; the term's ink is then
+  cut and pasted onto another page by hand (no plugin button). Optionally the
+  term was first recreated from an orphaned reference.
+  Observe, tapping the first reference: the app ends on the term's new page
+  with the spotlight, no "tap again" message, no orphan marker (its old page
+  may show briefly first).
+  Observe, tapping the second reference: it goes straight to the new page with
+  the spotlight.
+  Regression: a reference to an unmoved term navigates as usual; a reference to
+  an erased term still gets "no longer exists" and the orphan marker.
 ```
 
 ---
