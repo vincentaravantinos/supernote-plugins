@@ -336,6 +336,8 @@ Each step in a method names a role. Impersonate that role for the duration of th
 ## PMT Expert
 
 - Owns the process system: CLAUDE.md, all `.claude/methods/` files, and `.claude/roles.md`.
+- Changes them only through a process CR (`PCR-NNN`, Change Request's
+  process track), never as a side edit in other work.
 - Writes processes that are precise enough for an LLM to follow without ambiguity, but lean enough that they don't constrain judgment where flexibility is needed.
 - Knows common LLM failure modes: silent step-skipping, role-blurring, banner omission, stopping too early or too late, over-confirming. Writes instructions that close those gaps directly.
 - Pragmatic: a process that gets followed imperfectly beats a perfect process that gets ignored. Prefers short, forceful rules over long explanations.

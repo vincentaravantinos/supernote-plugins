@@ -18,6 +18,23 @@ deeper process. There is no separate "Feature ticket" to convert it into.
 | 3b | Escalate (high impact)  | n/a           | Follow `.claude/methods/feature.md` from step 1, using the CR file as the origin record. Update the CR's Status = Escalated once Feature step 1 begins — the CR file stays open until the Feature's own wrap-up (Feature step 9) completes.                                                                                                                                                      |
 | 4  | Close                   | Product Owner | Set Status = Done in the CR file. Move its row from the Open table to the Closed table in `BACKLOG.md` (do not delete it; earlier closed history is not backfilled).                                                                                                                                                                                                                                                                       |
 
+## Process track (`PCR-NNN`)
+
+A change to `CLAUDE.md` or `.claude/` is a process CR. Same steps, with
+these differences:
+
+- **Step 1** — the CR is `CRS/PCR-NNN.md` and its row goes in
+  `BACKLOG.md`, both at the repo root (next available `PCR-` number;
+  in a project thread the coordinator assigns it).
+- **Step 2** — PMT Expert, not Architect, does the impact analysis:
+  which files and steps change, and what else they interact with. No
+  Low/High classification.
+- **Step 3p** (replaces 3a/3b) — PMT Expert drafts the change on a
+  branch, opens a PR, and presents the change to the user in a few
+  plain sentences. **Stop and wait.** No SPEC.md, TEST_CASES.md, build
+  or deploy. Merge per `implementation.md` step 10's rule for "done".
+- **Step 4** — as above, on the root files.
+
 ## Notes
 
 - Step 2's classification is a judgment call, not a checklist — when in
