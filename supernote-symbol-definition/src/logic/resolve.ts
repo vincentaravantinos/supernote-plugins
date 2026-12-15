@@ -38,25 +38,6 @@ export async function getElementsUntil(
   return res;
 }
 
-// Return all elements on a page whose userData matches a given tag kind.
-export async function resolveTaggedOnPage(
-  filePath: string,
-  page: number,
-  kind: ParsedTag['kind'],
-): Promise<TaggedElement[]> {
-  const res: any = await getElements(filePath, page);
-  if (!res?.success) return [];
-  const elements: any[] = res.result ?? [];
-  const out: TaggedElement[] = [];
-  for (const el of elements) {
-    const tag = parseTag(el?.userData);
-    if (tag.kind === kind) {
-      out.push({el, numInPage: el.numInPage as number, tag});
-    }
-  }
-  return out;
-}
-
 export interface CheckedSymbolElements {
   // false = the underlying getElements call itself failed — could not
   // check at all. Distinct from success:true with an empty elements
@@ -134,27 +115,6 @@ export async function resolveRefInstanceOnPage(
   return out;
 }
 
-// Return the stroke-link element (the underline) for a specific reference
-// instance, found by its own TD_REFLINK tag — normally 0 or 1 elements.
-export async function resolveRefLinkOnPage(
-  filePath: string,
-  page: number,
-  symbolId: string,
-  refId: string,
-): Promise<TaggedElement[]> {
-  const res: any = await getElements(filePath, page);
-  if (!res?.success) return [];
-  const elements: any[] = res.result ?? [];
-  const out: TaggedElement[] = [];
-  for (const el of elements) {
-    const tag = parseTag(el?.userData);
-    if (tag.kind === 'reflink' && tag.id === symbolId && tag.refId === refId) {
-      out.push({el, numInPage: el.numInPage as number, tag});
-    }
-  }
-  return out;
-}
-
 // Return just the stroke elements covered by one specific reflink
 // instance's own controlTrailNums (B-042) — used where several
 // copy-pasted, not-yet-disambiguated duplicates share one refId and
@@ -177,18 +137,4 @@ export async function resolveReflinkInstanceStrokes(
     out.push({el, numInPage: el.numInPage as number, tag: parseTag(el?.userData)});
   }
   return out;
-}
-
-// Delete any TD_HL elements on the given page. Called before every operation
-// that touches a definition page to sweep transient highlights.
-export async function sweepHLOnPage(filePath: string, page: number): Promise<void> {
-  const res: any = await getElements(filePath, page);
-  if (!res?.success) return;
-  const elements: any[] = res.result ?? [];
-  const hlNums = elements
-    .filter(el => parseTag(el?.userData).kind === 'hl')
-    .map(el => el.numInPage as number);
-  if (hlNums.length > 0) {
-    await PluginFileAPI.deleteElements(filePath, page, hlNums);
-  }
 }

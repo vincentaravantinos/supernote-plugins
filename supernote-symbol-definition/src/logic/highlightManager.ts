@@ -4,7 +4,7 @@ import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
 import {LOG} from '../constants';
 import {PageSize} from '../model/types';
 import {serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
-import {resolveSymbolElementsOnPage, resolveSymbolElementsOnPageChecked, sweepHLOnPage} from './resolve';
+import {resolveSymbolElementsOnPage, resolveSymbolElementsOnPageChecked} from './resolve';
 import {showHighlight, cancelPending, setIdle, HighlightRect} from './pickerBridge';
 import type {ScreenRect} from './resultLists';
 
@@ -184,9 +184,9 @@ let _hlGeneration = 0;
 // the view is later torn down without our JS knowing (e.g. screen sleep,
 // B-039) and the user presses a button afterward, that press doesn't see a
 // stale "Busy" state left over from this call.
-// Returns whether it actually landed (B-052) — reloadFile/sweepHLOnPage
-// still always run regardless, since they're harmless either way.
-export async function navigateToDefinition(filePath: string, defPage: number): Promise<boolean> {
+// Returns whether it actually landed (B-052) — reloadFile still always
+// runs regardless, since it's harmless either way.
+export async function navigateToDefinition(defPage: number): Promise<boolean> {
   console.log(`${LOG} navigateToDefinition: defPage=${defPage}`);
   let landed = await pollForPage(defPage);
   if (!landed) {
@@ -203,10 +203,6 @@ export async function navigateToDefinition(filePath: string, defPage: number): P
   }
   console.log(`${LOG} [B-070] navigateToDefinition: pollForPage returned landed=${landed}, calling reloadFile next`);
   await reloadNote();
-  // One-time cleanup of any leftover GEO highlight from before CR-018 —
-  // nothing writes one going forward, so this only ever matters once per
-  // page, for notes that already had a stale one from an older build.
-  await sweepHLOnPage(filePath, defPage);
   console.log(`${LOG} [B-070] navigateToDefinition: returning landed=${landed}`);
   return landed;
 }

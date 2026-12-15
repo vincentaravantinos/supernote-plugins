@@ -71,18 +71,6 @@ export async function addRef(
   await writeTable(filePath, table);
 }
 
-export async function removeRef(
-  filePath: string,
-  symbolId: string,
-  refId: string,
-): Promise<void> {
-  const table = await getOrCreateTable(filePath);
-  const sym = table.symbols.find(s => s.id === symbolId);
-  if (!sym) return;
-  sym.refs = sym.refs.filter(r => r.refId !== refId);
-  await writeTable(filePath, table);
-}
-
 // ---- self-heal --------------------------------------------------------------
 
 // Scan all pages for TD_DEF / TD_REF strokes and reconstruct a SymbolTable
@@ -220,7 +208,7 @@ export async function scanTags(
         const entries = defContentPagesById.get(tag.id) ?? [];
         entries.push({page, numInPage: el.numInPage});
         defContentPagesById.set(tag.id, entries);
-      } else if (tag.kind === 'defm' || tag.kind === 'table' || tag.kind === 'hl') {
+      } else if (tag.kind === 'defm') {
         foundTag = true;
       }
     }
