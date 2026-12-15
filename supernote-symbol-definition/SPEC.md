@@ -492,7 +492,10 @@ or the list of a term's usages (Find Usages).
   the note has no terms. It must first check the note's own content
   for existing terms and references and, if any are found,
   restore them and inform the user how many terms were recovered
-  before proceeding. This check runs once per note; after that, its
+  before proceeding. A recovered term shows its ink preview in the
+  Terms list whenever the note was copied on this tablet; if any
+  recovered term has no preview, the message says that Repair terms
+  restores it. This check runs once per note; after that, its
   record for the note is up to date and no further check is needed
   unless the plugin loses track of the note again.
 

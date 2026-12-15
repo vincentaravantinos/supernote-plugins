@@ -6,6 +6,7 @@ import {readStorageJson, writeStorageJson} from '../utils/fileStorage';
 import {linkReferences, RefLinkTarget} from './refLinks';
 import {updateBusyText} from './pickerBridge';
 import {getElements} from './resolve';
+import {relinkPreviews} from './previewPaths';
 
 // ---- low-level read/write ---------------------------------------------------
 
@@ -350,6 +351,16 @@ export function liveSymbolIds(table: SymbolTable): Set<string> {
   return new Set(table.symbols.map(s => s.id));
 }
 
+export function recoveredMessage(recovered: number, noPreview: number): string {
+  const terms = recovered === 1 ? '1 term' : `${recovered} terms`;
+  let msg = `This note had no term record yet: ${terms} found in it and recovered.`;
+  if (noPreview > 0) {
+    const who = noPreview === recovered ? (recovered === 1 ? 'It has' : 'They have') : `${noPreview} of them have`;
+    msg += ` ${who} no preview yet: press Terms, then Repair terms to restore ${noPreview === 1 ? 'it' : 'them'}.`;
+  }
+  return msg;
+}
+
 export async function ensureHealthy(
   filePath: string,
   opts?: {forceFullScan?: boolean},
@@ -358,8 +369,12 @@ export async function ensureHealthy(
   if (existing === null) {
     const {table: rebuilt, duplicateDefs} = await buildTableFromScan(filePath); // already a full scan; opts moot here
     if (rebuilt.symbols.length > 0) {
+      // CR-065 (REQ-100): tags hold no preview path; point terms back at
+      // images still on the tablet. Capturing missing ones visits pages —
+      // left to Repair terms, which the message names.
+      const noPreview = await relinkPreviews(rebuilt);
       await writeTable(filePath, rebuilt);
-      alert(`Symbol table was missing and has been rebuilt: ${rebuilt.symbols.length} symbol(s) recovered.`);
+      alert(recoveredMessage(rebuilt.symbols.length, noPreview ?? 0));
     }
     return {table: rebuilt, duplicateDefs, changed: rebuilt.symbols.length > 0};
   }
@@ -373,6 +388,7 @@ export async function ensureHealthy(
     // defensive full-note scan before trusting an empty result.
     const {table: rebuilt, duplicateDefs: rebuiltDuplicateDefs} = await buildTableFromScan(filePath);
     if (rebuilt.symbols.length > 0) {
+      await relinkPreviews(rebuilt); // CR-065 — same lost paths (B-089?)
       await writeTable(filePath, rebuilt);
       console.warn(`${LOG} ensureHealthy: healTable found 0 symbols but a fresh rescan recovered ${rebuilt.symbols.length} — see B-038`);
       return {table: rebuilt, duplicateDefs: rebuiltDuplicateDefs, changed: true};
