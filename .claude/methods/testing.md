@@ -15,8 +15,12 @@ same entry differently each run.
 
 The runner also captures logcat for the whole run, marks each case's
 start, and on a Fail saves a report (case, steps done, failed check,
-note, logs) under `test-logs/` and offers to open a Claude session on it.
-That session starts a bug investigation from the report — no re-telling.
+note, logs) under `test-logs/`, then tells the tester how to discuss it:
+write "some test failed" in the test-run thread of the Claude app. That
+thread reads the newest fail reports in `test-logs/` and asks the
+coordinator for one bug thread per fail, which starts its bug
+investigation from the report — no re-telling. Claude stays out of the
+test execution itself, so a run is deterministic and auditable.
 
 | # | Step                  | Role          | Instructions                                                                                                                                                                                                                                                                                                                                                                                                    |
 |---|-----------------------|---------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

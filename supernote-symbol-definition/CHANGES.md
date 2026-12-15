@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Changed: when the plugin recovers the terms of a copied note, the
+  Terms list now shows their previews right away. If a preview can't be
+  found (e.g. the note came from another tablet), the message tells you
+  to press Repair terms.
 - Changed: when you tap a reference to a term that was moved, the
   "Working…" box now says what it is doing (looking for the term, then
   updating its references), and updating many references is much faster.

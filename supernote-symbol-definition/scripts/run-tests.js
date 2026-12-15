@@ -112,8 +112,8 @@ function stamp() {
   return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 }
 
-// On a Fail: save the report (and the case's log slice), then offer to
-// open a Claude session on it right here.
+// On a Fail: save the report (and the case's log slice), then say how to
+// discuss it, and wait for Enter before going on.
 async function handOff(prompt, ctx, tc, chunk, check, note) {
   fs.mkdirSync(LOG_DIR, { recursive: true });
   const base = path.join(LOG_DIR, `${tc.data.id}-${stamp()}`);
@@ -127,21 +127,8 @@ async function handOff(prompt, ctx, tc, chunk, check, note) {
   const runLog = ctx.capture ? path.relative(process.cwd(), ctx.capture.file) : null;
   fs.writeFileSync(`${base}.md`, failureReport({ tc, chunk, check, note, logFile, runLog }));
   console.log(`Saved ${report}`);
-  let answer = '';
-  while (!['d', 'c'].includes(answer)) {
-    const line = await prompt('[d]iscuss it with Claude now, or [c]ontinue testing: ');
-    if (line === null) return;
-    answer = line.trim().toLowerCase();
-  }
-  if (answer === 'c') return;
-  ctx.pauseInput();
-  spawnSync('claude', [
-    `Test case ${tc.data.id} just failed during a manual test run (npm run test:cases). ` +
-      `Everything known is in ${report}: steps done, the failed check, my note, and this case's logcat. ` +
-      'Start a bug investigation for it.',
-  ], { stdio: 'inherit' });
-  ctx.resumeInput();
-  console.log(`\nBack to the test run (${tc.data.id}).`);
+  console.log('To discuss it, open the test-run thread in the Claude app and write "some test failed".');
+  await prompt('Press Enter to continue testing.');
 }
 
 function printCase(tc) {
@@ -271,8 +258,7 @@ async function main() {
       outlines.map(tc => tc.data.id).join(', '));
   }
 
-  // terminal: false — the TTY echoes input itself, and a Claude session
-  // opened on a failure can take over the terminal cleanly.
+  // terminal: false — the TTY echoes input itself.
   const rl = readline.createInterface({ input: stdin, output: stdout, terminal: false });
   const lines = rl[Symbol.asyncIterator]();
   async function prompt(text) {
@@ -327,7 +313,7 @@ async function main() {
     return;
   }
 
-  const ctx = { capture: startCapture(), pauseInput: () => rl.pause(), resumeInput: () => rl.resume() };
+  const ctx = { capture: startCapture() };
   let casesRecorded = 0;
   let checksPass = 0, checksFail = 0, checksSkip = 0;
   let quit = false;

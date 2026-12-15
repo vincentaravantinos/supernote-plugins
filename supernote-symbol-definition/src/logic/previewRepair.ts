@@ -1,40 +1,22 @@
-import {Image} from 'react-native';
 import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
 import {LOG} from '../constants';
 import {SymbolTable} from '../model/types';
 import {captureTermPreview} from './termPreview';
+import {findPreviewPaths} from './previewPaths';
 import {getOrCreateTable, writeTable} from './symbolTable';
 import {jumpToPageAndWait} from './highlightManager';
 import {updateBusyText} from './pickerBridge';
 
 // CR-060 / REQ-164: Repair terms gives every term its ink preview back.
-// A term can lose its stored path (a table rebuilt from tags carries none,
-// B-089) or its image file. Path lost, file there → point back at it,
-// silently. File gone → capture again from the term's own ink, which
-// means visiting its page (lassoElements works on the shown page only).
-
-// The SDK has no file-exists call: ask the image loader instead.
-function imageLoads(path: string): Promise<boolean> {
-  return new Promise(resolve => {
-    Image.getSize('file://' + path + '?t=' + Date.now(), () => resolve(true), () => resolve(false));
-  });
-}
+// Path lost, file there → point back at it, silently (findPreviewPaths,
+// shared with recovery — CR-065). File gone → capture again from the
+// term's own ink, which means visiting its page (lassoElements works on
+// the shown page only).
 
 export async function repairPreviews(filePath: string, table: SymbolTable): Promise<void> {
-  const pluginDir = await PluginManager.getPluginDirPath();
-  if (!pluginDir) return;
-
-  const restored = new Map<string, string>();
-  const toCapture: Array<{id: string; defPage: number}> = [];
-  for (const sym of table.symbols) {
-    // Same file name capturePreviewPng always writes.
-    const candidate = sym.previewPath ?? `${pluginDir}/preview_${sym.id}.png`;
-    if (await imageLoads(candidate)) {
-      if (sym.previewPath !== candidate) restored.set(sym.id, candidate);
-    } else {
-      toCapture.push({id: sym.id, defPage: sym.defPage});
-    }
-  }
+  const found = await findPreviewPaths(table);
+  if (!found) return;
+  const {restored, missing: toCapture} = found;
 
   let startPage: number | null = null;
   if (toCapture.length > 0) {

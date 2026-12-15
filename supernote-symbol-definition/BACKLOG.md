@@ -14,6 +14,7 @@
 | [B-065](BUGS/B-065.md)  | Bug  | Parked  | Two plugin view transitions landing close together (from one tap firing two reactions) can wedge ink permanently |
 | [B-066](BUGS/B-066.md)  | Bug  | Parked  | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page           |
 | [B-089](BUGS/B-089.md)  | Bug  | Parked  | After a page insert/delete, the Terms list shows a term without its preview (TC-033)                             |
+| [B-095](BUGS/B-095.md)  | Bug  | Parked  | First "Terms" press in a new, empty note shows nothing and blocks the page (TC-054) |
 | [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                                                |
 | [CR-047](CRS/CR-047.md) | CR   | Logged  | Audit write-success-lies / alert-suppression / reloadFile-hang patterns from collapse_expand (see COLLAPSE_EXPAND_FINDINGS.md) |
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
@@ -27,6 +28,8 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-065](CRS/CR-065.md) | CR   | Done   | Restore previews when terms are recovered |
+| [CR-066](CRS/CR-066.md) | CR   | Done   | Test runner says how to discuss a fail instead of opening a Claude session |
 | [CR-064](CRS/CR-064.md) | CR   | Done   | Say what is happening while a moved term is found and its references updated |
 | [CR-062](CRS/CR-062.md) | CR   | Done   | Navigate straight to a moved term instead of asking for a second tap |
 | [CR-063](CRS/CR-063.md) | CR   | Done   | When a term has moved, repair all its references, not just the tapped one |
