@@ -142,7 +142,10 @@ list of all terms defined in the file.
 **Trigger**: the user **finger-taps** a reference. No button or lasso interaction is required.
 
 **Outcome**:
-- **REQ-030**: The app navigates to the page holding the referenced term.
+- **REQ-030**: The app navigates to the page currently holding the
+  referenced term, wherever it is — including after the term was moved
+  to another page. After such a move, the page the term used to be on
+  may show briefly first.
 - **REQ-032**: A temporary "spotlight" (so-called "highlight") appears
   when the user arrives on that page — visible immediately, with no
   extra touch — dimming the rest of the screen and leaving only the
@@ -156,8 +159,8 @@ list of all terms defined in the file.
   (REQ-033) before it can reach anything else. The user must dismiss
   it first, as its own separate tap, before a different operation's
   button press registers.
-- **REQ-035**: If the term is confirmed to be exactly where expected
-  but navigation cannot be confirmed to have landed on its page, the
+- **REQ-035**: If the term is confirmed to exist but navigation
+  cannot be confirmed to have landed on its current page, the
   user is told to try repairing the plugin's tracking, or deactivating
   and reactivating the plugin, instead of nothing happening — a plain
   retry is not reliable enough on its own to suggest here.
@@ -208,15 +211,6 @@ not found at the page the reference's navigation currently targets.
 - **REQ-135**: At the same time, every other reference to that term, on
   any page, is corrected the same way, so tapping any of them afterwards
   goes straight to the term's current page.
-- **REQ-132**: The app then goes to the term's current page by itself,
-  without the user tapping again. The page the term used to be on may
-  show briefly first.
-- **REQ-136**: On arrival, the spotlight appears on the term the same
-  way as for any reference (REQ-032).
-- **REQ-133**: If arrival on the term's current page cannot be
-  confirmed, the user is told to try repairing the plugin's tracking,
-  or deactivating and reactivating the plugin (as in REQ-035), instead
-  of the spotlight appearing.
 - **REQ-134**: If the plugin cannot determine whether the term
   exists elsewhere either — as opposed to confirming it does — nothing
   observable happens: no repair, no orphan marker, no message, mirroring
