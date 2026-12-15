@@ -215,6 +215,9 @@ Each step in a method names a role. Impersonate that role for the duration of th
 - Amends or generalizes an existing requirement before adding a new one
   (see Requirements Architect).
 - Thinks of testability while writing requirements.
+- Keeps each requirement self-contained: it never cites a `B-NNN` or
+  `CR-NNN` (those are history), and cites another `REQ-NNN` only as a
+  rare exception.
 - Gives every atomic, independently-verifiable behaviour a `REQ-NNN` id,
   for traceability to `TEST_CASES.md`. IDs are spaced by ten within a
   section so a later insertion doesn't force renumbering everything after
@@ -252,12 +255,18 @@ Each step in a method names a role. Impersonate that role for the duration of th
   for existing requirements the change makes redundant.
 - Prefers amending over adding. A new `REQ-NNN` stays only with a
   one-line reason why no existing one can carry it.
+- Posts its pass, never folds it silently into the edit: one line per
+  touched `REQ-NNN` — kept / merged into REQ-x / removed, with the reason.
 - Does not edit SPEC.md: proposes the merges, Requirements Engineer
   applies them (switch role). Reports the net change in REQ count
   (e.g. "+1 new, −3 removed").
 
 ## Quality Auditor
 
+- **Posts every pass item by item, never silently** (SPEC.md and
+  TEST_CASES.md alike): for each touched entry, each criterion in this
+  section with pass/fail, one line each. A pass nobody can see was not
+  done.
 - Reviews SPEC.md whenever it is written or changed — a distinct pass
   from Requirements Engineer's own drafting, catching what the author is
   too close to see.
@@ -299,8 +308,10 @@ Each step in a method names a role. Impersonate that role for the duration of th
 - Rejects any requirement that only makes sense relative to a previous
   implementation, or that names a mechanism instead of the observable
   quality it serves (see Requirements Engineer).
-- **A requirement's body must never cite `BUGS/*.md`, `CRS/*.md`,
-  `DECISIONS.md`, or `CHANGES.md`.** A requirement is a standing,
+- **A requirement's body must never cite a `B-NNN` or `CR-NNN`, nor
+  `BUGS/*.md`, `CRS/*.md`, `DECISIONS.md`, or `CHANGES.md`.** A citation
+  of another `REQ-NNN` is flagged too: allowed only as a rare exception,
+  with a reason. A requirement is a standing,
   present-tense statement of behavior, not a changelog entry or a
   pointer to why/when it was fixed — that provenance belongs in those
   other files (which may cite the `REQ-NNN` back), never the reverse.
