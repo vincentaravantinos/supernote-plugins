@@ -9,5 +9,6 @@ export function duplicateCopiesRefusal(
 }
 
 // B-098 / REQ-014: define and redefine refuse ink with no room for its ≝.
+// Re-lasso first: the tablet won't move the still-open lasso after the refusal.
 export const RIGHT_EDGE_REFUSAL =
-  'Too close to the right edge of the page — move the ink further left and try again.';
+  'Too close to the right edge of the page — clear the lasso, lasso the ink again, move it further left, then try again.';

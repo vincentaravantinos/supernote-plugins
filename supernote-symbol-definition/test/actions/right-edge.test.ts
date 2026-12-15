@@ -7,6 +7,7 @@ import {defineAction} from '../../src/logic/defineAction';
 import {renameAction} from '../../src/logic/renameAction';
 import {getOrCreateTable} from '../../src/logic/symbolTable';
 import {parseTag} from '../../src/utils/tags';
+import {RIGHT_EDGE_REFUSAL} from '../../src/logic/refusals';
 import {world} from '../fakes/snPluginLib';
 
 jest.setTimeout(20000);
@@ -27,7 +28,7 @@ describe.each(NEAR_EDGE)('ink at EMR y=%i (too close to the right edge)', y => {
     world.currentPage = 1;
     const before = snapshot(1);
     const msg = await defineAction(world.currentFile, 1, [ink]);
-    expect(msg).toMatch(/right edge/);
+    expect(msg).toBe(RIGHT_EDGE_REFUSAL);
     expect(snapshot(1)).toBe(before);
     expect((await getOrCreateTable(world.currentFile)).symbols).toHaveLength(0);
   });
@@ -38,7 +39,7 @@ describe.each(NEAR_EDGE)('ink at EMR y=%i (too close to the right edge)', y => {
     world.currentPage = 1;
     const before = snapshot(1);
     const msg = await renameAction(world.currentFile, 1, id, [ink]);
-    expect(msg).toMatch(/right edge/);
+    expect(msg).toBe(RIGHT_EDGE_REFUSAL);
     expect(snapshot(1)).toBe(before);
   });
 });
