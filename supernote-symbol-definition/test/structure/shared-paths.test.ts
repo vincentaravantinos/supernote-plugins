@@ -63,10 +63,10 @@ test('redefine, recover and Repair capture a term preview via captureTermPreview
   for (const f of ['src/logic/renameAction.ts', 'src/logic/recoverOrphanAction.ts', 'src/logic/previewRepair.ts']) {
     expect({f, shared: sources().find(s => s.file === f)!.text.includes('captureTermPreview(')}).toEqual({f, shared: true});
   }
-  // The plugin's own lasso-and-check is reached only from there — and from
-  // redefine on another page, where the term's page isn't shown.
+  // The plugin's own lasso-and-check is reached only from there (B-096: a
+  // redefine only runs on the term's own page).
   expect(callSites(/\bcaptureLassoPreview\(/g).filter(c => !c.startsWith('src/utils/elementSerializer.ts')))
-    .toEqual(['src/logic/renameAction.ts×1', 'src/logic/termPreview.ts×1']);
+    .toEqual(['src/logic/termPreview.ts×1']);
 });
 
 // B-093 (REQ-052): every orphan marker goes through markOrphansOnPage —

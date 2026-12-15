@@ -1879,3 +1879,31 @@ straight after inserting, and redefine-then-tap on another page all hit
 (2026-12-11 / 2026-12-14); `test/unit/ref-rect-cache.test.ts` checks the
 tap area matches the link's own `controlTrailNums` strokes, read fresh and
 straight after an insert.
+
+## 2026-12-15 — B-096 A redefine never moves the term's ink
+
+**Decision**: `renameAction` builds the term's new ink exactly where the
+lassoed strokes lie (zero delta); the ≝ and underline follow it. A redefine
+only runs on the term's own page — the "redefine from another page" path
+(left from the old two-phase rename) is removed and refused. Each rebuilt
+reference is anchored on its old top-left corner (EMR min x, max y).
+
+**Alternatives rejected**: keep aligning onto the old ink but by the left
+edge (ink added on the left would then push the term right); widen the
+preview lasso margin (the host's outline of a moved rebuilt stroke also
+covers the erased original, by an unbounded distance, and the margin must
+stay below the ≝/underline gaps).
+
+**Constraint**: aligning by minimum EMR x/y meant the top-**right** corner
+(SDK_DOC.md: EMR y runs right to left), so ink added on the right moved the
+term left; the moved copy's host outline then stuck out of the preview
+lasso and B-090's exact-selection guard saved no preview.
+
+**Residual**: rebuilt strokes still get small extra outline pieces near
+neighbouring term strokes (s1r38 log); they stay inside the lasso.
+
+**Verification argument**: `test/actions/preview-capture.test.ts` —
+extend on the right keeps the written points and previews every stroke;
+references keep their left edge; off-page redefine refused. Structure
+check: `captureLassoPreview` only via `captureTermPreview`. TC-009 (both
+sides, manual) passed on-device with s1r38, 2026-12-15.
