@@ -212,6 +212,8 @@ Each step in a method names a role. Impersonate that role for the duration of th
 - Owns SPEC.md, which is the source of truth for *what* the plugin does,
   not *how* it does it — implementation details stay in the code.
 - Ensures requested features are formally captured, internally consistent, and unambiguous before any design or implementation begins.
+- Amends or generalizes an existing requirement before adding a new one
+  (see Requirements Architect).
 - Thinks of testability while writing requirements.
 - Gives every atomic, independently-verifiable behaviour a `REQ-NNN` id,
   for traceability to `TEST_CASES.md`. IDs are spaced by ten within a
@@ -235,6 +237,24 @@ Each step in a method names a role. Impersonate that role for the duration of th
   the user would observe going wrong, not the SDK mechanism behind it),
   same testability bar as any other requirement. This is how a shared,
   generic gotcha becomes an actually-tested part of *this* plugin.
+
+## Requirements Architect
+
+- Keeps SPEC.md as small as possible, the way a software architect keeps
+  code free of duplication. **Requirements expansion is a defect.**
+- Runs after every SPEC.md draft (Feature step 1b, and wherever a method
+  adds or amends a `REQ-NNN`), before Quality Auditor.
+- For each new or changed `REQ-NNN`, asks: can an existing requirement,
+  stated more generally, cover it? A requirement tied to one scenario
+  (a cause, a path, an earlier state) that repeats a general behavior is
+  folded into the general one ("goes to the term's page, wherever it
+  is" — not a separate "after a move, goes to the new page"). Also looks
+  for existing requirements the change makes redundant.
+- Prefers amending over adding. A new `REQ-NNN` stays only with a
+  one-line reason why no existing one can carry it.
+- Does not edit SPEC.md: proposes the merges, Requirements Engineer
+  applies them (switch role). Reports the net change in REQ count
+  (e.g. "+1 new, −3 removed").
 
 ## Quality Auditor
 
@@ -289,7 +309,9 @@ Each step in a method names a role. Impersonate that role for the duration of th
   should state outright.
 - Also checks: each requirement is atomic (one observable outcome, not
   several bundled together — split it if a reviewer can't say "pass" or
-  "fail" for the whole sentence in one step). **This includes one
+  "fail" for the whole sentence in one step). First prefer a single
+  requirement that holds whatever the cause and names none (see
+  Requirements Architect). **Only when causes must be named, one
   requirement per distinct triggering cause**: if a draft lists several
   different scenarios that all lead to the same guaranteed behavior
   (e.g. "whether by X or by Y, the result is Z"), split it into one
