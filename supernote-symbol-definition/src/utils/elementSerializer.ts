@@ -20,11 +20,16 @@ export async function getPageSizeOrDefault(filePath: string, page: number): Prom
 // Shared by defineAction (captures directly from the user's own open
 // lasso) and captureLassoPreview below. Never throws — a missing preview
 // is never fatal to the action capturing it, just logged.
-export async function capturePreviewPng(callerLabel: string, symbolId: string): Promise<string | undefined> {
+// CR-068: a rough preview (selection not exactly the term's strokes) goes
+// to its own file name, so Repair terms can tell it apart and retake it.
+const previewName = (symbolId: string, rough: boolean) => `preview_${symbolId}${rough ? '_rough' : ''}.png`;
+export const isRoughPreview = (path: string) => path.endsWith('_rough.png');
+
+export async function capturePreviewPng(callerLabel: string, symbolId: string, rough = false): Promise<string | undefined> {
   try {
     const pluginDir = await PluginManager.getPluginDirPath();
     if (!pluginDir) throw new Error('no plugin dir');
-    const previewFile = `${pluginDir}/preview_${symbolId}.png`;
+    const previewFile = `${pluginDir}/${previewName(symbolId, rough)}`;
     const prevRes: any = await PluginCommAPI.generateLassoPreview(previewFile);
     if (prevRes?.success && prevRes.result?.imagePath) return prevRes.result.imagePath;
     console.warn(`${LOG} ${callerLabel}: generateLassoPreview failed`, prevRes);
@@ -36,13 +41,19 @@ export async function capturePreviewPng(callerLabel: string, symbolId: string): 
 
 // B-097: a term whose ink changed but got no new preview must not keep
 // the image of its old ink — Repair terms and recovery link back any
-// preview file they find. Never throws.
-export async function deletePreviewPng(callerLabel: string, symbolId: string): Promise<void> {
+// preview file they find. Deletes the clean and/or rough image (CR-068).
+// Never throws.
+export async function deletePreviewPng(
+  callerLabel: string, symbolId: string, which: {clean: boolean; rough: boolean} = {clean: true, rough: true},
+): Promise<void> {
   try {
     const pluginDir = await PluginManager.getPluginDirPath();
     if (!pluginDir) return;
-    const ok = await FileUtils.deleteFile(`${pluginDir}/preview_${symbolId}.png`);
-    console.log(`${LOG} ${callerLabel}: old preview of ${symbolId} deleted=${ok}`);
+    for (const rough of [false, true]) {
+      if (!(rough ? which.rough : which.clean)) continue;
+      const ok = await FileUtils.deleteFile(`${pluginDir}/${previewName(symbolId, rough)}`);
+      console.log(`${LOG} ${callerLabel}: old ${rough ? 'rough ' : ''}preview of ${symbolId} deleted=${ok}`);
+    }
   } catch (e) {
     console.warn(`${LOG} ${callerLabel}: deleting old preview threw`, e);
   }
@@ -79,7 +90,9 @@ export async function captureLassoPreview(
       const exact = selected.length === want.size && selected.every(n => want.has(n));
       if (selected.some(n => want.has(n))) {
         if (!exact) console.warn(`${LOG} ${callerLabel}: preview lasso selected [${selected}], term ink is [${inkNums}] — rough preview`);
-        path = await capturePreviewPng(callerLabel, symbolId);
+        path = await capturePreviewPng(callerLabel, symbolId, !exact);
+        // Drop the other variant, so no stale image is linked back later (B-097).
+        if (path) await deletePreviewPng(callerLabel, symbolId, {clean: !exact, rough: exact});
       } else {
         console.warn(`${LOG} ${callerLabel}: preview lasso selected [${selected}], none of term ink [${inkNums}] — no preview`);
       }

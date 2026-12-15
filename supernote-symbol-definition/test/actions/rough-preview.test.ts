@@ -47,7 +47,9 @@ test('Repair terms: the ≝ caught by the lasso → preview still saved, with th
   while (getPickerState().mode !== 'message' && Date.now() < end) await new Promise(r => setTimeout(r, 5));
   dismissMessage();
   await done;
-  const drawn = world.previewSelections.get(old)!;
+  const now = (await previewOf(id))!;
+  expect(world.files.has(now)).toBe(true);
+  const drawn = world.previewSelections.get(now)!;
   expect(drawn).toBeDefined();
   expect(drawn).toEqual(expect.arrayContaining(ownInk(2, id)));
   expect(drawn).toContain(marker.numInPage);
@@ -83,4 +85,48 @@ test('lasso selects nothing → no preview, the lasso already active isn\'t capt
   const missed = phantomStroke(1, 3000, 3000);
   expect(await captureLassoPreview([missed], PAGE, 'sym_t', 'test', true)).toBeUndefined();
   expect(world.previewSelections.size).toBe(0);
+});
+
+// A rough preview is kept until a clean one can be taken: Repair terms
+// retakes it, and drops the rough image once the clean one is saved.
+describe('Repair terms retakes a rough preview', () => {
+  async function repair() {
+    world.currentPage = 0;
+    const done = handleRepairButton();
+    const end = Date.now() + 8000;
+    while (getPickerState().mode !== 'message' && Date.now() < end) await new Promise(r => setTimeout(r, 5));
+    dismissMessage();
+    await done;
+  }
+
+  async function termWithRoughPreview() {
+    freshWorld();
+    const id = await defineTerm(2);
+    world.files.delete((await previewOf(id))!);
+    const marker = termElements(2, id).find(e => kind(e) === 'defmark');
+    const kept = marker.textBox.textRect;
+    marker.textBox.textRect = {left: 0, top: 0, right: PAGE.width, bottom: PAGE.height};
+    await repair();
+    const rough = (await previewOf(id))!;
+    expect(world.previewSelections.get(rough)).toContain(marker.numInPage);
+    return {id, marker, kept, rough};
+  }
+
+  test('once the clean capture works, the preview is the term\'s ink only', async () => {
+    const {id, marker, kept, rough} = await termWithRoughPreview();
+    marker.textBox.textRect = kept; // the ≝ no longer touches the lasso
+    world.previewSelections.clear();
+    await repair();
+    const clean = (await previewOf(id))!;
+    expect(sorted(world.previewSelections.get(clean)!)).toEqual(sorted(ownInk(2, id)));
+    expect(world.files.has(rough)).toBe(false);
+  });
+
+  test('if it is still rough, a rough preview stays', async () => {
+    const {id} = await termWithRoughPreview();
+    await repair();
+    const again = await previewOf(id);
+    expect(again).toBeTruthy();
+    expect(world.files.has(again!)).toBe(true);
+  });
 });

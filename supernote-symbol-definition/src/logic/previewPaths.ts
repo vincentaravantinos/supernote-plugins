@@ -1,6 +1,7 @@
 import {Image} from 'react-native';
 import {PluginManager} from 'sn-plugin-lib';
 import {SymbolTable} from '../model/types';
+import {isRoughPreview} from '../utils/elementSerializer';
 
 // CR-060/CR-065: a term can lose its stored preview path (a table rebuilt
 // from tags carries none) while its image file is still on the tablet.
@@ -26,7 +27,11 @@ export async function findPreviewPaths(table: SymbolTable): Promise<{
   for (const sym of table.symbols) {
     // Same file name capturePreviewPng always writes.
     const candidate = sym.previewPath ?? `${pluginDir}/preview_${sym.id}.png`;
-    if (await imageLoads(candidate)) {
+    // CR-068: a rough preview stays linked but counts as missing, so
+    // Repair terms tries a clean capture (keeping it if that fails).
+    if (isRoughPreview(candidate)) {
+      missing.push({id: sym.id, defPage: sym.defPage});
+    } else if (await imageLoads(candidate)) {
       if (sym.previewPath !== candidate) restored.set(sym.id, candidate);
     } else {
       missing.push({id: sym.id, defPage: sym.defPage});
