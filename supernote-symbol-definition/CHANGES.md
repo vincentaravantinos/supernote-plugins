@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Changed: when you tap a reference to a term that was moved, the
+  "Working…" box now says what it is doing (looking for the term, then
+  updating its references), and updating many references is much faster.
 - Changed: tapping a reference whose term you moved to another page now
   takes you straight to the term and shows the spotlight, instead of
   asking you to tap again. Every other reference to that term is

@@ -688,6 +688,7 @@ traces_to:
   - REQ-053
   - REQ-101
   - REQ-102
+  - REQ-104
 steps:
   - Define a term on page 1, and insert a reference to it on page 2 and
     another on page 3.
@@ -695,6 +696,10 @@ steps:
     button).
   - do: Go to page 2 and finger-tap the reference.
     expect:
+      - While it works, the indicator first says the term is not where
+        expected and it is looking for it (with a page count), then that the
+        term was moved to page 4 and its references are being updated (with
+        a page count).
       - The app ends on page 4 with the spotlight on the term (page 1 may show
         briefly first).
       - No message appears, and no orphan marker is added to the reference.

@@ -27,6 +27,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-064](CRS/CR-064.md) | CR   | Done   | Say what is happening while a moved term is found and its references updated |
 | [CR-062](CRS/CR-062.md) | CR   | Done   | Navigate straight to a moved term instead of asking for a second tap |
 | [CR-063](CRS/CR-063.md) | CR   | Done   | When a term has moved, repair all its references, not just the tapped one |
 | [B-094](BUGS/B-094.md)  | Bug  | Fixed  | Tapping a reference navigates but shows no spotlight — tap missed the plugin's own hit area (TC-022) |
