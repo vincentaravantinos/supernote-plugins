@@ -55,8 +55,7 @@ test('a case in the old format, or with nothing to check, is reported instead of
   expect(formatError(sample)).toBeNull();
 });
 
-// CR-053: on a Fail, the runner saves what a diagnosis needs and can open
-// a Claude session on it.
+// CR-053: on a Fail, the runner saves what a diagnosis needs.
 const {logSlice, failureReport} = require('../../scripts/test-cases-lib');
 
 test("a case's log slice starts at its own start marker (the last one)", () => {

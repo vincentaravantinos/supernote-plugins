@@ -28,6 +28,7 @@
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
 | [CR-065](CRS/CR-065.md) | CR   | Done   | Restore previews when terms are recovered |
+| [CR-066](CRS/CR-066.md) | CR   | Done   | Test runner says how to discuss a fail instead of opening a Claude session |
 | [CR-064](CRS/CR-064.md) | CR   | Done   | Say what is happening while a moved term is found and its references updated |
 | [CR-062](CRS/CR-062.md) | CR   | Done   | Navigate straight to a moved term instead of asking for a second tap |
 | [CR-063](CRS/CR-063.md) | CR   | Done   | When a term has moved, repair all its references, not just the tapped one |
