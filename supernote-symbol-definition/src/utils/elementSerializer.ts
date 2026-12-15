@@ -52,9 +52,11 @@ export async function deletePreviewPng(callerLabel: string, symbolId: string): P
 // from them, then optionally dismisses that lasso — reached through
 // captureTermPreview (logic/termPreview.ts), and directly by a redefine
 // from another page. B-090: the image is exactly the selection — or, if
-// nothing got selected, whatever lasso was already active — so capture
-// only when the selection is exactly these strokes; otherwise no preview
-// beats a wrong one.
+// nothing got selected, whatever lasso was already active. CR-068: a
+// rough preview beats none, so capture whenever our lasso selected at
+// least one of the term's strokes (extras such as the ≝, or a missed
+// stroke, are accepted); refuse only when it selected nothing or none of
+// them — that image could show unrelated ink, or just the ≝.
 export async function captureLassoPreview(
   inkEls: any[],
   pageSize: PageSize,
@@ -74,10 +76,12 @@ export async function captureLassoPreview(
       const selRes: any = await PluginCommAPI.getLassoElements();
       const selected: number[] = (selRes?.success ? selRes.result ?? [] : []).map((e: any) => e.numInPage);
       const want = new Set(inkNums);
-      if (selected.length === want.size && selected.every(n => want.has(n))) {
+      const exact = selected.length === want.size && selected.every(n => want.has(n));
+      if (selected.some(n => want.has(n))) {
+        if (!exact) console.warn(`${LOG} ${callerLabel}: preview lasso selected [${selected}], term ink is [${inkNums}] — rough preview`);
         path = await capturePreviewPng(callerLabel, symbolId);
       } else {
-        console.warn(`${LOG} ${callerLabel}: preview lasso selected [${selected}], term ink is [${inkNums}] — no preview`);
+        console.warn(`${LOG} ${callerLabel}: preview lasso selected [${selected}], none of term ink [${inkNums}] — no preview`);
       }
     } else {
       console.warn(`${LOG} ${callerLabel}: preview lasso selected nothing — no preview`, lassoRes);

@@ -1907,3 +1907,29 @@ extend on the right keeps the written points and previews every stroke;
 references keep their left edge; off-page redefine refused. Structure
 check: `captureLassoPreview` only via `captureTermPreview`. TC-009 (both
 sides, manual) passed on-device with s1r38, 2026-12-15.
+
+
+## 2026-12-15 — CR-068 Term previews: a rough preview beats none
+
+**Decision**: `captureLassoPreview` captures whenever the plugin's own
+lasso selected at least one of the term's strokes, even if the selection
+also holds other elements (the ≝, nearby ink) or misses a stroke. It
+saves no preview only when the lasso selected nothing (the image would be
+the lasso already active — possibly unrelated ink) or none of the term's
+strokes (e.g. only the ≝). Replaces B-090's exact-selection guard; B-090's
+margin and shared `captureTermPreview` stay.
+
+**Alternatives rejected**: keep the exact-selection guard (user, CR-068:
+no preview leaves the user with no clue what the term is — worse than a
+slightly wrong one); capture any non-empty selection (an image of only
+the ≝ or of other ink tells the user nothing about the term).
+
+**Constraint**: B-090 showed the image is exactly the selection, and
+the host's wider box on some strokes keeps them out of any lasso; so a
+rough image is the best available in those cases.
+
+**Verification argument**: `test/actions/rough-preview.test.ts` covers
+the rule (≝ caught → saved; stroke missed → saved; none of the term's
+strokes or nothing selected → none). The host side is the same
+`generateLassoPreview` call as before (TC-008/009); one manual check of a
+rough capture on-device (≝ caught near the right edge, B-098's case).
