@@ -29,6 +29,8 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-097](BUGS/B-097.md)  | Bug  | Fixed  | Repair terms restored an outdated preview after a redefine saved none |
+| [B-096](BUGS/B-096.md)  | Bug  | Fixed  | After a second extending redefine, the Terms list shows no preview for the term (TC-009) |
 | [CR-065](CRS/CR-065.md) | CR   | Done   | Restore previews when terms are recovered |
 | [CR-066](CRS/CR-066.md) | CR   | Done   | Test runner says how to discuss a fail instead of opening a Claude session |
 | [CR-064](CRS/CR-064.md) | CR   | Done   | Say what is happening while a moved term is found and its references updated |

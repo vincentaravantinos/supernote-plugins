@@ -1,4 +1,4 @@
-import {PluginCommAPI, PluginFileAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
+import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
 import {
   LOG, ELEMENT_TYPES, DEFMARK_GLYPH, DEFMARK_FONT_SIZE, DEFMARK_SIZE, DEFMARK_OFFSET_X,
   DEFLINE_PEN_COLOR, DEFLINE_PEN_TYPE, DEFLINE_PEN_WIDTH, DEFLINE_PAD, PREVIEW_LASSO_PAD,
@@ -33,6 +33,20 @@ export async function capturePreviewPng(callerLabel: string, symbolId: string): 
     console.warn(`${LOG} ${callerLabel}: preview capture threw`, e);
   }
   return undefined;
+}
+
+// B-097: a term whose ink changed but got no new preview must not keep
+// the image of its old ink — Repair terms and recovery link back any
+// preview file they find. Never throws.
+export async function deletePreviewPng(callerLabel: string, symbolId: string): Promise<void> {
+  try {
+    const pluginDir = await PluginManager.getPluginDirPath();
+    if (!pluginDir) return;
+    const ok = await FileUtils.deleteFile(`${pluginDir}/preview_${symbolId}.png`);
+    console.log(`${LOG} ${callerLabel}: old preview of ${symbolId} deleted=${ok}`);
+  } catch (e) {
+    console.warn(`${LOG} ${callerLabel}: deleting old preview threw`, e);
+  }
 }
 
 // Lassos a term's ink strokes (on the shown page), captures a preview

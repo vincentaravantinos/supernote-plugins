@@ -89,6 +89,8 @@ export const world = {
   // What each generateLassoPreview drew: image path -> numInPage of the
   // elements selected at that moment (B-090: the image is the selection).
   previewSelections: new Map<string, number[]>(),
+  // Next N generateLassoPreview calls fail and write no file.
+  failNextPreviews: 0,
 
   reset(): void {
     this.notes.clear();
@@ -115,6 +117,7 @@ export const world = {
     this.calls = [];
     this.files = new Set<string>();
     this.previewSelections = new Map<string, number[]>();
+    this.failNextPreviews = 0;
   },
 
   note(path?: string, pages = 3): Note {
@@ -274,6 +277,7 @@ export const PluginCommAPI = {
   async setLassoBoxState(_s: number) { log('setLassoBoxState'); return ok(); },
   async generateLassoPreview(imagePath: string) {
     log('generateLassoPreview');
+    if (world.failNextPreviews > 0) { world.failNextPreviews--; return fail('generateLassoPreview failed (injected)'); }
     world.files.add(imagePath);
     world.previewSelections.set(imagePath, world.lasso.map((e: any) => e.numInPage));
     return ok({imagePath});
@@ -290,6 +294,10 @@ export const PluginManager = {
     if (world.requestAnswer === 1 || world.requestAnswer === 2) world.permissions.set(name, 1);
     return world.requestAnswer;
   },
+};
+
+export const FileUtils = {
+  async deleteFile(path: string) { log('deleteFile'); return world.files.delete(path); },
 };
 
 export const PluginNoteAPI = {

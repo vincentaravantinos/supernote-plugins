@@ -6,7 +6,7 @@ import {buildDefTag, buildDefmTag, buildRefTag, buildRefPadTag} from '../utils/t
 import {parseTag} from '../utils/tags';
 import {
   serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl,
-  buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault, captureLassoPreview,
+  buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault, deletePreviewPng,
 } from '../utils/elementSerializer';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
 import {resolveSymbolElementsOnPage, getElements} from './resolve';
@@ -17,16 +17,19 @@ import {updateBusyText} from './pickerBridge';
 import {forgetUsages} from './resultLists';
 import {captureTermPreview} from './termPreview';
 
-// Phase 2 of the two-phase rename flow.
+// Redefine (REQ-040–048): the lassoed strokes become the term's ink.
 //   filePath     : current note
-//   currentPage  : the page where the user drew and lassoed the new ink
-//   symbolId     : the symbol chosen in phase 1
-//   newElements  : untagged stroke elements from the phase-2 lasso
+//   currentPage  : the shown page — must be the term's own page
+//   symbolId     : the term found in the lasso
+//   newElements  : the lassoed strokes (old ink kept and/or new ink)
 //   preloadedTable : the caller's already-loaded table (CR-007), if any —
 //   avoids a redundant re-read of data ensureHealthy just fetched/healed.
 //
-// The new ink is repositioned onto the def page at the old definition's location.
-// All existing references are redrawn with the new shape at their current positions.
+// B-096: the term's ink stays exactly where the user wrote it — never
+// realigned onto the old ink (that moved the term and left the host's
+// outline of a rebuilt stroke over the erased original, so the preview
+// lasso missed it). The ≝ and underline follow the ink. References are
+// redrawn with the new shape, each keeping its own top-left corner.
 export async function renameAction(
   filePath: string,
   currentPage: number,
@@ -38,6 +41,8 @@ export async function renameAction(
   const sym = table.symbols.find(s => s.id === symbolId);
   if (!sym) return 'Term not found — it may have been deleted.';
   const defPage = sym.defPage;
+  // B-096: only reachable by pasting a lone ≝ or definition onto another page.
+  if (currentPage !== defPage) return `Redefine the term on its own page (page ${defPage + 1}).`;
 
   const defPageSize = await getPageSizeOrDefault(filePath, defPage);
 
@@ -58,32 +63,10 @@ export async function renameAction(
   if (oldDefTagged.length === 0 && oldMarkTagged.length === 0) {
     return `Term not found on page ${defPage + 1} — it may have been deleted.`;
   }
-  const oldDefSerialized = (
-    await Promise.all(oldDefTagged.map(te => serializeStroke(te.el)))
-  ).filter((s): s is NonNullable<typeof s> => s !== null);
 
-  // 5. Compute bboxes in def page EMR space and derive placement delta.
-  const oldDefBbox = strokesBoundingBoxEMR(oldDefSerialized, defPageSize);
+  // 5. The new ink's bbox, where it was written (B-096: no realignment).
   const newBboxOnDef = strokesBoundingBoxEMR(validNew, defPageSize);
-  const emrDelta =
-    newBboxOnDef && oldDefBbox
-      ? {x: oldDefBbox.minX - newBboxOnDef.minX, y: oldDefBbox.minY - newBboxOnDef.minY}
-      : {x: 0, y: 0};
-
-
-  // 6. Redefine from another page: capture the preview now, from the new
-  // ink as written there — the term's own page won't be shown. (Same page:
-  // captured at the end instead, step 12 — B-090.) The user's own lasso
-  // also holds the ≝ when on the term's page, so the plugin lassoes the
-  // ink itself either way. dismissAfter=false (CR-007):
-  // dismissing here was redundant — step 7 below unconditionally dismisses
-  // the lasso a few statements later, with nothing in between that depends
-  // on it being closed yet.
-  let previewPath: string | undefined;
-  if (currentPage !== defPage) {
-    const curPageSize = await getPageSizeOrDefault(filePath, currentPage);
-    previewPath = await captureLassoPreview(newElements, curPageSize, symbolId, 'renameAction', false);
-  }
+  const noMove = {x: 0, y: 0};
 
   // 7. Dismiss lasso, save.
   await PluginCommAPI.setLassoBoxState(2);
@@ -93,19 +76,15 @@ export async function renameAction(
   const newDefEls: any[] = [];
   for (let i = 0; i < validNew.length; i++) {
     const userData = i === 0 ? buildDefTag(symbolId) : buildDefmTag(symbolId);
-    const el = await buildStroke(validNew[i], defPage, userData, emrDelta, defPageSize);
+    const el = await buildStroke(validNew[i], defPage, userData, noMove, defPageSize);
     if (el) newDefEls.push(el);
   }
   if (newDefEls.length === 0) return 'Failed to build new term strokes.';
   const newDefStrokeCount = newDefEls.length;
 
   // 8b. Build new ≝ marker and batch it into the same insertElements call.
-  const newPlacedBbox = newBboxOnDef ? {
-    minX: newBboxOnDef.minX + emrDelta.x, minY: newBboxOnDef.minY + emrDelta.y,
-    maxX: newBboxOnDef.maxX + emrDelta.x, maxY: newBboxOnDef.maxY + emrDelta.y,
-  } : null;
-  const newScreenRect = newPlacedBbox
-    ? emrBboxToScreenRect(newPlacedBbox, defPageSize, 0)
+  const newScreenRect = newBboxOnDef
+    ? emrBboxToScreenRect(newBboxOnDef, defPageSize, 0)
     : null;
   const newMarkEl = newScreenRect
     ? await buildDefMarkEl(symbolId, newScreenRect, defPage, defPageSize)
@@ -130,14 +109,7 @@ export async function renameAction(
   const oldMarkNums = oldMarkTagged.map(t => t.numInPage);
   const oldLineNums = oldLineTagged.map(t => t.numInPage);
   const newRawNums  = newElements.map((el: any) => el.numInPage as number);
-  if (currentPage === defPage) {
-    await PluginFileAPI.deleteElements(filePath, defPage, [...oldDefNums, ...oldMarkNums, ...oldLineNums, ...newRawNums]);
-  } else {
-    await Promise.all([
-      PluginFileAPI.deleteElements(filePath, defPage, [...oldDefNums, ...oldMarkNums, ...oldLineNums]),
-      PluginFileAPI.deleteElements(filePath, currentPage, newRawNums),
-    ]);
-  }
+  await PluginFileAPI.deleteElements(filePath, defPage, [...oldDefNums, ...oldMarkNums, ...oldLineNums, ...newRawNums]);
 
   // B-054: the redefined def/marker ink must be visible to hitTestDef
   // immediately. The ref-page loop below (step 11) already invalidates
@@ -169,16 +141,16 @@ export async function renameAction(
     await updateRefsOnPage(filePath, refPage, currentPage, defPage, symbolId, refs, validNew, pageGroupIdx, totalPageGroups);
   }
 
-  await upsertSymbol(filePath, {...sym, previewPath});
+  await upsertSymbol(filePath, {...sym, previewPath: undefined});
 
   await reloadNote();
 
-  // 12. Same page: capture the preview from the rebuilt term ink — its ≝
-  // has been moved clear of it by now, wherever the user wrote (B-090).
-  if (currentPage === defPage) {
-    previewPath = await captureTermPreview(filePath, defPage, symbolId, 'renameAction', newDefStrokeCount);
-    if (previewPath) await upsertSymbol(filePath, {...sym, previewPath});
-  }
+  // 12. Capture the preview from the rebuilt term ink — its ≝ has been
+  // moved clear of it by now, wherever the user wrote (B-090).
+  const previewPath = await captureTermPreview(filePath, defPage, symbolId, 'renameAction', newDefStrokeCount);
+  if (previewPath) await upsertSymbol(filePath, {...sym, previewPath});
+  // B-097: no new preview → drop the old ink's image too.
+  else await deletePreviewPng('renameAction', symbolId);
 
   // [B-027] correlates with the parked native-crash investigation — a
   // crash recurring shortly after this line narrows the trigger to this
@@ -267,9 +239,12 @@ async function updateRefsOnPage(
     const oldRefBbox = strokesBoundingBoxEMR(oldSerialized, refPageSize);
 
     // D. Compute this ref's own placement delta — kept on the page (REQ-049).
+    // Anchored on the old reference's top-left corner (B-096): EMR min x is
+    // the top, EMR max y the left (EMR y runs right to left on screen), so
+    // a longer term grows to the right, like text.
     let emrDelta =
       newBboxOnRef && oldRefBbox
-        ? {x: oldRefBbox.minX - newBboxOnRef.minX, y: oldRefBbox.minY - newBboxOnRef.minY}
+        ? {x: oldRefBbox.minX - newBboxOnRef.minX, y: oldRefBbox.maxY - newBboxOnRef.maxY}
         : {x: 0, y: 0};
     if (newBboxOnRef) {
       const fit = shiftIntoPage({
