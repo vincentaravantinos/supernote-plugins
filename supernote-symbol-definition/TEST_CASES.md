@@ -1065,14 +1065,14 @@ steps:
   - do: Press "Terms".
     expect: The term is still listed.
 last_result:
-  date: 2026-12-09
+  date: 2026-12-15
   checks:
     - status: pass
       note: null
     - status: pass
       note: null
-    - status: fail
-      note: the term is listed but it has no preview
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1106,9 +1106,6 @@ id: TC-035
 title: First use on a note with pre-existing tags but no plugin record
 traces_to:
   - REQ-100
-known_limitation: The recovered term's stroke-based preview may not render
-  correctly in the picker — an accepted SDK-level limitation, not something to
-  re-report.
 steps:
   - Define a term and insert at least one reference to it in note A; confirm it
     works normally (picker shows it, tap navigates).
@@ -1116,19 +1113,27 @@ steps:
     any copy method other than Supernote's own "duplicate note" feature) to
     produce note B containing the same tagged ink but no corresponding entry in
     the plugin's own storage.
-  - do: Open note B and press "Terms" (or any other plugin operation).
-    expect:
-      - On the first operation, the plugin detects it has no record for note B,
-        scans its content, finds the existing term(s) and reference(s), restores
-        them, and tells the user how many terms were recovered — instead of
-        treating the note as having no terms.
-      - The reference in note B still navigates to the term normally afterward.
+  - do: Open note B and press "Terms".
+    expect: A message says how many terms were found in the note and recovered, and
+      does not ask to press Repair terms.
+  - do: Dismiss the message.
+    expect: The Terms list shows every recovered term with its ink preview.
+  - do: Close the list and tap the reference in note B.
+    expect: The note opens the term's page and shows the spotlight.
   - do: Perform a second plugin operation on note B.
-    expect: The second operation does not repeat the "recovered N terms" message —
-      the check only runs once per note.
+    expect: The second operation does not repeat the "recovered" message — the check
+      only runs once per note.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
