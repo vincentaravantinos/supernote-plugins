@@ -215,6 +215,11 @@ this file wins over that.
   Change Request / Release / Testing / none) before starting.
 - **"Stop and wait" steps are hard stops** — post, then wait for the
   user, even though the thread could carry on.
+- **👍 = yes.** The user's 👍 reaction on a reply answers yes to that
+  reply's own ask — an approval, a go-ahead, or "done" — and nothing
+  wider. A 👍 on a reply that asks nothing is just an acknowledgement.
+  So a reply that waits for approval ends with what a 👍 approves, e.g.
+  "👍 = approve the diagnostic" or "👍 = done (commit, push, merge)".
 - A Remote Control session on the Mac follows this file too; the thread
   relaying its result still owns the banner.
 
