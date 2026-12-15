@@ -7,6 +7,7 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 
 | ID                          | Type | Status | Summary                                              |
 |-----------------------------|------|--------|------------------------------------------------------|
+| [PCR-004](CRS/PCR-004.md)   | PCR  | Analyzed | Testing doc matches the runner's new fail prompt   |
 
 ## Closed
 
