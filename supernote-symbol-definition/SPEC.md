@@ -233,7 +233,7 @@ was, then lasso the ≝ marker together with the new ink.
 - **REQ-040**: The plugin tells "define" from "redefine" apart by whether
   the lassoed selection contains ink tagged as belonging to a term that
   still exists somewhere in the note (REQ-142) — its ≝
-  marker, its own name ink, or its assigned definition (CR-025).
+  marker, its own name ink, or its assigned definition.
   If any of these is present, the selection is treated as a redefinition
   of that term; if not, the selection defines a fresh term (see
   "Define a term" above).
@@ -251,7 +251,7 @@ was, then lasso the ≝ marker together with the new ink.
 - **REQ-117**: When redefining, every non-marker stroke in the selection
   becomes the new term's ink (REQ-041/042), exactly where it was
   written, except the term's own
-  definition (CR-025) — if swept into the selection, it is left
+  definition — if swept into the selection, it is left
   untouched rather than becoming part of the new name ink.
 - **REQ-044**: Every reference to the term, on any page, is replaced
   with the ink corresponding to the new term, keeping the reference's
