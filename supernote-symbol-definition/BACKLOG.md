@@ -20,7 +20,6 @@
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
 | [CR-056](CRS/CR-056.md) | CR   | Logged  | Shorten the manual test run: fold repeated observations, automate logic-only cases |
-| [CR-065](CRS/CR-065.md) | CR   | Analyzed | Restore previews when terms are recovered |
 
 ---
 
@@ -28,6 +27,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-065](CRS/CR-065.md) | CR   | Done   | Restore previews when terms are recovered |
 | [CR-064](CRS/CR-064.md) | CR   | Done   | Say what is happening while a moved term is found and its references updated |
 | [CR-062](CRS/CR-062.md) | CR   | Done   | Navigate straight to a moved term instead of asking for a second tap |
 | [CR-063](CRS/CR-063.md) | CR   | Done   | When a term has moved, repair all its references, not just the tapped one |
