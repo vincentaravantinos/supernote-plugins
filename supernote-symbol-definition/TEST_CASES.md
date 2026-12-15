@@ -714,8 +714,16 @@ steps:
     expect: The "no longer exists" message appears and the orphan marker is
       added to the reference.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
