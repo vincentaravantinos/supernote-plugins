@@ -1065,14 +1065,14 @@ steps:
   - do: Press "Terms".
     expect: The term is still listed.
 last_result:
-  date: 2026-12-09
+  date: 2026-12-15
   checks:
     - status: pass
       note: null
     - status: pass
       note: null
-    - status: fail
-      note: the term is listed but it has no preview
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1114,18 +1114,26 @@ steps:
     produce note B containing the same tagged ink but no corresponding entry in
     the plugin's own storage.
   - do: Open note B and press "Terms".
-    expect: A message says how many terms were found in the note and
-      recovered, and does not ask to press Repair terms.
+    expect: A message says how many terms were found in the note and recovered, and
+      does not ask to press Repair terms.
   - do: Dismiss the message.
     expect: The Terms list shows every recovered term with its ink preview.
   - do: Close the list and tap the reference in note B.
     expect: The note opens the term's page and shows the spotlight.
   - do: Perform a second plugin operation on note B.
-    expect: The second operation does not repeat the "recovered" message —
-      the check only runs once per note.
+    expect: The second operation does not repeat the "recovered" message — the check
+      only runs once per note.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
