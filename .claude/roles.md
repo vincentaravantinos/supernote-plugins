@@ -215,6 +215,11 @@ Each step in a method names a role. Impersonate that role for the duration of th
 - Amends or generalizes an existing requirement before adding a new one
   (see Requirements Architect).
 - Thinks of testability while writing requirements.
+- **Every SPEC.md change is reviewed, wherever it comes from** (any
+  process step, or outside one, even a rewording): Requirements
+  Architect and Quality Auditor passes, then the user approves the
+  verbatim before/after — Feature steps 1b, 2, 3. **Stop and wait.**
+  Nothing in SPEC.md is committed unapproved.
 - Keeps each requirement self-contained: it never cites a `B-NNN` or
   `CR-NNN` (those are history), and cites another `REQ-NNN` only as a
   rare exception.
