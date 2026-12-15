@@ -42,7 +42,7 @@ export async function deletePreviewPng(callerLabel: string, symbolId: string): P
     const pluginDir = await PluginManager.getPluginDirPath();
     if (!pluginDir) return;
     const ok = await FileUtils.deleteFile(`${pluginDir}/preview_${symbolId}.png`);
-    console.log(`${LOG} ${callerLabel}: [B-097] old preview of ${symbolId} deleted=${ok}`);
+    console.log(`${LOG} ${callerLabel}: old preview of ${symbolId} deleted=${ok}`);
   } catch (e) {
     console.warn(`${LOG} ${callerLabel}: deleting old preview threw`, e);
   }

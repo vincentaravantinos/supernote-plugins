@@ -1688,12 +1688,14 @@ traces_to:
 verification:
   methods:
     - {method: test, manual: TC-060}
+    - {method: test, manual: TC-063}
     - {method: test, manual: TC-008}
     - {method: test, manual: TC-058}
     - {method: test, automated: [repair-previews.test.ts, preview-capture.test.ts, "shared-paths.test.ts — Repair terms restores previews via repairPreviews → captureTermPreview", "shared-paths.test.ts — redefine, recover and Repair capture a term preview via captureTermPreview"]}
     - {method: analysis, by: "DECISIONS.md 2026-12-09 — Verification argument: Repair terms previews; DECISIONS.md 2026-12-10 — B-090 (its Verification argument)"}
   argument: Restoring a lost link to an existing image is tested by hand
-    (TC-060). A missing image can't be set up by hand; its capture is the
+    (TC-060). A term whose ink changed after a redefine with no preview
+    is recaptured, tested by hand (TC-063); its capture is the
     same one Redefine uses (TC-008 checks the preview), its page jump the
     same one a result-list pick uses (TC-058), and the automated tests
     cover which terms are captured, on which page, and the return to the
@@ -1781,3 +1783,24 @@ verification:
     tested end to end against the fake tablet.
 ```
 
+---
+
+### TC-063 — Repair terms shows a redefined term's current ink
+
+```yaml
+id: TC-063
+title: After a redefine, Repair terms shows the term's current ink, never its old ink
+traces_to:
+  - REQ-164
+steps:
+  - Define a term "La" (a tall letter, then a low one).
+  - Write an "s" after it to make "Las". Put a small dot in the empty space
+    above the "s", lower than the top of the "L".
+  - do: Lasso "Las" without the dot, press "(Re)Define Term", then press
+      "Terms".
+    expect: The term's entry does not show the old "La" ink.
+  - Close the list. Erase the dot.
+  - do: Press "Terms", then "Repair terms", then "Terms" again.
+    expect: The term's preview shows "Las", without the dot.
+last_result: null
+```
