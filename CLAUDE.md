@@ -38,10 +38,18 @@ Request — its own step 2 may end up quick or near-trivial for such an item,
 but step 4 (removing the item from BACKLOG.md) must still run, and skipping
 straight to Implementation skips it.
 
+**Process changes are Change Requests too.** Any request to change
+`CLAUDE.md` or `.claude/` — however small, and even when it comes up in
+the middle of other work — is a process CR, `PCR-NNN`, handled by
+Change Request's process track (`.claude/methods/change-request.md`).
+Never edit `CLAUDE.md` or `.claude/` outside a PCR. Asked mid-work: a
+project thread asks the coordinator for a PCR thread (see "One issue,
+one thread"); a local session pushes to `STACK.md` and switches.
+
 | Process           | Triggers                                          | Inputs                           | Outputs                                                                                                                  | Method                                 |
 |-------------------|---------------------------------------------------|----------------------------------|--------------------------------------------------------------------------------------------------------------------------|----------------------------------------|
 | Bug investigation | User reports a bug, crash, or unexpected behavior | Bug description; optional logcat | Fixed code; BUGS/ and BACKLOG.md updated; CHANGES.md, SDK_DOC.md, FEEDBACK.md, CORNER_CASES.md, TEST_CASES.md updated as needed; commit | `.claude/methods/bug-investigation.md` |
-| Change Request    | User requests new functionality or a change to existing behavior | Request description | CRS/ and BACKLOG.md updated; either fast-tracked (Implementation) or escalated (Feature) | `.claude/methods/change-request.md`    |
+| Change Request    | User requests new functionality or a change to existing behavior, or a change to the process itself (`PCR-NNN`) | Request description | CRS/ and BACKLOG.md updated; either fast-tracked (Implementation) or escalated (Feature) | `.claude/methods/change-request.md`    |
 | Feature *(sub-process only, see above — not a valid answer to "which process")* | Entered from Change Request step 3b (high impact) | Request description; CR file | Implemented feature; BACKLOG.md updated; CHANGES.md, DECISIONS.md, SPEC.md, TEST_CASES.md updated; commit | `.claude/methods/feature.md`           |
 | Implementation *(sub-process only, see above — not a valid answer to "which process")* | Entered from Feature step 6, Change Request step 3a, or Bug investigation step 9 | PLAN.md | Implemented code; PLAN.md marked up; commit per step | `.claude/methods/implementation.md`    |
 | Release           | User asks for a release                           | Codebase; CHANGES.md             | Reviewed code; updated README.md; release build                                                                          | `.claude/methods/release.md`           |
@@ -93,6 +101,9 @@ always wins over a method step's named role.
 | `.claude/methods/*.md`     | PMT Expert            |
 | `.claude/roles.md`         | PMT Expert            |
 
+PMT Expert edits its files only while working a `PCR-NNN` (see
+"Processes").
+
 ---
 
 # Monorepo layout
@@ -105,6 +116,7 @@ Code loads this root `CLAUDE.md` from any subfolder, and the app's own
 CLAUDE.md, .claude/          shared processes, roles, methods (this file)
 SDK_DOC.md, CORNER_CASES.md,
 FEEDBACK.md                  shared, cross-plugin knowledge (root only)
+BACKLOG.md, CRS/PCR-NNN.md   process change requests (root only)
 supernote-plugin-template/   scaffold for new plugins (code + build tooling)
 <app>/                       one self-contained React Native plugin per folder
   CLAUDE.md                  app-specific rules and facts
@@ -117,15 +129,17 @@ supernote-plugin-template/   scaffold for new plugins (code + build tooling)
   means the copy in the active app's folder. If it isn't clear which app
   a task is about, ask before touching any file.
 - **Shared files live only at the repo root**: `SDK_DOC.md`,
-  `CORNER_CASES.md`, `FEEDBACK.md`, `CLAUDE.md`, `.claude/`. Never create
-  per-app copies of them. An edit to them is part of the same commit as
+  `CORNER_CASES.md`, `FEEDBACK.md`, `CLAUDE.md`, `.claude/`, and the
+  process CRs (`BACKLOG.md`, `CRS/PCR-NNN.md`). Never create per-app
+  copies of them. An edit to them is part of the same commit as
   the app work that prompted it.
 - **No symlinks.** Everything is committed in this one repo.
 - **Builds are per folder.** Each app is a standalone React Native
   project: run `npm install` and `./buildPlugin.sh` from inside the app's
   folder. There is no root Gradle or npm project.
 - **Commits** touch one app (plus any shared root files) and start with
-  the app's short name, e.g. `symbol-definition: B-090 fix …`.
+  the app's short name, e.g. `symbol-definition: B-090 fix …`. A PCR's
+  commits touch only root files and start with `process: PCR-NNN …`.
 - **Tags and releases** are prefixed with the app folder name, e.g.
   `supernote-symbol-definition-v1.0.2`.
 - **Shared code is copied, not linked.** `src/logic/busy.ts` and similar
@@ -206,20 +220,27 @@ this file wins over that.
 
 ## One issue, one thread
 
-An issue is a `B-NNN` or `CR-NNN` in an app folder.
+An issue is a `B-NNN` or `CR-NNN` in an app folder, or a `PCR-NNN`
+(process change) at the repo root.
 
 - **One thread per issue**, titled `<app> B-NNN: <symptom>` (e.g.
-  `collapse-expand B-028: Fold arrow ignores tap`). Other threads
+  `collapse-expand B-028: Fold arrow ignores tap`), or
+  `process PCR-NNN: <change>` for a process change. Other threads
   (discussions, test runs, releases) are fine, but never carry an issue.
 - **The coordinator assigns the number** before starting the thread,
-  after checking the highest `B-`/`CR-` number in the app folder on
-  `main` *and* in open thread titles — parallel threads on separate
+  after checking the highest `B-`/`CR-` number in the app folder (for a
+  `PCR-`: in the root `CRS/`) on `main` *and* in open thread titles — parallel threads on separate
   branches would otherwise both create the same `B-NNN`.
 - **A new issue found mid-work** replaces the STACK.md push/switch of
   "Process interruption": don't switch. Ask the coordinator for a new
   thread (symptom + app + where found), then carry on with your own
   issue. The new thread opens the bug/CR file (bug-lifecycle step 1 /
   CR step 1) itself. STACK.md stays for local single-session work.
+- **A process request mid-work is a new issue too**, even a one-line
+  tweak the user calls "in parallel" or "while you're at it": ask the
+  coordinator for a PCR thread, attaching the user's message, and tell
+  the user in one line. Don't edit `CLAUDE.md` or `.claude/` in your
+  own thread.
 - **The thread resolves when the issue does**: Fixed/Done, or Parked
   (bug-lifecycle step 2 — parking is a decision). Un-parking reopens the
   same thread.
