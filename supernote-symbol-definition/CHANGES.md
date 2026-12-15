@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Changed: tapping a reference whose term you moved to another page now
+  takes you straight to the term and shows the spotlight, instead of
+  asking you to tap again. Every other reference to that term is
+  updated at the same time. The term's old page may show briefly first.
 - Fixed: tapping a reference near its right end could jump to the term
   without showing the spotlight.
 - Changed: recreating an orphaned term now asks with clearer wording —
