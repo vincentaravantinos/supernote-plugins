@@ -7,7 +7,6 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 
 | ID                          | Type | Status | Summary                                              |
 |-----------------------------|------|--------|------------------------------------------------------|
-| [PCR-005](CRS/PCR-005.md)   | PCR  | Analyzed | Stop for approval on requirement changes           |
 
 ## Closed
 
@@ -17,3 +16,4 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 | [PCR-002](CRS/PCR-002.md)   | PCR  | Done | Track process changes as CRs, each in its own thread |
 | [PCR-003](CRS/PCR-003.md)   | PCR  | Done | A 👍 reaction counts as approval                     |
 | [PCR-004](CRS/PCR-004.md)   | PCR  | Done | Testing doc matches the runner's new fail prompt     |
+| [PCR-005](CRS/PCR-005.md)   | PCR  | Done | Stop for approval on requirement changes             |
