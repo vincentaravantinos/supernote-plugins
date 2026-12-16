@@ -1,7 +1,7 @@
 // REQ-050/051/052, REQ-061: one ⚠ per orphaned reference, whichever path
 // marks it. Reference for placement: Find orphans' own marker (the path
 // TC-020/TC-009 checked on-device), not a formula.
-import {freshWorld, defineTerm, insertReference, eraseTerm, copyPasteReference} from '../helpers/scenario';
+import {freshWorld, defineTerm, insertReference, eraseTerm, copyPasteReference, termElements} from '../helpers/scenario';
 import {markOrphanInstance} from '../../src/logic/orphanWarning';
 import {gatherOrphans} from '../../src/logic/resultLists';
 import {invalidateAllLoadedPages} from '../../src/logic/refRectCache';
@@ -66,4 +66,18 @@ test('a pasted copy sharing the ID gets its own ⚠; the marked original does no
   expect(copyRefId).not.toBe(refId);
   await markOrphanInstance(file(), 1, id, copyRefId, copyNum);
   expect(warns(1)).toHaveLength(2);
+});
+
+test('a reference whose term has only its ≝ left gets no ⚠, even beside a real orphan (REQ-061)', async () => {
+  const gone = await defineTerm(0);
+  const kept = await defineTerm(2);
+  await insertReference(1, gone);
+  await insertReference(1, kept);
+  eraseTerm(0, gone);
+  // Erase-first redefine, mid-way: the term's ink is erased, its ≝ stays.
+  const ink = termElements(2, kept).filter((e: any) => parseTag(e.userData).kind !== 'defmark').map((e: any) => e.numInPage);
+  world.note().pages[2] = world.note().pages[2].filter((e: any) => !ink.includes(e.numInPage));
+  const list: any = await gatherOrphans(file());
+  expect(list.groups.map((g: any) => g.symbolId)).toEqual([gone]);
+  expect(warns(1).map((w: any) => parseTag(w.userData).id)).toEqual([gone]);
 });
