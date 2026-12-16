@@ -19,6 +19,7 @@
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
+| [CR-073](CRS/CR-073.md) | CR   | Escalated | Post-release tech-debt cleanup (reapply 40f92bb, duplication audit, drop INTERNET permission) |
 
 ---
 
