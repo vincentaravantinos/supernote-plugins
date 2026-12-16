@@ -20,6 +20,7 @@
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
 | [CR-056](CRS/CR-056.md) | CR   | Logged  | Shorten the manual test run: fold repeated observations, automate logic-only cases |
+| [CR-072](CRS/CR-072.md) | CR   | Analyzed | Slim down the manual test suite (supersedes CR-056) |
 
 ---
 
