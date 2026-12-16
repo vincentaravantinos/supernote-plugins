@@ -7,7 +7,6 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 
 | ID                          | Type | Status | Summary                                              |
 |-----------------------------|------|--------|------------------------------------------------------|
-| [PCR-011](CRS/PCR-011.md)   | PCR  | Analyzed | Stop asking twice to merge                         |
 
 ## Closed
 
@@ -23,3 +22,4 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 | [PCR-008](CRS/PCR-008.md)   | PCR  | Done | Tell testers beforehand what to remember             |
 | [PCR-009](CRS/PCR-009.md)   | PCR  | Done | Move code reviews after the release                  |
 | [PCR-010](CRS/PCR-010.md)   | PCR  | Done | Code-found bugs skip triage guesses                  |
+| [PCR-011](CRS/PCR-011.md)   | PCR  | Done | Stop asking twice to merge                           |
