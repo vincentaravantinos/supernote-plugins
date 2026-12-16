@@ -68,6 +68,10 @@ term's ≝ marker or term ink — and presses **Term Operations** (REQ-400).
   plugin's UI.
 - **REQ-011**: A ≝ marker appears immediately to the right of the
   term's ink, vertically centered relative to it.
+- **REQ-014**: Defining or redefining a term whose ink ends too close
+  to the page's right edge for the ≝ marker to fit to its right is
+  refused, with a message asking the user to move the ink further left
+  and try again; the note is left unchanged.
 - **REQ-012**: The term's ink is underlined. The ≝
   marker is the sole way to tell a term (underline + ≝) apart from a
   reference (underlined link).
