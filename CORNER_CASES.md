@@ -395,3 +395,16 @@ same page and on another. The copy carries the identical tag. Verify every
 plugin action still treats the two as separate items (each listed, marked,
 updated on its own), and that marking or updating one never adds a
 duplicate to the other or to itself.
+
+---
+
+## A renamed or copied note has no plugin state yet
+
+For any plugin that keeps state about a note outside the note, keyed by its
+file path: rename the note (and separately, copy it) in the file manager,
+open it, and use **every** entry point first — finger taps the plugin reacts
+to as well as its buttons. Verify that:
+- no entry point treats "no state for this note" as "the note's content is
+  gone" (no warning marks added, no "deleted" messages, nothing removed),
+- the first entry point that does recover the state still leaves every
+  other one working afterwards.

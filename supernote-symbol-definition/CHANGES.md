@@ -1,5 +1,18 @@
 # Changes
 
+## Unreleased
+
+### Fixed
+- In a copied or renamed note, tapping a reference before pressing any
+  plugin button no longer says the term is gone or adds a ⚠. The tap does
+  nothing until you press Terms once, which finds the note's terms again.
+- **Find orphans** no longer puts a ⚠ next to a reference whose term still
+  exists (for example while you redefine a term by erasing its ink but
+  keeping its ≝).
+- **Find orphans** shows a deleted term's ink preview even when only a rough
+  one was saved, instead of "Deleted term". Repair terms also finds such a
+  rough preview again when a term has lost track of it.
+
 ## v1.0.2
 
 ### New

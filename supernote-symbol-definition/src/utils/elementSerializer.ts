@@ -16,7 +16,7 @@ export async function getPageSizeOrDefault(filePath: string, page: number): Prom
 
 // CR-068: a rough preview (selection not exactly the term's strokes) has its
 // own file name, so Repair terms can tell it apart and retake it.
-const previewName = (symbolId: string, rough: boolean) => `preview_${symbolId}${rough ? '_rough' : ''}.png`;
+export const previewName = (symbolId: string, rough: boolean) => `preview_${symbolId}${rough ? '_rough' : ''}.png`;
 export const isRoughPreview = (path: string) => path.endsWith('_rough.png');
 
 // Captures the active lasso, whatever it is — the caller makes sure it's the

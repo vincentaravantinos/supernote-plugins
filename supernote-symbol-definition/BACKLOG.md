@@ -4,6 +4,7 @@
 
 | ID                      | Type | Status  | Summary                                                                                                          |
 |-------------------------|------|---------|------------------------------------------------------------------------------------------------------------------|
+| [B-104](BUGS/B-104.md)  | Bug  | Parked  | Tapped reference opens the term's page but shows no spotlight (read failed during the tap)                     |
 | [B-015](BUGS/B-015.md)  | Bug  | Parked  | Orphan report false-positive orphans (streak-limit hypothesis weakened by non-repro, symptom 2 already fixed)    |
 | [B-027](BUGS/B-027.md)  | Bug  | Parked  | Native crash (std::out_of_range SIGABRT) — 8 recurrences, generic native-side defect, mitigated not eliminated   |
 | [B-031](BUGS/B-031.md)  | Bug  | Parked  | Symbol preview sometimes crops a border stroke (native lasso capture, no plugin-side lever)                      |
@@ -14,6 +15,7 @@
 | [B-065](BUGS/B-065.md)  | Bug  | Parked  | Two plugin view transitions landing close together (from one tap firing two reactions) can wedge ink permanently |
 | [B-066](BUGS/B-066.md)  | Bug  | Parked  | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page           |
 | [B-095](BUGS/B-095.md)  | Bug  | Parked  | First "Terms" press in a new, empty note shows nothing and blocks the page (TC-054) |
+| [B-103](BUGS/B-103.md)  | Bug  | Parked  | Cut-short record file loses every other note's records |
 | [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                                                |
 | [CR-047](CRS/CR-047.md) | CR   | Logged  | Audit write-success-lies / alert-suppression / reloadFile-hang patterns from collapse_expand (see COLLAPSE_EXPAND_FINDINGS.md) |
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
@@ -27,8 +29,11 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-100](BUGS/B-100.md)  | Bug  | Fixed  | Find orphans list shows text instead of a deleted term's rough preview |
+| [B-099](BUGS/B-099.md)  | Bug  | Fixed  | Find orphans puts ⚠ on a live reference (term with only its ≝ left, on a page with a real orphan)                  |
 | [CR-056](CRS/CR-056.md) | CR   | Done   | Shorten the manual test run: fold repeated observations, automate logic-only cases |
 | [CR-072](CRS/CR-072.md) | CR   | Done   | Slim down the manual test suite (supersedes CR-056) |
+| [B-101](BUGS/B-101.md)  | Bug  | Fixed  | Early tap in a renamed/copied note says a live term no longer exists and adds a ⚠ |
 | [CR-071](CRS/CR-071.md) | CR   | Done   | Show test run progress (percentage and cases left) |
 | [B-089](BUGS/B-089.md)  | Bug  | Fixed  | After a page insert/delete, the Terms list showed a term without its preview (TC-033) |
 | [CR-070](CRS/CR-070.md) | CR   | Done   | Celebrate finishing the test suite |
