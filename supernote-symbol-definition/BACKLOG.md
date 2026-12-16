@@ -29,6 +29,7 @@
 | [B-099](BUGS/B-099.md)  | Bug  | Fixed  | Find orphans puts ⚠ on a live reference (term with only its ≝ left, on a page with a real orphan)                  |
 | [CR-056](CRS/CR-056.md) | CR   | Done   | Shorten the manual test run: fold repeated observations, automate logic-only cases |
 | [CR-072](CRS/CR-072.md) | CR   | Done   | Slim down the manual test suite (supersedes CR-056) |
+| [B-101](BUGS/B-101.md)  | Bug  | Fixed  | Early tap in a renamed/copied note says a live term no longer exists and adds a ⚠ |
 | [CR-071](CRS/CR-071.md) | CR   | Done   | Show test run progress (percentage and cases left) |
 | [B-089](BUGS/B-089.md)  | Bug  | Fixed  | After a page insert/delete, the Terms list showed a term without its preview (TC-033) |
 | [CR-070](CRS/CR-070.md) | CR   | Done   | Celebrate finishing the test suite |

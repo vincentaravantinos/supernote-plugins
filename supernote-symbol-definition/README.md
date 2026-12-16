@@ -92,9 +92,8 @@ The plugin keeps its record of a note's terms outside the note. After you
 copy or rename a note, **press Terms once before tapping any reference**.
 The plugin finds the terms again and tells you how many it recovered.
 
-If you tap a reference first, the plugin says that its term no longer
-exists and adds a ⚠, although the term is still there. Press **Terms** to
-recover the terms, then erase the ⚠ by hand.
+Until you do, tapping a reference or a term does nothing in the plugin
+(the tablet still follows the link).
 
 ## Known limitations
 

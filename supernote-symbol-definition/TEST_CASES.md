@@ -844,7 +844,12 @@ steps:
   - do: Dismiss. Press "Terms" again.
     expect: The "recovered" message does not show again.
   - Close the list and the copy. Rename the copy in the file manager.
-  - do: Open the renamed copy and press "Terms".
+  - do: Open the renamed copy. Before pressing any plugin button, on page 4,
+      finger-tap A's reference.
+    expect:
+      - No message appears.
+      - No ⚠ appears next to the reference on page 4.
+  - do: Press "Terms".
     expect: A message says how many terms were found in the note and recovered.
   - do: Dismiss the message.
     expect: The Terms list shows every term with its ink preview.
