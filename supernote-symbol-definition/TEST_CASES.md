@@ -693,23 +693,26 @@ title: A tap intercepted by other UI is handled honestly either way
 traces_to:
   - REQ-120
   - REQ-121
-known_limitation: Neither outcome can be triggered on demand — watch for it
-  opportunistically during normal use rather than trying to force it.
-steps:
-  - do: During normal use, if a tap on a valid reference happens to also hit some
-      other native UI and switches away from the note (e.g. it opens Settings)
-      before landing on the term's page can be confirmed, check what happened to
-      that reference once you return.
-    expect:
-      - If the term's existence couldn't be confirmed either way, nothing
-        observable happened — no orphan marker, no message.
-      - If the term was confirmed gone despite the interception, the "no longer
-        exists" message appeared without claiming where you were taken (since
-        that isn't known to be true), and the reference was still marked
-        orphaned.
-last_result:
-  date: null
-  checks: null
+known_limitation: Other on-screen UI catching the same tap can't be caused by
+  hand (with the tablet's own panel open, the tap never reaches the plugin), so
+  how the tablet shows the message in that state stays unchecked.
+verification:
+  methods:
+  - method: test
+    manual: TC-020
+  - method: test
+    automated:
+    - test/actions/intercepted-tap.test.ts — term gone, arrival not confirmed
+      gives a ⚠ and a message with no claim about where the user was taken
+    - test/actions/intercepted-tap.test.ts — the term's page can't be read gives
+      no ⚠ and no message
+  - method: inspection
+    of: src/index.ts onMotionUp, the confirmed-gone branch
+    checklist: the ⚠ and the message go through the same calls whether or not
+      arrival was confirmed; only the message text depends on it
+  argument: TC-020 shows the message and ⚠ on-device through the same calls; which
+    text is shown, and staying silent when nothing can be confirmed, are JS
+    decisions covered by the automated tests.
 ```
 
 ---
