@@ -21,7 +21,6 @@
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
 | [CR-056](CRS/CR-056.md) | CR   | Logged  | Shorten the manual test run: fold repeated observations, automate logic-only cases |
-| [CR-067](CRS/CR-067.md) | CR   | Logged  | Audit the code for dead features left from older implementations |
 
 ---
 
@@ -29,6 +28,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-067](CRS/CR-067.md) | CR   | Done   | Audit the code for dead features left from older implementations |
 | [B-097](BUGS/B-097.md)  | Bug  | Fixed  | Repair terms restored an outdated preview after a redefine saved none |
 | [B-096](BUGS/B-096.md)  | Bug  | Fixed  | After a second extending redefine, the Terms list shows no preview for the term (TC-009) |
 | [CR-065](CRS/CR-065.md) | CR   | Done   | Restore previews when terms are recovered |

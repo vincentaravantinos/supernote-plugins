@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: tapping a reference does a little less work before showing the
+  term (removed leftovers of older versions).
 - Fixed: after a redefine that couldn't save a new preview, Repair terms
   no longer brings back the term's old preview; it captures the current ink.
 - Fixed: redefining a term by adding ink on its right no longer moves the
