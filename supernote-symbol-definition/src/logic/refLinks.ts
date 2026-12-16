@@ -87,8 +87,8 @@ async function linkRound(filePath: string, page: number, targets: RefLinkTarget[
     const res: any = await PluginFileAPI.insertElements(filePath, page, [el]);
     if (!res?.success) console.warn(`${LOG} linkReferences: link insert refused page=${page} ref=${(parseTag(el?.userData) as any).refId} nums=${JSON.stringify(el.link?.controlTrailNums)}`, res);
   }
-  // Without this save, links written to a page other than the one shown
-  // stay invisible until the note is reopened (on-device 2026-12-09).
+  // Without this save, links written to a page other than the one shown stay
+  // invisible until the note is reopened.
   await PluginNoteAPI.saveCurrentNote();
   const after = await readPage(filePath, page, todo);
   return after ? todo.filter(t => !isLinked(after, t)) : todo;

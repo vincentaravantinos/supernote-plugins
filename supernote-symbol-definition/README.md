@@ -2,103 +2,114 @@
 
 A Supernote plugin for handwritten notes: mark a word, phrase, or
 math/code notation as a **term**, insert references to it anywhere else
-in the note, jump back to it with a tap, and rename it — every
-reference updates automatically.
+in the note, jump back to it with a tap, and change its ink whenever you
+like: every reference updates with it.
+
+There is no text recognition: a term is your own handwriting. Terms
+belong to the note they were defined in.
 
 ## Installing
 
-1. Download `term_definition.snplg` (see the latest [Release](https://github.com/vincentaravantinos/supernote-symbol-definition/releases/latest)).
-2. On the device: **Settings → Apps → Plugins → Add Plugin**, pick the
-   downloaded file, **Install**.
+1. Download [term_definition.snplg](https://github.com/vincentaravantinos/supernote-plugins/releases/download/supernote-symbol-definition-v1.0.2/term_definition.snplg).
+2. Copy it to the `MyStyle` folder on the device.
+3. On the device: **Settings → Apps → Plugins → Add Plugin**, pick the
+   file, **Install**.
 
 The plugin needs permission to read, edit, and delete content in your
 notes. It asks the first time it needs it.
 
 ## Using it
 
-### Define and reference terms
-- Lasso any handwriting and press **(Re)Define Term** to turn it into a
-  term. A ≝ marker and underline appear next to it, and it becomes
-  available everywhere in the note.
-- Press **Insert Reference** to pick any defined term from a preview
-  picker and insert a copy of its ink, underlined, at the current page.
-  Tapping a reference jumps straight to its term, with a spotlight
-  highlighting it on arrival.
-- Tapping a term's own ink directly shows the same spotlight, without
-  navigating anywhere, since you're already there.
+The plugin adds two buttons:
+
+- **Term Operations**, in the lasso toolbar, for everything that starts
+  from a selection. If only one thing fits your selection, it happens
+  right away; otherwise you choose from a short list.
+- **Terms**, in the toolbar, opens the list of the note's terms.
+
+### Define a term
+Lasso some handwriting and press **Term Operations**. A ≝ marker appears
+to its right and a line below it, and the term joins the Terms list.
+Leave a little room on the right: if the ≝ doesn't fit on the page, the
+plugin asks you to move the ink further left.
+
+### Insert a reference
+Press **Terms** and tap a term. A copy of its ink, underlined, appears in
+the middle of the current page; lasso it to move it where you want. You
+can also copy and paste an existing reference.
+
+### Go to a term
+Tap a reference with your finger. The note opens the term's page and
+spotlights the term. Tap anywhere to dismiss the spotlight. Tapping a
+term's own ink spotlights it too.
 
 ### Redefine a term
-- Lasso a term's ≝ marker together with new ink (freshly written,
-  some/all of the old ink kept, or a mix) and press **(Re)Define Term**
-  again to change what a term looks like. Every reference across the
-  whole note updates to match — this can take a while on a big note
-  with many references.
+Lasso the term's ≝ together with the new ink, press **Term Operations**
+and choose **Redefine term**. Include any old strokes you want to keep,
+or erase the old ink first. To shrink a term, lasso only the strokes to
+keep and choose **Redefine (keep only selected strokes)**.
 
-### Assign a definition
-- Lasso a term's ≝ marker together with explanatory ink and press
-  **Assign Definition** to attach a definition, kept distinct from the
-  term's own identifying ink. Tapping a reference or the term itself
-  spotlights both the term and its definition together. Redefining a
-  term's own ink never disturbs its assigned definition, or vice versa.
+Every reference in the note changes to match. This can take a while if
+there are many.
 
-### Orphaned references
-- If a term's ink is erased by hand, its remaining references become
-  "orphaned." Tapping one explains that the term no longer exists and
-  marks it with a ⚠.
-- **Find Orphans** scans the whole note at once, marks every orphan,
-  and generates a report page grouped by term (with an ink preview per
-  group) — tap any entry to jump straight to it.
-- Lasso one of an orphaned term's own references and press
-  **(Re)Define Term** to recover it: recreates the term from a copy of
-  that reference's own ink, instead of requiring anything to be drawn
-  from scratch, and clears every reference's orphan status at once.
+### Attach a definition
+Lasso the term's ≝ together with the ink that explains it, press **Term
+Operations** and choose **Assign definition**. The spotlight then shows
+the term and its definition together.
+
+To remove it, lasso the ≝, press **Term Operations** and choose **Detach
+definition**. The ink stays on the page as ordinary writing.
 
 ### Find usages
-- Lasso a term's own ink (with or without its ≝ marker) and press
-  **Find Usages** to generate a report of every reference to it across
-  the note, with one tappable entry per usage.
+Lasso a term, press **Term Operations** and choose **Find usages** to
+list every reference to it. Tap an entry to go there. **Refresh** scans
+the note again.
 
-### Keeping navigation correct
-- Moving a term or reference to a different page — by cutting and
-  pasting, or by inserting/deleting pages elsewhere — doesn't break
-  navigation. The plugin re-anchors by the ink's own identity rather
-  than a stored page number, correcting stale navigation the next time
-  any operation scans the note.
-- **Repair Terms** forces that recheck on demand, instead of waiting
-  for it to happen as a side effect of some other operation — use it
-  if something looks stale or a tap didn't do what you expected.
+### Orphaned references
+If you erase a term, its references become orphaned. Tapping one tells
+you that the term no longer exists and puts a ⚠ next to it.
 
-### Persistence
-- Definitions and references survive restarts and device power-off.
+- To find them all, press **Terms**, then **Find orphans**. Every
+  orphaned reference gets a ⚠, and a list shows them grouped by term.
+- To bring the term back, lasso one of its references, press **Term
+  Operations** and confirm. The term is recreated in the middle of the
+  page from that reference's ink, and its references work again. A
+  definition it had is not restored.
 
-## Copying note files
+### Moving things around
+You can cut and paste a term to another page, or insert and delete
+pages. References find their term again when you tap them.
 
-The plugin keeps its own record of each note's terms and references in
-a file separate from the note itself. If you duplicate a note file
-directly (e.g. through the device's file manager) rather than through
-Supernote's own note-duplication feature, the copy has no such record
-yet.
+### When something looks wrong
+Press **Terms**, then **Repair terms**. It checks the whole note, gives
+references their link back, and restores missing previews in the Terms
+list. If that doesn't help, deactivate and reactivate the plugin in
+Settings.
 
-The first time the plugin is used on the copy, it detects this and
-rebuilds its record by scanning the copy's own content — you'll see a
-message reporting how many terms were recovered. This is automatic and
-doesn't lose any terms or references, but on a note with a lot of
-defined terms it can take noticeably longer than a normal operation,
-and inserting a fresh reference on the copy right after won't look
-right until that rebuild has happened. This only happens once per copy.
+## Copied or renamed notes
+
+The plugin keeps its record of a note's terms outside the note. After you
+copy or rename a note, **press Terms once before tapping any reference**.
+The plugin finds the terms again and tells you how many it recovered.
+
+Until you do, tapping a reference or a term does nothing in the plugin
+(the tablet still follows the link).
 
 ## Known limitations
 
-See `CHANGES.md`'s Limitations section for the current release's known
-rough edges (performance, occasional stale state — Repair Terms or
-deactivating/reactivating the plugin generally clears it up).
+- Operations that go through the whole note can be slow on long notes.
+- Only handwriting can be a term, not text boxes, pictures or shapes.
+- If you copy and paste a term itself, delete all but one copy before
+  redefining it, assigning a definition or finding its usages.
+- Rarely, pressing **Terms** in a new, empty note shows nothing. Press it
+  again.
+- Rarely, the pen stops writing after a spotlight or a pop-up. Deactivate
+  and reactivate the plugin, or restart the device.
 
 ---
 
+## For developers
+
 See `SPEC.md` for the behaviour specification and `CLAUDE.md` for the
-development processes.
-
-Bootstrapped from `supernote-plugin-template`.
-
-Build with `./buildPlugin.sh` (bundles the RN JS, packages `PluginConfig.json`
-+ assets into a `.snplg`, and pushes it to a connected device via adb).
+development processes. Build from the repository root with
+`scripts/build-branch.sh supernote-symbol-definition`.

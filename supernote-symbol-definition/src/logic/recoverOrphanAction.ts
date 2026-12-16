@@ -15,19 +15,16 @@ import {linkReferences} from './refLinks';
 import {updateBusyText} from './pickerBridge';
 import {forgetOrphanGroup} from './resultLists';
 
-// CR-004: recover an orphaned symbol from one of its own still-orphaned
-// references, instead of requiring the user to draw new ink. `sourceStrokes`
-// are the lassoed reference's own STROKE elements (already resolved to real
-// physical instances by the caller's own lasso — no tag-based re-resolution
-// needed, sidesteps B-042's shared-refId ambiguity entirely for the source).
+// CR-004: recreate an orphaned term from one of its references.
+// `sourceStrokes`: that reference's own strokes, from the lasso — not looked
+// up by tag, which pasted copies share (B-042).
 export async function recoverOrphanAction(
   filePath: string,
   page: number,
   symbolId: string,
   sourceStrokes: any[],
 ): Promise<string | null> {
-  // 1. Fail fast, before mutating anything: confirm this symbol is still
-  // genuinely orphaned and get its full, authoritative reference list.
+  // Before any write: is it still orphaned, and which references does it have?
   const {groups, inconclusive, defContentPagesById} = await findOrphanedReferences(filePath);
   if (inconclusive) {
     return 'Could not scan the note reliably right now — please try again.';
@@ -41,22 +38,14 @@ export async function recoverOrphanAction(
   const validStrokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
   if (validStrokes.length === 0) return 'Failed to read reference stroke data.';
 
-  // REQ-114 (B-061): this symbol's old definition content, if any, must not
-  // carry over to the recreated symbol — wherever it physically is, not
-  // just on this recovery page (the old definition could have lived on a
-  // different page entirely, left behind with its content tag intact).
-  // defContentPagesById comes from the same note-wide scan
-  // findOrphanedReferences just did — no extra I/O for the lookup itself.
-  // The recovery page's own content, if any, is read here — before any
-  // mutation on this page, same ordering as assignDefinitionAction's own
-  // old-content lookup. Other pages aren't touched by anything else in this
-  // function, so they're read fresh later, right before being stripped.
+  // REQ-114 (B-061): the old definition must not come back with the term,
+  // whatever page it is on. This page's is read before any write; the other
+  // pages' just before being untagged.
   const staleContentLocations = defContentPagesById.get(symbolId) ?? [];
   const otherStaleContentPages = [...new Set(staleContentLocations.map(l => l.page))].filter(p => p !== page);
   const staleContentOnRecoveryPage = await resolveSymbolElementsOnPage(filePath, page, symbolId, ['defcontent']);
 
-  // 3. Center placement, same math as useSymbolAction's fresh-reference
-  // placement (REQ-098/CR-013).
+  // Centred, like a new reference (REQ-098).
   const pageSize = await getPageSizeOrDefault(filePath, page);
   const pageMaxX = PointUtils.getRealMaxX(pageSize);
   const pageMaxY = PointUtils.getRealMaxY(pageSize);
@@ -69,11 +58,10 @@ export async function recoverOrphanAction(
       }
     : {x: 0, y: 0};
 
-  // 4. Save before mutating.
+  // Save before mutating.
   await PluginNoteAPI.saveCurrentNote();
 
-  // 5. Build tagged def strokes + marker + underline at the fixed position
-  // (mirrors defineAction.ts's own construction).
+  // Term strokes, ≝ and underline, as defineAction builds them.
   const newDefEls: any[] = [];
   for (let i = 0; i < validStrokes.length; i++) {
     const userData = i === 0 ? buildDefTag(symbolId) : buildDefmTag(symbolId);
@@ -94,17 +82,14 @@ export async function recoverOrphanAction(
   const lineEl = newScreenRect ? await buildDefLineEl(symbolId, newScreenRect, page, pageSize) : null;
   if (lineEl) newDefEls.push(lineEl);
 
-  // 6. Insert the new definition. Nothing old to delete here — the source
-  // reference stays exactly as it is; only its link/warning change (step 8).
+  // Nothing old to delete: the source reference keeps its ink (REQ-099).
   const insRes: any = await PluginFileAPI.insertElements(filePath, page, newDefEls);
   if (!insRes?.success) {
     console.error(`${LOG} recoverOrphanAction: insertElements(def) failed`, insRes);
     return 'Failed to insert new term strokes.';
   }
 
-  // REQ-114: strip (never delete — same principle as REQ-119) any stale
-  // definition content, so it doesn't resurface as this recovery's content
-  // — B-061: note-wide, not just this recovery page.
+  // REQ-114: untag, never delete — it's the user's ink.
   const staleContentGroups: Array<{contentPage: number; els: any[]}> = [
     {contentPage: page, els: staleContentOnRecoveryPage.map(t => t.el)},
   ];
@@ -122,17 +107,12 @@ export async function recoverOrphanAction(
     }
   }
 
-  // B-054: the recreated def/marker ink must be visible to hitTestDef
-  // immediately — the recovery trigger itself (lassoing the orphaned
-  // reference) guarantees this exact page was just loaded into the
-  // cache moments before this insert, so without this call the tap-on-def
-  // spotlight would never fire for the recovered symbol.
+  // B-054: this page was cached when the reference was lassoed; without this
+  // a tap on the new term misses.
   invalidatePage(page);
   await reloadNote();
 
-  // 7. Capture a preview PNG of the new definition (same pattern as
-  // defineAction/renameAction — works here because the new definition is
-  // always on the currently-displayed page).
+  // The new term is on the shown page, as the capture needs.
   let previewPath: string | undefined;
   if (newPlacedBbox) {
     const isOwnInk = (el: any) => {
@@ -142,9 +122,7 @@ export async function recoverOrphanAction(
     previewPath = await captureTermPreview(filePath, page, symbolId, 'recoverOrphanAction', newDefEls.filter(isOwnInk).length);
   }
 
-  // 8. Relink every reference to the new definition page, and clear their ⚠
-  // markers — grouped by page (CR-007-style batching: one read per page,
-  // regardless of how many refs it holds).
+  // Relink every reference and clear its ⚠, page by page (CR-007).
   const refsByPage = new Map<number, OrphanRefLocation[]>();
   for (const ref of group.refs) {
     const list = refsByPage.get(ref.page) ?? [];
@@ -159,8 +137,7 @@ export async function recoverOrphanAction(
     await relinkRefsOnPage(filePath, refPage, page, symbolId, refs, pageGroupIdx, totalPageGroups);
   }
 
-  // 9. Persist the recovered symbol record — re-establishes the table entry
-  // healTable had pruned while this symbol was orphaned.
+  // healTable had dropped the term while it was orphaned.
   await upsertSymbol(filePath, {
     id: symbolId, defPage: page,
     refs: group.refs.map(r => ({page: r.page, refId: r.refId})),
@@ -174,12 +151,8 @@ export async function recoverOrphanAction(
   return null;
 }
 
-// Points every reference on one page at the recovered definition and
-// removes this term's ⚠ markers there. Reference ink is never touched
-// (REQ-099) — it already matches the new definition, a copy of one of
-// these references' own ink. CR-058: links go through the shared writer
-// (old link first — a stroke takes one link only, B-079; saved after the
-// delete; verified).
+// Points one page's references at the recovered term and removes its ⚠ there.
+// Their ink is never touched (REQ-099).
 async function relinkRefsOnPage(
   filePath: string,
   refPage: number,

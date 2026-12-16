@@ -52,7 +52,8 @@ one thread"); a local session pushes to `STACK.md` and switches.
 | Change Request    | User requests new functionality or a change to existing behavior, or a change to the process itself (`PCR-NNN`) | Request description | CRS/ and BACKLOG.md updated; either fast-tracked (Implementation) or escalated (Feature) | `.claude/methods/change-request.md`    |
 | Feature *(sub-process only, see above — not a valid answer to "which process")* | Entered from Change Request step 3b (high impact) | Request description; CR file | Implemented feature; BACKLOG.md updated; CHANGES.md, DECISIONS.md, SPEC.md, TEST_CASES.md updated; commit | `.claude/methods/feature.md`           |
 | Implementation *(sub-process only, see above — not a valid answer to "which process")* | Entered from Feature step 6, Change Request step 3a, or Bug investigation step 9 | PLAN.md | Implemented code; PLAN.md marked up; commit per step | `.claude/methods/implementation.md`    |
-| Release           | User asks for a release                           | Codebase; CHANGES.md             | Reviewed code; updated README.md; release build                                                                          | `.claude/methods/release.md`           |
+| Release           | User asks for a release                           | Codebase; CHANGES.md             | Robustness-reviewed code; full test run; updated README.md; published release                                            | `.claude/methods/release.md`           |
+| Tech debt         | Early after a release is published                | Codebase on `main`               | Coherence and duplication findings; accepted ones logged as CRs                                                          | `.claude/methods/tech-debt.md`         |
 | Testing           | Before a release or after a non-trivial change    | TEST_CASES.md                    | All scenarios verified or entries updated                                                                                | `.claude/methods/testing.md`           |
 
 Follow the method for the active process step by step, impersonating the role indicated in the corresponding step (every time as 'senior', i.e., if you see the role is 'developer', impersonate a 'senior developer'). All roles are described in `.claude/roles.md`.
@@ -65,6 +66,7 @@ Follow the method for the active process step by step, impersonating the role in
 @.claude/methods/implementation.md
 @.claude/methods/build-and-deploy.md
 @.claude/methods/release.md
+@.claude/methods/tech-debt.md
 @.claude/methods/testing.md
 
 ---
@@ -246,7 +248,7 @@ this file wins over that.
   in the posted message, since the user never sees tool calls.
 - **Which process:** if the thread's brief names one, the first reply's
   banner enters it. Otherwise ask with a choice card (Bug investigation /
-  Change Request / Release / Testing / none) before starting.
+  Change Request / Release / Tech debt / Testing / none) before starting.
 - **"Stop and wait" steps are hard stops** — post, then wait for the
   user, even though the thread could carry on.
 - **👍 = yes.** The user's 👍 reaction on a reply answers yes to that

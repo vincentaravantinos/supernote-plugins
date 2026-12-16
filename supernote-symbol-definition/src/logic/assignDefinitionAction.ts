@@ -9,26 +9,14 @@ import {insertCopies} from './insertCopies';
 import {INK_NOT_COPIED_REFUSAL, INK_KEPT_FAILURE} from './refusals';
 import {resolveSymbolElementsOnPage} from './resolve';
 
-// Assigns (or, with an empty contentStrokes, unassigns — REQ-116) definition
-// content for an already-existing symbol (CR-025). contentStrokes must
-// already be filtered by the caller (index.ts) to exactly the strokes that
-// should become the new content — fresh ink and/or the symbol's own
-// previously-assigned content the user re-selected (REQ-115); the symbol's
-// own name ink is never included (REQ-105) — the caller uses that same
-// filtered set to decide the REQ-112/REQ-116 refuse-vs-confirm branch
-// before ever calling this.
+// Assigns a definition to a term, or detaches it (empty contentStrokes,
+// REQ-440). The caller (index.ts) has already filtered contentStrokes to the
+// strokes that become the definition.
 //
-// Unlike disambiguateDuplicateRef's in-place retag (safe because it
-// operates on elements freshly read via getElements), this must NOT
-// modifyElements the raw lasso selection directly — SDK_DOC.md: a lassoed
-// element's numInPage isn't guaranteed to match its getElements identity,
-// so modifyElements([lassoedElement]) can target the wrong slot and
-// silently fail to persist while still reporting success. Mirrors
-// defineAction's proven pattern instead: serialize the lasso strokes'
-// geometry, build fresh tagged copies at the same position (no
-// repositioning needed, hence the zero delta — unlike renameAction),
-// insert them, then delete the originals by their lasso numInPage (safe
-// for undragged ink, same as defineAction already relies on).
+// Never modifyElements the lasso's own elements: their numInPage may not
+// match getElements', so the write can hit another element and still report
+// success (SDK_DOC.md). Instead insert tagged copies, then delete the
+// originals (by lasso numInPage — safe for undragged ink).
 export async function assignDefinitionAction(
   filePath: string,
   page: number,
@@ -61,18 +49,15 @@ export async function assignDefinitionAction(
   }
 
   if (newEls.length > 0) {
-    // Insert new before delete (crash-safe ordering, same as defineAction);
+    // Insert before delete (crash-safe);
     // nothing is untagged or deleted unless every copy landed (B-102).
     const isContent = (el: any) => { const t = parseTag(el?.userData); return t.kind === 'defcontent' && t.id === symbolId; };
     const [landed] = await insertCopies(filePath, page, newEls, [{matches: isContent, copies: newEls.length}]);
     if (!landed) return INK_KEPT_FAILURE;
   }
 
-  // REQ-106/REQ-116: old content strokes not reselected into the new
-  // content (whether reassigning with different ink, or unassigning
-  // entirely) stop being definition content, but the user's own ink is
-  // never deleted for that alone — only its tag is stripped, matching
-  // disambiguateDuplicateRef's proven in-place modifyElements retag.
+  // REQ-106/119: old definition ink that isn't kept stays on the page as
+  // plain ink — only its tag goes.
   const keptOldNums = new Set(contentStrokes.map(el => el.numInPage as number));
   const discardedOldContent = oldContent.filter(t => !keptOldNums.has(t.numInPage));
   if (discardedOldContent.length > 0) {
@@ -84,8 +69,7 @@ export async function assignDefinitionAction(
     }
   }
 
-  // The raw lasso originals just rebuilt as freshly tagged copies (newEls)
-  // are deleted now that their copies exist — the ink survives via the copy.
+  // Their tagged copies exist now.
   if (contentStrokes.length > 0) {
     await PluginFileAPI.deleteElements(filePath, page, contentStrokes.map(el => el.numInPage as number));
   }
