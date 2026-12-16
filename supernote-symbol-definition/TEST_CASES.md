@@ -325,10 +325,10 @@ steps:
       - The reference on the other page shows the same combined ink.
       - The reference's left edge stays where it was; it grows to the right.
   - do: Press "Terms".
-    expect: The term's preview shows the old and the new ink, every stroke,
-      and no ≝ marker.
-  - Close the list. Write more new ink just left of the term, not touching
-    the ≝ marker.
+    expect: The term's preview shows the old and the new ink, every stroke, and no ≝
+      marker.
+  - Close the list. Write more new ink just left of the term, not touching the ≝
+    marker.
   - do: Lasso the term's ink, the ≝ marker, and the new ink together, press "Term
       Operations", choose "Redefine term".
     expect: None of the term's ink moves; it stays exactly where it was written.
@@ -336,7 +336,7 @@ steps:
     expect: The preview again shows all of the term's ink, every stroke, and no ≝
       marker.
 last_result:
-  date: 2026-12-15
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -346,8 +346,14 @@ last_result:
       note: null
     - status: pass
       note: null
-    - status: fail
-      note: the preview is not captured. Instead it says 'Term x page y'.
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -708,8 +714,12 @@ steps:
         that isn't known to be true), and the reference was still marked
         orphaned.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-16
+  checks:
+    - status: fail
+      note: it a popup said the term no longer exists
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1338,8 +1348,14 @@ steps:
   - do: Press "Terms" again and confirm the permission dialog appears again.
     expect: Shows the permission dialog again rather than doing nothing.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-16
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-040 — A permission granted in device settings works without restarting the plugin
@@ -1359,8 +1375,12 @@ steps:
       a reference to the term.
     expect: Inserts the reference normally, with no permission dialog.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-16
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1700,11 +1720,10 @@ steps:
     expect: The picker opens and says no terms are defined, in place of the list;
       "Find orphans", "Repair terms" and "Cancel" are there.
 last_result:
-  date: 2026-12-15
+  date: 2026-12-16
   checks:
-    - status: fail
-      note: more or less. The first press was blocked for a while, nothing was showing
-        at all. I had to press a second time.
+    - status: pass
+      note: null
 ```
 
 ### TC-055 — Repair terms gives lost links back
@@ -1712,19 +1731,24 @@ last_result:
 ```yaml
 id: TC-055
 title: Repair terms gives references back their link and brings off-page ones back
-traces_to: [REQ-162, REQ-163]
+traces_to:
+  - REQ-162
+  - REQ-163
 steps:
   - Have a term with references on its own page and on another page.
-  - On the other page, remove one reference's link by hand (lasso the
-    reference, delete its link with the device's link tool) — its ink stays,
-    no underline.
+  - On the other page, remove one reference's link by hand (lasso the reference,
+    delete its link with the device's link tool) — its ink stays, no underline.
   - do: Press "Terms", then "Repair terms".
     expect:
       - The reference is underlined again.
       - Tapping it goes to the term.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-16
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-056 — A redefine keeps references on the page
@@ -1770,12 +1794,13 @@ verification:
 ```yaml
 id: TC-058
 title: Picking an entry in a result list spotlights that reference on its page
-traces_to: [REQ-280]
+traces_to:
+  - REQ-280
 steps:
   - Have a term with references on two pages, and at least one orphaned
     reference to another term.
-  - do: Lasso the term's ≝ marker, press "Term Operations" (Find usages), tap
-      the entry for the reference on the other page.
+  - do: Lasso the term's ≝ marker, press "Term Operations" (Find usages), tap the
+      entry for the reference on the other page.
     expect: That page opens, and the spotlight's window is around exactly that
       reference, with the same margin a tapped term gets.
   - Tap anywhere to dismiss.
@@ -1783,8 +1808,12 @@ steps:
     expect: Its page opens, and the spotlight's window is around exactly that
       orphaned reference.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-16
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1804,8 +1833,9 @@ verification:
     - {method: test, manual: TC-058}
     - {method: test, automated: [repair-previews.test.ts, preview-capture.test.ts, rough-preview.test.ts, "shared-paths.test.ts — Repair terms restores previews via repairPreviews → captureTermPreview", "shared-paths.test.ts — redefine, recover and Repair capture a term preview via captureTermPreview"]}
     - {method: analysis, by: "DECISIONS.md 2026-12-09 — Verification argument: Repair terms previews; DECISIONS.md 2026-12-10 — B-090 (its Verification argument); DECISIONS.md 2026-12-15 — CR-068"}
-  argument: Restoring a lost link to an existing image is tested by hand
-    (TC-060). A term whose ink changed after a redefine with no preview
+  argument: Finding a term's existing image again is shared by recovery and
+    Repair terms (findPreviewPaths); it is tested by hand through recovery
+    (TC-060), and for Repair terms by repair-previews.test.ts. A term whose ink changed after a redefine with no preview
     is recaptured, tested by hand (TC-063); its capture is the
     same one Redefine uses (TC-008 checks the preview), its page jump the
     same one a result-list pick uses (TC-058), and the automated tests
@@ -1815,21 +1845,22 @@ verification:
 
 ---
 
-### TC-060 — Repair terms brings back previews lost with the term list
+### TC-060 — A renamed note keeps its terms' previews, Repair terms included
 
 ```yaml
 id: TC-060
-title: Repair terms brings back previews lost with the term list
+title: A renamed note's terms still show their previews, before and after Repair terms
 traces_to:
+  - REQ-100
+  - REQ-161
   - REQ-164
 steps:
-  - Open a note with at least one term. Close it, and rename it in the file
-    manager.
+  - Open a note with at least one term whose preview shows in the Terms list.
+    Close it, and rename it in the file manager.
   - do: Open the renamed note and press "Terms".
-    expect:
-      - A message says the term list was rebuilt.
-      - After closing it, the terms are listed as text ("Term 1 · page N"),
-        not as ink previews.
+    expect: A message says how many terms were found in the note and recovered.
+  - do: Dismiss the message.
+    expect: The Terms list shows every term with its ink preview.
   - Close the list and go to a page holding no term.
   - do: Press "Terms", then "Repair terms".
     expect:
@@ -1838,22 +1869,37 @@ steps:
   - do: Press "Terms".
     expect: Every term shows its ink preview.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-16
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
+
+---
 
 ### TC-061 — A button press over a reference doesn't also tap it
 
 ```yaml
 id: TC-061
-title: Pressing Terms or Term Operations over a reference doesn't make the reference react
+title: Pressing Terms or Term Operations over a reference doesn't make the
+  reference react
 traces_to:
   - REQ-505
   - REQ-385
 steps:
   - Define a term on page 1 and use it as a reference on page 2.
-  - Open the sidebar's plugin list and note where the "Terms" button sits. Close the list.
-  - Move the reference by lasso so it lies right under that spot. Turn to page 1 and back to page 2.
+  - Open the sidebar's plugin list and note where the "Terms" button sits. Close
+    the list.
+  - Move the reference by lasso so it lies right under that spot. Turn to page 1
+    and back to page 2.
   - do: Open the plugin list and finger-tap "Terms" straight away.
     expect:
       - The term list opens.
@@ -1864,13 +1910,28 @@ steps:
       - The term list opens.
       - No jump to page 1, no spotlight, no "This term no longer exists" message.
   - Close the term list.
-  - Lasso a few strokes so the lasso toolbar's "Term Operations" button lies right over the reference (move the lasso box if needed).
+  - Lasso a few strokes so the lasso toolbar's "Term Operations" button lies
+    right over the reference (move the lasso box if needed).
   - do: Finger-tap "Term Operations".
     expect: No jump to page 1, no spotlight, no "This term no longer exists" message.
   - Close whatever Term Operations opened.
   - do: Finger-tap the reference itself.
     expect: The note opens page 1 and shows the spotlight.
-last_result: null
+last_result:
+  date: 2026-12-16
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1931,26 +1992,40 @@ title: Define and redefine refuse ink that leaves no room for the ≝ on the rig
 traces_to:
   - REQ-014
 steps:
-  - On a blank page, write a short word whose last stroke touches the right
-    edge of the page.
+  - On a blank page, write a short word whose last stroke touches the right edge
+    of the page.
   - do: Lasso it and press "Term Operations".
     expect:
-      - A message says the ink is too close to the right edge and asks to
-        lasso it again and move it further left.
+      - A message says the ink is too close to the right edge and asks to lasso
+        it again and move it further left.
       - The ink is unchanged, with no ≝ and no underline.
-  - Clear the lasso, lasso the word again and drag it about 2 cm to the left.
+  - Clear the lasso, lasso the word again and drag it about 0.5 cm to the left.
   - do: Press "Term Operations".
     expect: The word becomes a term, its ≝ to the right of the ink, not touching it.
   - Write a few strokes touching the right edge of the page.
-  - do: Lasso them together with the term's ≝ and press "Term Operations",
-      choosing "Redefine term" if asked.
+  - do: Lasso them together with the term's ≝ and press "Term Operations", choosing
+      "Redefine term" if asked.
     expect:
       - The same message as above is shown.
       - The term's ink is unchanged.
   - Clear the lasso. Lasso the same new strokes with the ≝ again and drag them
-    about 2 cm to the left.
-  - do: Press "Term Operations" (choosing "Redefine term" if asked), then
-      press "Terms".
+    about 0.5 cm to the left.
+  - do: Press "Term Operations" (choosing "Redefine term" if asked), then press
+      "Terms".
     expect: The term's preview shows the new strokes, without the ≝.
-last_result: null
+last_result:
+  date: 2026-12-16
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
