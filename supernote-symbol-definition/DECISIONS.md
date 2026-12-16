@@ -1927,3 +1927,33 @@ right page edge for the ≝ to sit right of it (REQ-014), before any write.
 **Constraint**: the host selects any text box the lasso rect touches
 (SDK_DOC), and the clamped ≝ came within the preview lasso's reach.
 Terms that are already near the edge keep their clamped ≝.
+
+---
+
+## 2026-12-15 — CR-068 Term previews: a rough preview beats none
+
+**Decision**: `captureLassoPreview` captures whenever the plugin's own
+lasso selected at least one of the term's strokes, even if the selection
+also holds other elements (the ≝, nearby ink) or misses a stroke. It
+saves no preview only when the lasso selected nothing (the image would be
+the lasso already active — possibly unrelated ink) or none of the term's
+strokes (e.g. only the ≝). Replaces B-090's exact-selection guard; B-090's
+margin and shared `captureTermPreview` stay. A rough image is saved as `preview_<id>_rough.png`; Repair terms
+treats it as missing and retakes it (keeping it if the retake fails);
+saving one variant deletes the other.
+
+**Alternatives rejected**: keep the exact-selection guard (user, CR-068:
+no preview leaves the user with no clue what the term is — worse than a
+slightly wrong one); capture any non-empty selection (an image of only
+the ≝ or of other ink tells the user nothing about the term).
+
+**Constraint**: B-090 showed the image is exactly the selection, and
+the host's wider box on some strokes keeps them out of any lasso; so a
+rough image is the best available in those cases.
+
+**Verification argument**: `test/actions/rough-preview.test.ts` covers
+the rule (≝ caught → saved; stroke missed → saved; none of the term's
+strokes or nothing selected → none; Repair retakes a rough preview and
+keeps it if still rough). TC-063 checks the retake by hand. The host side is the same
+`generateLassoPreview` call as before (TC-008/009); one manual check of a
+rough capture on-device (≝ caught near the right edge, B-098's case).
