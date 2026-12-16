@@ -124,7 +124,7 @@ export async function onMotionDown(): Promise<void> {
 }
 
 // REQ-035: doesn't suggest tapping again — confirmed not to help (B-070).
-const NOT_LANDED_MESSAGE = "Couldn't confirm arrival — try Repair terms, or deactivate and reactivate the plugin.";
+const NOT_LANDED_MESSAGE = "Couldn't confirm arrival — try Repair Terms, or deactivate and reactivate the plugin.";
 
 // Called from index.js for every finger ACTION_UP: the gesture is complete,
 // so the native element list is stable. A page change since finger-down
@@ -729,7 +729,7 @@ export async function handleInspectOrphansButton(): Promise<void> {
     await PluginManager.showPluginView();
     viewShown = true;
 
-    console.log(`${LOG} Find orphans build=${BUILD_TAG}`);
+    console.log(`${LOG} sidebar "Inspect Orphans" fired build=${BUILD_TAG}`);
     const out = await showResultList(() => cachedOrphans(filePath), () => gatherOrphans(filePath));
     resultMessage = out.message;
     if (out.viewClosed) viewShown = false;
@@ -776,7 +776,7 @@ export async function handleRepairButton(): Promise<void> {
     await PluginManager.showPluginView();
     viewShown = true;
 
-    console.log(`${LOG} Repair terms build=${BUILD_TAG}`);
+    console.log(`${LOG} sidebar "Repair Terms" fired build=${BUILD_TAG}`);
     // REQ-160/161: the full scan, on demand.
     const {table: repaired} = await ensureHealthy(filePath, {forceFullScan: true});
     // REQ-162 (CR-058): every reference that lost its link gets it back.
