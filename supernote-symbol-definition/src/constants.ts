@@ -29,17 +29,21 @@ export const ELEMENT_TYPES = {
 };
 
 // ---- userData tag prefixes -----------------------------------------------
-// TD_DEF:    + JSON({v,id,name})     → term anchor stroke (first of term ink)
+// TD_DEF:    + <id>                  → term anchor stroke (first of term ink)
 // TD_DEFM:   + <id>                  → other strokes of the same term
+// TD_DEFMARK:+ <id>                  → the ≝ next to a term
 // TD_REF:    + <id>:<refId>          → every stroke of one reference instance
+// TD_REFPAD: + <id>:<refId>          → a reference's padding dot (CR-041); kept apart from TD_REF so recovery
+//                                      doesn't take it for ink (B-072)
 // TD_REFLINK:+ <id>:<refId>          → the stroke link (underline) for one reference instance
 // TD_DEFLINE:+ <id>                  → the purely-visual underline below a term
-// TD_DEFCONTENT:+ <id>               → a term's assigned definition (CR-025), distinct from its own TD_DEF/TD_DEFM ink
+// TD_DEFCONTENT:+ <id>               → a term's assigned definition (CR-025)
+// TD_WARN:   + <id>:<refId>          → the ⚠ next to an orphaned reference
 export const TAG_DEF      = 'TD_DEF:';
 export const TAG_DEFM     = 'TD_DEFM:';
 export const TAG_DEFMARK  = 'TD_DEFMARK:';
 export const TAG_REF      = 'TD_REF:';
-export const TAG_REFPAD   = 'TD_REFPAD:'; // CR-041/B-072: reference-only padding dot — distinct from TAG_REF so it's excluded from "this reference's own ink" wherever that must NOT include the synthetic dot (recovery), while still resolvable alongside TAG_REF wherever it must (insert, redefine rebuild, disambiguation)
+export const TAG_REFPAD   = 'TD_REFPAD:';
 export const TAG_REFLINK  = 'TD_REFLINK:';
 export const TAG_DEFLINE  = 'TD_DEFLINE:';
 export const TAG_DEFCONTENT = 'TD_DEFCONTENT:';
@@ -47,8 +51,7 @@ export const TAG_WARN     = 'TD_WARN:';
 
 export const SCHEMA_V = 1;
 
-// ≝ definition marker TEXT element — same proven sizing as collapse_expand icon.
-// ≝ renders as "def" over a bar (clearer than ≜'s triangle); confirmed on-device.
+// ≝ TEXT element next to a term (chosen over ≜: clearer on the device).
 export const DEFMARK_GLYPH     = '≝';
 export const DEFMARK_FONT_SIZE = 40;
 export const DEFMARK_SIZE      = 50; // px

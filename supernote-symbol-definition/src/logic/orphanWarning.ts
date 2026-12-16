@@ -39,9 +39,8 @@ export function refInstancesOnPage(elements: any[]): RefInstance[] {
     for (const n of controlNums) covered.add(n);
     instances.push({symbolId: tag.id, refId: tag.refId, reflinkNumInPage: el.numInPage, controlNums, strokes});
   }
-  // A "ref" stroke no link claims (shouldn't normally happen — every
-  // reference is created with both) — grouped by tag, so a warning is
-  // never silently dropped.
+  // "ref" strokes no link claims (a lost link) — grouped by tag, so a warning
+  // is never silently dropped.
   const byTag = new Map<string, RefInstance>();
   for (const el of elements) {
     const tag = parseTag(el?.userData);
@@ -140,11 +139,7 @@ async function markOrphansOnPage(
   return inserted;
 }
 
-// CR-030: pageIdx/totalPages let the per-instance progress text below
-// also name the page ordinal ("...on page X of Y"), mirroring the
-// existing "reference N of M on page X of Y" pattern used by
-// renameAction.ts/recoverOrphanAction.ts — the caller (resultLists.ts's
-// gatherOrphans) already knows these two numbers from its own page loop.
+// pageIdx/totalPages are for the progress text (CR-030).
 export async function checkOrphanedRefs(
   filePath: string,
   page: number,

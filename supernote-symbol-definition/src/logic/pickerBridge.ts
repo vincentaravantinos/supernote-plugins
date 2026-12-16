@@ -22,16 +22,13 @@ export interface HighlightRect {
 interface PickerState {
   mode: Mode;
   symbols: SymbolRecord[];
-  // Set fresh each time the picker opens (B-017): appended to preview image
-  // URIs so React Native's image cache reloads from disk instead of
-  // serving a stale decode from before a rename overwrote the same file.
+  // New each time the picker or a list opens (B-017): appended to image URIs,
+  // or React Native shows its cached copy of a rewritten file.
   cacheBust: number;
   message: string;
   // CR-025: 1 rect (symbol's own ink) or 2 (own ink + definition content).
   highlightRects: HighlightRect[];
-  // Label for the 'confirm' mode's affirmative button — the action being
-  // confirmed differs per caller (e.g. "Create definition", "OK"), unlike
-  // Cancel which is always the same.
+  // Names what confirming does.
   confirmLabel: string;
   results: ResultList | null;
   // CR-054: the Term Operations choice (REQ-370).
@@ -59,17 +56,8 @@ function setState(next: Partial<PickerState>) {
 
 export function getPickerState(): PickerState { return state; }
 
-// B-022 recurrence, 2026-07-30: confirmed on-device that showBusy() (and
-// any other setState call) can happen before App.tsx's component has
-// finished mounting and registered its listener here — on a cold
-// plugin-process start, mounting can take upward of 20s, and every
-// state change before that point was previously just lost (nothing was
-// listening, so nothing re-rendered). Sync immediately on registration —
-// the component's own first render already reads getPickerState() fresh,
-// but the *native* reveal needs the render commit to actually happen,
-// which needs this callback to fire at least once. Confirmed this is not
-// specific to any one call site — it's whichever operation happens to be
-// the first one in a fresh process, regardless of which button it is.
+// B-022: on a cold start mounting can take 20 s, and an operation may set the
+// state before App listens here. Call back at once, so that state renders.
 export function setPickerListener(fn: (() => void) | null): void {
   _listener = fn;
   fn?.();
@@ -79,17 +67,13 @@ export function showBusy(): void { setState({mode: 'busy', symbols: [], message:
 
 export function setIdle(): void { setState({mode: 'idle', symbols: []}); }
 
-// CR-017: update the busy indicator's own sub-text (e.g. page-by-page
-// scan progress) without changing anything else about its state. No-op
-// unless the UI is actually showing the busy indicator right now — safe
-// to call unconditionally from deep inside a scan that may or may not be
-// running under a visible busy indicator.
+// CR-017: progress text. No-op unless the busy indicator is showing, so any
+// scan can call it.
 export function updateBusyText(text: string): void {
   if (state.mode === 'busy') setState({message: text});
 }
 
-// Show the Terms picker (CR-055) and return a Promise that resolves with the
-// chosen term's id, Find orphans / Repair terms, or null if cancelled.
+// Resolves with the chosen term's id, a button's action, or null (cancelled).
 export function openPicker(symbols: SymbolRecord[]): Promise<PickerChoice> {
   setState({mode: 'picker', symbols, cacheBust: Date.now()});
   return new Promise(resolve => { _resolve = resolve; });
@@ -111,7 +95,7 @@ export function reassertPenBlock(mode: Mode): void {
   setTimeout(send, 300);
 }
 
-// Called from App.tsx when the user taps a symbol row or Cancel.
+// Picker: a term row, or Cancel (null).
 export function selectSymbol(id: string | null): void {
   const resolve = _resolve;
   _resolve = null;
@@ -127,24 +111,18 @@ export function chooseAction(action: 'orphans' | 'repair'): void {
   resolve?.({action});
 }
 
-// Show a result/info message in the plugin's own view (not a native dialog —
-// tapping a native dialog's OK button with the pen leaves a stray ink mark on
-// the page underneath, B-026/B-036) and return a Promise that resolves once
-// the user dismisses it.
+// In our own view, not a native dialog: a pen tap on its OK leaves ink on the
+// page (B-026/B-036). Resolves once dismissed.
 export function showMessage(text: string): Promise<void> {
   setState({mode: 'message', message: text});
   return new Promise(resolve => { _resolveMessage = resolve; });
 }
 
-// CR-021: a purely informational, self-dismissing notice — no button, no
-// promise to await. The caller (index.ts's showBusyNotice) owns clearing
-// it via its own timer, checking the mode is still 'notice' first so a
-// newer operation that has since taken over isn't clobbered.
+// CR-021: self-dismissing; index.ts's showBusyNotice owns the timer.
 export function showNotice(text: string): void {
   setState({mode: 'notice', message: text});
 }
 
-// Called from App.tsx when the user taps the message's OK button.
 export function dismissMessage(): void {
   const resolve = _resolveMessage;
   _resolveMessage = null;
@@ -152,16 +130,12 @@ export function dismissMessage(): void {
   resolve?.();
 }
 
-// Show a yes/no confirmation in the plugin's own view (CR-004) and return a
-// Promise that resolves true (confirmed) or false (cancelled). confirmLabel
-// names the affirmative action (e.g. "Create definition", "OK") — Cancel is
-// always the same, but what confirming actually does varies per caller.
+// Resolves true (confirmed) or false (cancelled).
 export function showConfirm(text: string, confirmLabel = 'OK'): Promise<boolean> {
   setState({mode: 'confirm', message: text, confirmLabel});
   return new Promise(resolve => { _resolveConfirm = resolve; });
 }
 
-// Called from App.tsx when the user taps the confirm button or Cancel.
 export function resolveConfirm(result: boolean): void {
   const resolve = _resolveConfirm;
   _resolveConfirm = null;
@@ -169,10 +143,7 @@ export function resolveConfirm(result: boolean): void {
   resolve?.(result);
 }
 
-// Show the go-to-definition highlight frame(s) as a plugin-view overlay
-// (CR-018; CR-025: 1 or 2 rects) and return a Promise that resolves once
-// dismissed (tap anywhere, or an external dismissHighlightIfShowing()
-// preemption).
+// The spotlight: 1 or 2 rects (CR-025). Resolves once dismissed.
 export function showHighlight(rects: HighlightRect[]): Promise<void> {
   setState({mode: 'highlight', highlightRects: rects});
   return new Promise(resolve => { _resolveHighlight = resolve; });
@@ -192,7 +163,6 @@ export function openChoice(choices: TermOpOption[]): Promise<TermOp | null> {
   return new Promise(resolve => { _resolveChoice = resolve; });
 }
 
-// Called from App.tsx when the user taps an operation or Cancel.
 export function chooseOperation(op: TermOp | null): void {
   const resolve = _resolveChoice;
   _resolveChoice = null;
@@ -200,7 +170,6 @@ export function chooseOperation(op: TermOp | null): void {
   resolve?.(op);
 }
 
-// Called from App.tsx when the user taps an entry, Refresh, or Close.
 export function chooseResult(choice: ResultChoice): void {
   const resolve = _resolveResults;
   _resolveResults = null;
@@ -208,9 +177,6 @@ export function chooseResult(choice: ResultChoice): void {
   resolve?.(choice);
 }
 
-// Called from App.tsx on tap, or from highlightManager.ts when a different
-// operation preempts a still-showing highlight. Safe to call when nothing is
-// pending/showing (mirrors cancelPending()'s tolerance).
 export function dismissHighlight(): void {
   const resolve = _resolveHighlight;
   _resolveHighlight = null;
@@ -218,24 +184,15 @@ export function dismissHighlight(): void {
   resolve?.();
 }
 
-// True while something is genuinely waiting on a tap right now (B-039):
-// the one condition that makes a torn-down view provably unrecoverable
-// (nothing can ever resolve `_resolve`/`_resolveMessage`/`_resolveConfirm`
-// again once the view is gone) — as opposed to still-running background
-// work, which isn't gated by view visibility and may yet finish on its own.
+// True while a pop-up waits for a tap. Only then is a torn-down view
+// unrecoverable (B-039); background work may still finish by itself.
 export function isAwaitingInput(): boolean {
   return _resolve !== null || _resolveMessage !== null || _resolveConfirm !== null || _resolveHighlight !== null || _resolveResults !== null || _resolveChoice !== null;
 }
 
-// Called by the toolbar handlers in src/index.ts (B-039) when a new press
-// finds the previous invocation specifically caught awaiting the
-// picker/message — the native host tears down the plugin's view on its
-// own (e.g. on screen sleep) without telling our JS, orphaning that wait
-// forever since nothing can ever tap a row or OK again once the view is
-// gone. Resolve whatever's pending as a cancellation, same as the user
-// tapping Cancel/OK, so the caller's await unblocks and its own cleanup
-// runs instead of hanging indefinitely. Safe to call when nothing is
-// pending.
+// Resolves whatever pop-up is pending as cancelled, so its caller's cleanup
+// runs (B-039: after the tablet tore down the view, no tap ever will). Safe
+// when nothing is pending.
 export function cancelPending(): void {
   const resolve = _resolve;
   _resolve = null;

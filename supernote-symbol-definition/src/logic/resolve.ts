@@ -9,10 +9,8 @@ export interface TaggedElement {
   tag: ParsedTag;
 }
 
-// Note: PluginFileAPI.getElements has reversed argument order vs. all other
-// file APIs: getElements(page, notePath) — see SDK_DOC. Shared here since
-// most logic/*.ts files need it; symbolTable.ts's getElementsTimeout is a
-// distinct, timeout-guarded variant, not a duplicate of this one.
+// PluginFileAPI.getElements takes (page, notePath) — reversed vs. every other
+// file API (SDK_DOC.md). symbolTable.ts adds a timeout and retries.
 export function getElements(filePath: string, page: number) {
   return PluginFileAPI.getElements(page, filePath) as Promise<any>;
 }
@@ -39,19 +37,12 @@ export async function getElementsUntil(
 }
 
 export interface CheckedSymbolElements {
-  // false = the underlying getElements call itself failed — could not
-  // check at all. Distinct from success:true with an empty elements
-  // array, which means the call succeeded and genuinely found nothing
-  // (B-052: these two were previously indistinguishable to callers).
+  // false = the read itself failed; true + empty = nothing there (B-052).
   success: boolean;
   elements: TaggedElement[];
 }
 
-// Same as resolveSymbolElementsOnPage, but also reports whether the
-// underlying read actually succeeded — most callers don't need this
-// distinction (an API failure and "genuinely not found" are both
-// harmless to treat as "nothing here" for them), but a caller deciding
-// whether a definition is confirmed missing vs. merely unknown does.
+// For callers that must tell "confirmed missing" from "couldn't check".
 export async function resolveSymbolElementsOnPageChecked(
   filePath: string,
   page: number,
@@ -77,8 +68,7 @@ export async function resolveSymbolElementsOnPageChecked(
   return {success: true, elements: out};
 }
 
-// Return all elements on a page that belong to a specific symbol (by id),
-// filtered by tag kind ('def' | 'defm' | 'ref').
+// Same, but a failed read counts as "nothing here".
 export async function resolveSymbolElementsOnPage(
   filePath: string,
   page: number,
@@ -88,10 +78,7 @@ export async function resolveSymbolElementsOnPage(
   return (await resolveSymbolElementsOnPageChecked(filePath, page, symbolId, kinds)).elements;
 }
 
-// Return all reference strokes for a specific refId on a page — including
-// its TD_REFPAD padding dot (B-072), since this is used to find "this
-// reference instance's own ink" for Link controlTrailNums, which must
-// cover the dot too.
+// One reference's strokes, including its padding dot (TD_REFPAD).
 export async function resolveRefInstanceOnPage(
   filePath: string,
   page: number,
@@ -115,11 +102,8 @@ export async function resolveRefInstanceOnPage(
   return out;
 }
 
-// Return just the stroke elements covered by one specific reflink
-// instance's own controlTrailNums (B-042) — used where several
-// copy-pasted, not-yet-disambiguated duplicates share one refId and
-// `resolveRefInstanceOnPage` would otherwise return every copy's
-// strokes at once instead of a single representative instance's.
+// One link's own strokes — unlike resolveRefInstanceOnPage, which returns
+// every pasted copy sharing the refId (B-042).
 export async function resolveReflinkInstanceStrokes(
   filePath: string,
   page: number,

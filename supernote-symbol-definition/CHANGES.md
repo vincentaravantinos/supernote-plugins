@@ -1,70 +1,8 @@
 # Changes
 
-## Unreleased
+## v1.0.2
 
-- Changed: tapping a reference does a little less work before showing the
-  term (removed leftovers of older versions).
-- Changed: when the plugin can't take a clean picture of a term's ink
-  (e.g. the ≝ sits right against it), the Terms list now shows a rough
-  preview instead of none. Repair terms tries again for a clean one.
-- Changed: a term whose ink ends too close to the right edge of the page
-  is no longer defined or redefined, because its ≝ wouldn't fit and its
-  preview could go missing. A message asks you to lasso the ink again and
-  move it further left.
-- Fixed: after a redefine that couldn't save a new preview, Repair terms
-  no longer brings back the term's old preview; it captures the current ink.
-- Fixed: redefining a term by adding ink on its right no longer moves the
-  whole term, and the Terms list keeps showing its preview. References now
-  keep their left edge and grow to the right.
-- Changed: when the plugin recovers the terms of a copied note, the
-  Terms list now shows their previews right away. If a preview can't be
-  found (e.g. the note came from another tablet), the message tells you
-  to press Repair terms.
-- Changed: when you tap a reference to a term that was moved, the
-  "Working…" box now says what it is doing (looking for the term, then
-  updating its references), and updating many references is much faster.
-- Changed: tapping a reference whose term you moved to another page now
-  takes you straight to the term and shows the spotlight, instead of
-  asking you to tap again. Every other reference to that term is
-  updated at the same time. The term's old page may show briefly first.
-- Fixed: tapping a reference near its right end could jump to the term
-  without showing the spotlight.
-- Changed: recreating an orphaned term now asks with clearer wording —
-  it says the term is an orphan and that the recreated term goes in the
-  middle of the page.
-- Fixed: tapping an orphaned reference a second time could add a second
-  ⚠ marker beside it. Each orphaned reference now gets exactly one ⚠,
-  always in the same place — including a reference you copy-pasted by
-  hand, whose copy gets its own.
-- Fixed: tapping a reference sometimes did nothing beyond the jump —
-  no spotlight, and for a deleted term no "This term no longer exists"
-  message or ⚠ marker.
-- Fixed: pressing **Terms** (or **Term Operations**) with a reference or
-  a term lying under the button could also trigger that reference — a
-  jump, a spotlight, or "This term no longer exists" — instead of just
-  the button.
-- Fixed: after redefining a term, its preview in the Terms list could
-  show the ≝ marker, miss strokes, or show only a dot. It now shows
-  exactly the term's ink — or, if the tablet won't allow a clean
-  picture (new ink written right into the ≝), the term's name as text.
-- **Repair terms** now also gives a term its ink preview back in the
-  Terms list when it went missing.
-- Fixed: after inserting or deleting a page, tapping a reference on a
-  later page could navigate without showing the spotlight.
-- Picking an entry in the Find usages or Find orphans list now also
-  spotlights that reference on its page.
-- Fixed: an operation could stay stuck on "Working…" forever when the
-  tablet didn't finish reloading the note; it now carries on.
-- Fixed: redefining a term could occasionally make a reference on the
-  term's own page disappear.
-- Fixed: references could lose their link (underline and tap-to-jump) after
-  redefining a term, recovering one, or copy-pasting a reference. Every
-  link is now checked after it's written and retried if needed.
-- **Repair terms** now also gives every reference that lost its link a
-  working link again, and brings back references that had slipped off
-  the page.
-- Fixed: references crept a little on every redefine and could end up past
-  the page edge, where they couldn't be seen or tapped.
+### New
 - **One lasso button, "Term Operations"**, replaces "(Re)Define Term",
   "Assign Definition" and "Find Usages". It does what fits your selection:
   plain handwriting is defined right away; with a term in the selection,
@@ -72,38 +10,61 @@
   definition, find usages).
 - **One toolbar button, "Terms"**, replaces "Insert Reference", "Find
   Orphans" and "Repair Terms". It opens the term picker as before; **Find
-  orphans** and **Repair terms** are buttons below the list. The picker
-  now also opens in a note with no terms yet.
-- New: **Detach definition** — the definition's ink stays on the page as
-  ordinary writing. No confirmation needed anymore.
+  orphans** and **Repair terms** are buttons below the list.
+- **Find orphans** and **Find usages** show their results in a pop-up
+  list instead of adding a report page to your note. Tap an entry to go to
+  that reference and spotlight it. Reopening a list is instant;
+  **Refresh** rescans the note. Report pages created by earlier versions
+  stay in your note — delete them by hand if you no longer need them.
+- **Repair terms** also gives references that lost their link a working
+  link again, brings back references that slipped off the page, and
+  restores missing previews in the Terms list.
 - To shrink a term, select the strokes to keep (with or without erasing
   the others by hand first) and choose "Redefine (keep only selected
   strokes)".
-- **Find Orphans** and **Find Usages** now show their results in a pop-up
-  list instead of adding a report page to your note. Each entry shows the
-  reference with the writing around it; tap it to go to that page.
-- Reopening a list is instant. It shows when it was last updated, and
-  **Refresh** rescans the note. Recovering an orphan, inserting a
-  reference or redefining a term updates the lists automatically.
-- Report pages created by earlier versions are left untouched — delete
-  them by hand if you no longer need them.
-- Fixed: a reference on the page you're on could end up without its
-  underline and tap-to-jump — after inserting it, or after redefining its
-  term.
-- Fixed: on some references the ⚠ orphan marker appeared above and to
-  the right of the reference instead of next to it, and tapping such a
-  reference didn't respond. Markers already placed in the wrong spot stay
-  where they are — erase them by hand.
-- Fixed: tapping the plugin's pop-ups with the pen (e.g. Cancel or a term
-  in Insert Reference) could leave a small dot on the page underneath.
-- Fixed: recovering an orphaned term removed the links from its
-  references — their writing stayed, but no longer led anywhere. They now
-  point at the recovered term.
-- Fixed: right after defining a term, tapping it sometimes did nothing
-  until you left the page and came back.
-- Fixed: tapping a reference sometimes didn't take you to its term until
-  you reopened the note. The plugin now goes there itself when that
-  happens.
+
+### Changed
+- Tapping a reference whose term you moved to another page takes you
+  straight to the term, instead of asking you to tap again. Every other
+  reference to that term is updated at the same time. The term's old page
+  may show briefly first.
+- **Detach definition** is now its own option and no longer asks for
+  confirmation. The definition's ink stays on the page as ordinary
+  writing.
+- A term whose ink ends too close to the right edge of the page is no
+  longer defined or redefined, because its ≝ wouldn't fit. A message asks
+  you to move the ink further left.
+- When the plugin recovers the terms of a copied note, the Terms list
+  shows their previews right away. If one can't be found (e.g. the note
+  came from another tablet), a message tells you to press Repair terms.
+
+### Fixed
+- References could lose their underline and tap-to-jump after being
+  inserted or copy-pasted, after redefining their term, or after
+  recovering an orphaned term.
+- References crept a little on every redefine and could end up past the
+  page edge, where they couldn't be seen or tapped.
+- Redefining a term could make a reference on the term's own page
+  disappear.
+- Redefining a term by adding ink on its right moved the whole term.
+- After a redefine, a term's preview in the Terms list could show the ≝,
+  miss strokes, or go missing. When a clean picture isn't possible, the
+  list now shows a rough one.
+- Tapping a reference sometimes didn't take you to its term until you
+  reopened the note.
+- Tapping a reference near its right end, or after inserting or deleting
+  a page, could jump to the term without showing the spotlight.
+- Right after defining a term, tapping it sometimes did nothing until you
+  left the page and came back.
+- The ⚠ orphan marker could appear away from its reference, and a second
+  one could be added. Each orphaned reference now gets exactly one, right
+  beside it. Markers already misplaced stay where they are — erase them
+  by hand.
+- Pressing a plugin button with a reference or a term lying under it
+  could also trigger that reference or term.
+- Tapping the plugin's pop-ups with the pen could leave a small dot on
+  the page underneath.
+- An operation could stay stuck on "Working…" forever.
 
 ## v1.0.1
 

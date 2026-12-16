@@ -25,7 +25,7 @@ export async function findPreviewPaths(table: SymbolTable): Promise<{
   const restored = new Map<string, string>();
   const missing: Array<{id: string; defPage: number}> = [];
   for (const sym of table.symbols) {
-    // Same file name capturePreviewPng always writes.
+    // The clean image's file name (capturePreviewPng).
     const candidate = sym.previewPath ?? `${pluginDir}/preview_${sym.id}.png`;
     // CR-068: a rough preview stays linked but counts as missing, so
     // Repair terms tries a clean capture (keeping it if that fails).
