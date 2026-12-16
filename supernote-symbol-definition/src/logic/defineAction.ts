@@ -4,8 +4,9 @@ import {LOG, ELEMENT_TYPES} from '../constants';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
 import {
   serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl,
-  emrBboxToScreenRect, getPageSizeOrDefault, capturePreviewPng,
+  emrBboxToScreenRect, getPageSizeOrDefault, capturePreviewPng, defMarkFitsRight,
 } from '../utils/elementSerializer';
+import {RIGHT_EDGE_REFUSAL} from './refusals';
 import {upsertSymbol} from './symbolTable';
 import {invalidatePage} from './refRectCache';
 
@@ -37,6 +38,11 @@ export async function defineAction(
   const validStrokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
   if (validStrokes.length === 0) return 'Failed to read stroke data.';
 
+  // REQ-014: no room for the ≝ right of the ink → refuse before any write.
+  const emrBbox    = strokesBoundingBoxEMR(validStrokes, pageSize);
+  const screenRect = emrBbox ? emrBboxToScreenRect(emrBbox, pageSize, 0) : null;
+  if (screenRect && !defMarkFitsRight(screenRect, pageSize)) return RIGHT_EDGE_REFUSAL;
+
   // 3. Capture lasso preview PNG while the lasso is still active.
   const previewPath = await capturePreviewPng('defineAction', id);
 
@@ -54,10 +60,6 @@ export async function defineAction(
   if (newEls.length === 0) return 'Failed to build replacement strokes.';
 
   // 6b. Build ≝ marker and batch it into the same insertElements call.
-  const emrBbox   = strokesBoundingBoxEMR(validStrokes, pageSize);
-  const screenRect = emrBbox
-    ? emrBboxToScreenRect(emrBbox, pageSize, 0)
-    : null;
   const markEl = screenRect ? await buildDefMarkEl(id, screenRect, page, pageSize) : null;
   if (markEl) newEls.push(markEl);
 

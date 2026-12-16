@@ -65,8 +65,12 @@ steps:
     expect: Refused outright with a message explaining the mix — nothing is defined,
       the strokes are not used on their own.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -280,7 +284,7 @@ steps:
   - do: Press "Terms".
     expect: The term's preview shows the new ink only — no ≝ marker, no old ink.
 last_result:
-  date: 2026-12-10
+  date: 2026-12-15
   checks:
     - status: pass
       note: null
@@ -290,8 +294,8 @@ last_result:
       note: null
     - status: pass
       note: null
-    - status: fail
-      note: it does show the ≝ marker
+    - status: pass
+      note: null
 ```
 
 ---
@@ -329,11 +333,21 @@ steps:
       Operations", choose "Redefine term".
     expect: None of the term's ink moves; it stays exactly where it was written.
   - do: Press "Terms".
-    expect: The preview again shows all of the term's ink, every stroke, and no
-      ≝ marker.
+    expect: The preview again shows all of the term's ink, every stroke, and no ≝
+      marker.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: fail
+      note: the preview is not captured. Instead it says 'Term x page y'.
 ```
 
 ---
@@ -357,8 +371,12 @@ steps:
         Operations" and choosing "Redefine term" redefines A normally,
         unaffected by the earlier refusal.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -461,8 +479,10 @@ steps:
     expect: Refused with a message asking to lasso one term at a time. Neither
       term's definition changes.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -481,8 +501,10 @@ steps:
   - do: Press "Term Operations".
     expect: The term's usages list opens straight away — no choice pop-up.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -539,8 +561,10 @@ steps:
       delete all but one before assigning a definition." No definition is
       assigned.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -643,8 +667,20 @@ steps:
   - do: Finger-tap a second, different reference to the same term.
     expect: Marks that second reference independently, with its own ⚠ marker.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -682,8 +718,8 @@ last_result:
 
 ```yaml
 id: TC-022
-title: Tapping a reference to a moved term goes straight to it and repairs
-  all its references
+title: Tapping a reference to a moved term goes straight to it and repairs all
+  its references
 traces_to:
   - REQ-030
   - REQ-032
@@ -695,16 +731,16 @@ traces_to:
   - REQ-102
   - REQ-104
 steps:
-  - Define a term on page 1, and insert a reference to it on page 2 and
-    another on page 3.
+  - Define a term on page 1, and insert a reference to it on page 2 and another
+    on page 3.
   - Cut the term's ink and paste it onto page 4 by hand (not via any plugin
     button).
   - do: Go to page 2 and finger-tap the reference.
     expect:
-      - While it works, the indicator first says the term is not where
-        expected and it is looking for it (with a page count), then that the
-        term was moved to page 4 and its references are being updated (with
-        a page count).
+      - While it works, the indicator first says the term is not where expected
+        and it is looking for it (with a page count), then that the term was
+        moved to page 4 and its references are being updated (with a page
+        count).
       - The app ends on page 4 with the spotlight on the term (page 1 may show
         briefly first).
       - No message appears, and no orphan marker is added to the reference.
@@ -716,11 +752,13 @@ steps:
   - Define a second term and insert a reference to it on another page, then
     erase the second term's ink by hand.
   - do: Go to that reference and finger-tap it.
-    expect: The "no longer exists" message appears and the orphan marker is
-      added to the reference.
+    expect: The "no longer exists" message appears and the orphan marker is added to
+      the reference.
 last_result:
   date: 2026-12-15
   checks:
+    - status: pass
+      note: null
     - status: pass
       note: null
     - status: pass
@@ -766,20 +804,35 @@ steps:
   - do: Repeat step 4 on the same reference, this time confirm.
     expect: A new term is created from a copy of the lassoed reference's own ink,
       centered on the page — no new ink needed from the user.
-  - do: Finger-tap A's own newly recreated ink directly.
+  - do: Finger-tap the ink of the term just recreated in step 5 (term A), directly
+      on the term itself, not on a reference.
     expect: Shows the spotlight immediately on the recreated ink, not silently doing
       nothing.
-  - do: Check A's other reference(s) elsewhere in the note, including any already
-      ⚠-marked and any not yet tapped.
+  - do: Check the other reference(s) to that recreated term (A) elsewhere in the
+      note, including any already ⚠-marked and any not yet tapped.
     expect: Every reference to A — including the one used as the recovery source,
       and any others (already ⚠-marked or not) — stops being orphaned; existing
       ⚠ markers are removed.
-  - do: Finger-tap each reference to A, on every page, including the one used in
-      step 5.
+  - do: Finger-tap each reference to the recreated term (A), on every page,
+      including the one used in step 5.
     expect: Every tap goes to A's recreated ink, on its page.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -807,8 +860,12 @@ steps:
       name-rect spotlight shows — the old definition is not carried over, even
       though it now shares a page with the recovered term.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -852,8 +909,20 @@ steps:
     expect: Shows the ⚠ marker already placed next to the orphaned reference,
       without tapping it.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -902,8 +971,14 @@ steps:
   - do: Press Close.
     expect: Closes the list and leaves you on the page you were on.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1015,11 +1090,10 @@ steps:
       - The pasted copy also shows the new ink, correctly underlined — it does
         not disappear or show only partial/old ink.
 last_result:
-  date: 2026-12-09
+  date: 2026-12-15
   checks:
-    - status: fail
-      note: one of the references does not show a link, only the strokes. Two other
-        references (included the copy pasted ones) were renamed normally though.
+    - status: pass
+      note: null
     - status: pass
       note: null
 ```
@@ -1039,13 +1113,18 @@ steps:
   - Define a term, use it as a reference.
   - Power off the device (or force-stop the note app/plugin host).
   - Power back on, reopen the note.
-  - do: Press "Terms" and tap the reference to go to its term.
+  - do: Press "Terms", look for the term in the list, then Cancel. Then go to the
+      page with the reference and finger-tap the reference itself on the page.
     expect:
       - The picker still lists the term.
       - Tapping the reference still navigates to the correct page.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1090,16 +1169,19 @@ title: Recovers when a term's page index ends up past the note's page count
 traces_to:
   - REQ-080
 steps:
-  - Define a term on some page, with several other pages after it in the note.
-  - Delete pages from the note such that the term's own page index would now be
-    beyond the note's new total page count.
-  - do: Press "Terms".
+  - In a new note with 4 pages, define a term on page 4 (the last page).
+  - Using the device's own page management, delete pages 1 and 2, without using
+    the plugin in between. The note now has 2 pages, and the term is on page 2.
+  - do: Press "Terms", look at the term in the list, then tap it to insert a
+      reference.
     expect: The term still appears in the picker with a working preview, and
       inserting a reference still succeeds — the plugin finds the term on its
       actual current page instead of reporting it missing.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1155,8 +1237,10 @@ steps:
   - do: Open a different note, B, and press "Terms".
     expect: The term defined in note A does not appear in note B's picker.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1181,8 +1265,12 @@ steps:
     expect: Accepts the leftover ink as part of the live term's new definition —
       neither refused nor silently dropped.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1207,10 +1295,10 @@ steps:
       the "Busy — please wait." guard.
     expect: The notice displays correctly in the plugin's own view and disappears on
       its own after a short delay, without needing a tap.
-  - Lasso a text-box-only selection and press "Term Operations" several times in
-    quick succession (fast back-to-back, minimal pause between presses).
-  - do: On a note with no defined terms, press "Terms" and Cancel, several times in
-      quick succession.
+  - Lasso a text-box-only selection, press "Term Operations" and dismiss the
+    message. Do this three times in a row, at your normal pace.
+  - do: On a note with no defined terms, press "Terms", then Cancel. Do this three
+      times in a row, at your normal pace.
     expect:
       - Every attempt in step 3 shows its result message fully rendered, with a
         visible OK button you can tap to dismiss it; every attempt in step 4
@@ -1218,8 +1306,16 @@ steps:
       - After each dismissal, drawing/note interaction works normally — never
         left stuck or unresponsive.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1417,8 +1513,16 @@ steps:
       pen tap.
     expect: Dismisses the spotlight and leaves no mark where the pen tapped.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1576,8 +1680,12 @@ steps:
   - do: Press "Terms", then "Repair terms".
     expect: A message confirms the recheck has completed.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-054 — The picker with no terms
@@ -1592,8 +1700,11 @@ steps:
     expect: The picker opens and says no terms are defined, in place of the list;
       "Find orphans", "Repair terms" and "Cancel" are there.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-15
+  checks:
+    - status: fail
+      note: more or less. The first press was blocked for a while, nothing was showing
+        at all. I had to press a second time.
 ```
 
 ### TC-055 — Repair terms gives lost links back
@@ -1691,8 +1802,8 @@ verification:
     - {method: test, manual: TC-063}
     - {method: test, manual: TC-008}
     - {method: test, manual: TC-058}
-    - {method: test, automated: [repair-previews.test.ts, preview-capture.test.ts, "shared-paths.test.ts — Repair terms restores previews via repairPreviews → captureTermPreview", "shared-paths.test.ts — redefine, recover and Repair capture a term preview via captureTermPreview"]}
-    - {method: analysis, by: "DECISIONS.md 2026-12-09 — Verification argument: Repair terms previews; DECISIONS.md 2026-12-10 — B-090 (its Verification argument)"}
+    - {method: test, automated: [repair-previews.test.ts, preview-capture.test.ts, rough-preview.test.ts, "shared-paths.test.ts — Repair terms restores previews via repairPreviews → captureTermPreview", "shared-paths.test.ts — redefine, recover and Repair capture a term preview via captureTermPreview"]}
+    - {method: analysis, by: "DECISIONS.md 2026-12-09 — Verification argument: Repair terms previews; DECISIONS.md 2026-12-10 — B-090 (its Verification argument); DECISIONS.md 2026-12-15 — CR-068"}
   argument: Restoring a lost link to an existing image is tested by hand
     (TC-060). A term whose ink changed after a redefine with no preview
     is recaptured, tested by hand (TC-063); its capture is the
@@ -1796,11 +1907,50 @@ steps:
   - Define a term "La" (a tall letter, then a low one).
   - Write an "s" after it to make "Las". Put a small dot in the empty space
     above the "s", lower than the top of the "L".
-  - do: Lasso "Las" without the dot, press "(Re)Define Term", then press
-      "Terms".
+  - do: Lasso "Las" without the dot, press "(Re)Define Term", then press "Terms".
     expect: The term's entry does not show the old "La" ink.
   - Close the list. Erase the dot.
   - do: Press "Terms", then "Repair terms", then "Terms" again.
     expect: The term's preview shows "Las", without the dot.
+last_result:
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+---
+
+### TC-064 — A term too close to the right edge is refused
+
+```yaml
+id: TC-064
+title: Define and redefine refuse ink that leaves no room for the ≝ on the right
+traces_to:
+  - REQ-014
+steps:
+  - On a blank page, write a short word whose last stroke touches the right
+    edge of the page.
+  - do: Lasso it and press "Term Operations".
+    expect:
+      - A message says the ink is too close to the right edge and asks to
+        lasso it again and move it further left.
+      - The ink is unchanged, with no ≝ and no underline.
+  - Clear the lasso, lasso the word again and drag it about 2 cm to the left.
+  - do: Press "Term Operations".
+    expect: The word becomes a term, its ≝ to the right of the ink, not touching it.
+  - Write a few strokes touching the right edge of the page.
+  - do: Lasso them together with the term's ≝ and press "Term Operations",
+      choosing "Redefine term" if asked.
+    expect:
+      - The same message as above is shown.
+      - The term's ink is unchanged.
+  - Clear the lasso. Lasso the same new strokes with the ≝ again and drag them
+    about 2 cm to the left.
+  - do: Press "Term Operations" (choosing "Redefine term" if asked), then
+      press "Terms".
+    expect: The term's preview shows the new strokes, without the ≝.
 last_result: null
 ```

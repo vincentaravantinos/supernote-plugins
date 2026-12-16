@@ -6,8 +6,9 @@ import {buildDefTag, buildDefmTag, buildRefTag, buildRefPadTag} from '../utils/t
 import {parseTag} from '../utils/tags';
 import {
   serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl,
-  buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault, deletePreviewPng,
+  buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault, defMarkFitsRight, deletePreviewPng,
 } from '../utils/elementSerializer';
+import {RIGHT_EDGE_REFUSAL} from './refusals';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
 import {resolveSymbolElementsOnPage, getElements} from './resolve';
 import {linkReferences} from './refLinks';
@@ -51,6 +52,11 @@ export async function renameAction(
   const validNew = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
   if (validNew.length === 0) return 'Failed to read new stroke data.';
 
+  // REQ-014: no room for the ≝ right of the new ink → refuse before any write.
+  const newBboxOnDef  = strokesBoundingBoxEMR(validNew, defPageSize);
+  const newScreenRect = newBboxOnDef ? emrBboxToScreenRect(newBboxOnDef, defPageSize, 0) : null;
+  if (newScreenRect && !defMarkFitsRight(newScreenRect, defPageSize)) return RIGHT_EDGE_REFUSAL;
+
   // 4. Resolve old def strokes and old marker from the def page (single getElements call).
   // oldDefTagged can legitimately be empty: the user may have erased the old
   // definition ink by hand before writing the new ink in its place (the
@@ -64,8 +70,7 @@ export async function renameAction(
     return `Term not found on page ${defPage + 1} — it may have been deleted.`;
   }
 
-  // 5. The new ink's bbox, where it was written (B-096: no realignment).
-  const newBboxOnDef = strokesBoundingBoxEMR(validNew, defPageSize);
+  // 5. The new ink stays where it was written (B-096: no realignment).
   const noMove = {x: 0, y: 0};
 
   // 7. Dismiss lasso, save.
@@ -83,9 +88,6 @@ export async function renameAction(
   const newDefStrokeCount = newDefEls.length;
 
   // 8b. Build new ≝ marker and batch it into the same insertElements call.
-  const newScreenRect = newBboxOnDef
-    ? emrBboxToScreenRect(newBboxOnDef, defPageSize, 0)
-    : null;
   const newMarkEl = newScreenRect
     ? await buildDefMarkEl(symbolId, newScreenRect, defPage, defPageSize)
     : null;

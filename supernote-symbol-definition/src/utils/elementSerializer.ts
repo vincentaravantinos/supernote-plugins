@@ -21,11 +21,16 @@ export async function getPageSizeOrDefault(filePath: string, page: number): Prom
 // Shared by defineAction (captures directly from the user's own open
 // lasso) and captureLassoPreview below. Never throws — a missing preview
 // is never fatal to the action capturing it, just logged.
-export async function capturePreviewPng(callerLabel: string, symbolId: string): Promise<string | undefined> {
+// CR-068: a rough preview (selection not exactly the term's strokes) goes
+// to its own file name, so Repair terms can tell it apart and retake it.
+const previewName = (symbolId: string, rough: boolean) => `preview_${symbolId}${rough ? '_rough' : ''}.png`;
+export const isRoughPreview = (path: string) => path.endsWith('_rough.png');
+
+export async function capturePreviewPng(callerLabel: string, symbolId: string, rough = false): Promise<string | undefined> {
   try {
     const pluginDir = await PluginManager.getPluginDirPath();
     if (!pluginDir) throw new Error('no plugin dir');
-    const previewFile = `${pluginDir}/preview_${symbolId}.png`;
+    const previewFile = `${pluginDir}/${previewName(symbolId, rough)}`;
     const prevRes: any = await PluginCommAPI.generateLassoPreview(previewFile);
     if (prevRes?.success && prevRes.result?.imagePath) return prevRes.result.imagePath;
     console.warn(`${LOG} ${callerLabel}: generateLassoPreview failed`, prevRes);
@@ -37,31 +42,37 @@ export async function capturePreviewPng(callerLabel: string, symbolId: string): 
 
 // B-097: a term whose ink changed but got no new preview must not keep
 // the image of its old ink — Repair terms and recovery link back any
-// preview file they find. Never throws.
-export async function deletePreviewPng(callerLabel: string, symbolId: string): Promise<void> {
+// preview file they find. Deletes the clean and/or rough image (CR-068).
+// Never throws.
+export async function deletePreviewPng(
+  callerLabel: string, symbolId: string, which: {clean: boolean; rough: boolean} = {clean: true, rough: true},
+): Promise<void> {
   try {
     const pluginDir = await PluginManager.getPluginDirPath();
     if (!pluginDir) return;
-    const ok = await FileUtils.deleteFile(`${pluginDir}/preview_${symbolId}.png`);
-    console.log(`${LOG} ${callerLabel}: old preview of ${symbolId} deleted=${ok}`);
+    for (const rough of [false, true]) {
+      if (!(rough ? which.rough : which.clean)) continue;
+      const ok = await FileUtils.deleteFile(`${pluginDir}/${previewName(symbolId, rough)}`);
+      console.log(`${LOG} ${callerLabel}: old ${rough ? 'rough ' : ''}preview of ${symbolId} deleted=${ok}`);
+    }
   } catch (e) {
     console.warn(`${LOG} ${callerLabel}: deleting old preview threw`, e);
   }
 }
 
 // Lassos a term's ink strokes (on the shown page), captures a preview
-// from them, then optionally dismisses that lasso — reached through
-// captureTermPreview (logic/termPreview.ts), and directly by a redefine
-// from another page. B-090: the image is exactly the selection — or, if
-// nothing got selected, whatever lasso was already active — so capture
-// only when the selection is exactly these strokes; otherwise no preview
-// beats a wrong one.
+// from them, then dismisses that lasso — reached through
+// captureTermPreview (logic/termPreview.ts). B-090: the image is exactly the selection — or, if
+// nothing got selected, whatever lasso was already active. CR-068: a
+// rough preview beats none, so capture whenever our lasso selected at
+// least one of the term's strokes (extras such as the ≝, or a missed
+// stroke, are accepted); refuse only when it selected nothing or none of
+// them — that image could show unrelated ink, or just the ≝.
 export async function captureLassoPreview(
   inkEls: any[],
   pageSize: PageSize,
   symbolId: string,
   callerLabel: string,
-  dismissAfter: boolean,
 ): Promise<string | undefined> {
   try {
     const strokes = (await Promise.all(inkEls.map(serializeStroke))).filter((s): s is SerializedStroke => s !== null);
@@ -75,15 +86,19 @@ export async function captureLassoPreview(
       const selRes: any = await PluginCommAPI.getLassoElements();
       const selected: number[] = (selRes?.success ? selRes.result ?? [] : []).map((e: any) => e.numInPage);
       const want = new Set(inkNums);
-      if (selected.length === want.size && selected.every(n => want.has(n))) {
-        path = await capturePreviewPng(callerLabel, symbolId);
+      const exact = selected.length === want.size && selected.every(n => want.has(n));
+      if (selected.some(n => want.has(n))) {
+        if (!exact) console.warn(`${LOG} ${callerLabel}: preview lasso selected [${selected}], term ink is [${inkNums}] — rough preview`);
+        path = await capturePreviewPng(callerLabel, symbolId, !exact);
+        // Drop the other variant, so no stale image is linked back later (B-097).
+        if (path) await deletePreviewPng(callerLabel, symbolId, {clean: !exact, rough: exact});
       } else {
-        console.warn(`${LOG} ${callerLabel}: preview lasso selected [${selected}], term ink is [${inkNums}] — no preview`);
+        console.warn(`${LOG} ${callerLabel}: preview lasso selected [${selected}], none of term ink [${inkNums}] — no preview`);
       }
     } else {
       console.warn(`${LOG} ${callerLabel}: preview lasso selected nothing — no preview`, lassoRes);
     }
-    if (dismissAfter) await PluginCommAPI.setLassoBoxState(2);
+    await PluginCommAPI.setLassoBoxState(2);
     return path;
   } catch (e) {
     console.warn(`${LOG} ${callerLabel}: preview capture threw`, e);
@@ -160,6 +175,19 @@ export async function buildStroke(
   return el;
 }
 
+// Where the ≝ goes for a term whose ink spans screenRect: right of the
+// ink, vertically centred (REQ-011) — before any clamp to the page.
+function defMarkLeft(screenRect: {right: number}): number {
+  return screenRect.right - DEFMARK_SIZE / 2 + DEFMARK_OFFSET_X;
+}
+
+// B-098 / REQ-014: false when the ≝ can't sit right of the ink without
+// being clamped back toward (or over) it — the preview lasso would then
+// touch the ≝ and pick it up.
+export function defMarkFitsRight(screenRect: {right: number}, pageSize: PageSize): boolean {
+  return defMarkLeft(screenRect) + DEFMARK_SIZE <= pageSize.width - 1;
+}
+
 // Create a ≝ TEXT marker element at the vertical middle of screenRect's right edge.
 export async function buildDefMarkEl(
   symbolId: string,
@@ -173,7 +201,7 @@ export async function buildDefMarkEl(
 
   const W = pageSize.width - 1;
   const H = pageSize.height - 1;
-  const left = Math.min(W - DEFMARK_SIZE, Math.max(0, screenRect.right - DEFMARK_SIZE / 2 + DEFMARK_OFFSET_X));
+  const left = Math.min(W - DEFMARK_SIZE, Math.max(0, defMarkLeft(screenRect)));
   const top  = Math.min(H - DEFMARK_SIZE, Math.max(0, Math.round((screenRect.top + screenRect.bottom) / 2 - DEFMARK_SIZE / 2)));
 
   el.textBox = {
