@@ -52,8 +52,24 @@ steps:
   - do: Select the pen as the drawing tool and tap Cancel with the pen.
     expect: The picker closes and leaves no mark where the pen tapped.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-16
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -128,8 +144,22 @@ steps:
       ink completely by hand.
     expect: Nothing is left behind — no stray marks at that spot.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-16
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
