@@ -1,5 +1,12 @@
 # Changes
 
+## Unreleased
+
+### Fixed
+- In a copied or renamed note, tapping a reference before pressing any
+  plugin button no longer says the term is gone or adds a ⚠. The tap does
+  nothing until you press Terms once, which finds the note's terms again.
+
 ## v1.0.2
 
 ### New
