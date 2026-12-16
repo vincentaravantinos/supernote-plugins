@@ -1,5 +1,6 @@
 /**
- * Plugin view — busy overlay and symbol picker.
+ * Plugin view — every pop-up, result list and the spotlight, by
+ * pickerBridge's mode.
  * @format
  */
 
@@ -9,12 +10,9 @@ import {getPickerState, setPickerListener, selectSymbol, chooseAction, reassertP
 import type {ResultEntry, ResultList} from './src/logic/resultLists';
 import {RESULT_STRIP_PAGE_WIDTH, RESULT_STRIP_ABOVE, RESULT_STRIP_BELOW, RESULT_STRIP_SCALE} from './src/constants';
 
-// CR-020/CR-025: "spotlight" — dim everything except 1 or 2 clear windows,
-// via a grid-partition (distinct x/y boundaries from every rect, dim every
-// resulting cell whose center falls inside none of them) rather than a
-// single translucent backdrop with a cutout, which RN/View has no
-// primitive for. Subsumes CR-020's original hand-coded 4-band single-rect
-// case rather than special-casing it — same code path for 1 or 2 rects.
+// CR-020/CR-025: the spotlight dims everything but 1 or 2 windows. A View
+// can't have a cutout, so the screen is cut into a grid along the windows'
+// edges and every cell outside them is dimmed.
 function computeSpotlightBands(rects: HighlightRect[], winW: number, winH: number): HighlightRect[] {
   const xs = Array.from(new Set([0, winW, ...rects.map(r => r.left), ...rects.map(r => r.left + r.width)])).sort((a, b) => a - b);
   const ys = Array.from(new Set([0, winH, ...rects.map(r => r.top), ...rects.map(r => r.top + r.height)])).sort((a, b) => a - b);
@@ -171,8 +169,7 @@ export default function App(): React.JSX.Element | null {
   }
 
   if (mode === 'busy') {
-    // CR-017: message doubles as page-by-page scan progress text when
-    // set (updateBusyText); falls back to the static default otherwise.
+    // CR-017: `message` holds progress text, if any (updateBusyText).
     return (
       <View style={styles.backdrop}>
         <View style={styles.busyCard}>
@@ -184,8 +181,7 @@ export default function App(): React.JSX.Element | null {
   }
 
   if (mode === 'notice') {
-    // CR-021: purely informational, no button — self-dismisses on its
-    // own (index.ts's showBusyNotice), unlike 'message' mode.
+    // CR-021: no button — index.ts's showBusyNotice dismisses it.
     return (
       <View style={styles.backdrop}>
         <View style={styles.busyCard}>
