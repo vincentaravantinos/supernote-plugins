@@ -142,6 +142,15 @@ Each step in a method names a role. Impersonate that role for the duration of th
         - Neither term changes.
   ```
   Don't end a case with actions that have nothing to check.
+- **Never rely on the tester's memory.** If a check compares against
+  an earlier state (a position, where the ink was, a word's exact
+  shape), an earlier step tells them to note or mark it first:
+  ```yaml
+    - Note where the term sits on the page (e.g. mark the spot with a small dot).
+    - Cut the term and paste it on page 3.
+    - do: Tap the dot on page 1.
+      expect: Nothing opens.
+  ```
 - Writes **test outlines** right after requirements approval (Feature
   step 4), as entries in `TEST_CASES.md` — plain text, no UI-level steps
   yet (those depend on design decisions still to come):
@@ -284,7 +293,8 @@ Each step in a method names a role. Impersonate that role for the duration of th
   entry references a `REQ-NNN`/`B-NNN` that currently exists in
   `SPEC.md`/`BUGS/`; steps are atomic and executable without
   interpretation; each expectation is unambiguous pass/fail, not vague,
-  and sits at the step where it's checked.
+  and sits at the step where it's checked; any check against an earlier
+  state has an earlier step telling the tester to note or mark it.
   Flags issues back to Test Engineer (switch role for the fix) and
   re-reviews after the rewrite, same discipline as the SPEC.md pass
   below. For a `verification` entry, checks instead: every listed

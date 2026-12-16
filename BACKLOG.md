@@ -19,3 +19,4 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 | [PCR-005](CRS/PCR-005.md)   | PCR  | Done | Stop for approval on requirement changes             |
 | [PCR-006](CRS/PCR-006.md)   | PCR  | Done | Clear per-branch builds for testing                  |
 | [PCR-007](CRS/PCR-007.md)   | PCR  | Done | Clean up test builds from the tablet                 |
+| [PCR-008](CRS/PCR-008.md)   | PCR  | Done | Tell testers beforehand what to remember             |
