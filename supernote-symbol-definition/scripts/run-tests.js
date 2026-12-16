@@ -9,7 +9,7 @@ const YAML = require('yaml');
 const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
 const { spawn, spawnSync } = require('node:child_process');
-const { celebration, expectations, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive } = require('./test-cases-lib');
+const { progress, celebration, expectations, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive } = require('./test-cases-lib');
 
 const FILE = path.join(__dirname, '..', 'TEST_CASES.md');
 const ORDER_FILE = path.join(__dirname, 'test-order.txt');
@@ -131,9 +131,10 @@ async function handOff(prompt, ctx, tc, chunk, check, note) {
   await prompt('Press Enter to continue testing.');
 }
 
-function printCase(tc) {
+function printCase(tc, where) {
   const { id, title, traces_to, known_limitation } = tc.data;
-  console.log(`\n=== ${id} — ${title} ===`);
+  console.log(`\n[${where}]`);
+  console.log(`=== ${id} — ${title} ===`);
   console.log(`Traces to: ${Array.isArray(traces_to) ? traces_to.join(', ') : traces_to}`);
   if (known_limitation) console.log(known_limitation);
 }
@@ -158,9 +159,9 @@ async function askOne(prompt, checkText, index, total) {
 // CR-051: walks the case step by step — the actions leading up to each
 // expectation, then that expectation, asked right there. Resumes at the
 // next unanswered check if an earlier run stopped partway.
-async function ask(prompt, tc, ctx) {
+async function ask(prompt, tc, ctx, where) {
   if (ctx.capture) mark(START(tc.data.id));
-  printCase(tc);
+  printCase(tc, where);
   const total = expectations(tc).length;
   const checks = tc.data.last_result?.checks ? [...tc.data.last_result.checks] : [];
   for (const chunk of remainingChunks(tc)) {
@@ -318,9 +319,10 @@ async function main() {
   let checksPass = 0, checksFail = 0, checksSkip = 0;
   let quit = false;
 
-  for (const { tc, header } of applyOrder(toRun)) {
+  const ordered = applyOrder(toRun);
+  for (const [i, { tc, header }] of ordered.entries()) {
     if (header) console.log(`\n\n######## ${header} ########`);
-    const outcome = await ask(prompt, tc, ctx);
+    const outcome = await ask(prompt, tc, ctx, progress(i, ordered.length));
     if (outcome === 'quit') {
       quit = true;
       break;
