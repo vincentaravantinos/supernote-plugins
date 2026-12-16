@@ -9,7 +9,7 @@ const YAML = require('yaml');
 const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
 const { spawn, spawnSync } = require('node:child_process');
-const { expectations, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive } = require('./test-cases-lib');
+const { celebration, expectations, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive } = require('./test-cases-lib');
 
 const FILE = path.join(__dirname, '..', 'TEST_CASES.md');
 const ORDER_FILE = path.join(__dirname, 'test-order.txt');
@@ -344,6 +344,9 @@ async function main() {
       `TEST_CASES.md): ${checksPass} check(s) passed, ${checksFail} failed, ` +
       `${checksSkip} skipped${quit ? ', stopped early' : ''}.`,
   );
+  // CR-070: the end of the whole suite, not of a single --case.
+  const party = !quit && !caseFilter && celebration(cases);
+  if (party) console.log(party);
 }
 
 main();

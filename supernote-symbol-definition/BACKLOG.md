@@ -28,6 +28,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-070](CRS/CR-070.md) | CR   | Done   | Celebrate finishing the test suite |
 | [CR-069](CRS/CR-069.md) | CR   | Done   | Make TC-021 testable (intercepted reference tap) |
 | [CR-067](CRS/CR-067.md) | CR   | Done   | Audit the code for dead features left from older implementations |
 | [B-098](BUGS/B-098.md)  | Bug  | Fixed  | No preview after redefining a term near the right page edge |

@@ -134,4 +134,22 @@ function keepAlive({ start, waitForDevice, note }) {
   return { stop: () => { stopped = true; child.kill(); } };
 }
 
-module.exports = { normalize, expectations, chunks, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive };
+// CR-070: once no manual case is left to test, a little celebration —
+// fixed text, and it names every case recorded as failed so it never
+// hides one. Null while any case is still pending.
+function celebration(cases) {
+  if (cases.length === 0 || cases.some(isPending)) return null;
+  const failed = cases
+    .filter(tc => tc.data.last_result.checks.some(c => c.status === 'fail'))
+    .map(tc => tc.data.id);
+  return [
+    '',
+    '  🎉🎉🎉  ✨  TEST SUITE COMPLETE  ✨  🎉🎉🎉',
+    '',
+    `  All ${cases.length} case(s) recorded. That was a long one, well done! 🥳`,
+    ...(failed.length > 0 ? [`  ⚠ ${failed.length} case(s) failed: ${failed.join(', ')}`] : []),
+    '',
+  ].join('\n');
+}
+
+module.exports = { celebration, normalize, expectations, chunks, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive };
