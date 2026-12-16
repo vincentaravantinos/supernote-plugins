@@ -1145,6 +1145,7 @@ id: TC-033
 title: Survives a page insert/delete elsewhere in the note
 traces_to:
   - REQ-092
+  - REQ-020
 steps:
   - Define a term on some page, and use it as a reference on a later page. Tap
     that reference once (it shows the spotlight).
@@ -1156,7 +1157,7 @@ steps:
       reference.
     expect: It navigates to the term and shows the spotlight.
   - do: Press "Terms".
-    expect: The term is still listed.
+    expect: The term is still listed, with its preview.
 last_result:
   date: 2026-12-15
   checks:
