@@ -172,9 +172,12 @@ is installed, and test results must never be hidden by a branch switch.
 - **Branch checks stay on the branch.** Single-case checks
   (`--case TC-NNN`) run in the branch's worktree, so their results ride
   in its PR.
-- **Remove the worktree when its PR merges** (or the branch is
-  dropped): `git worktree remove`, from the main folder, then bring the
-  main folder up to date on `main`.
+- **Clean up when its PR merges** (or the branch is dropped), from the
+  main folder: `scripts/build-branch.sh --clean <app> <branch>` (deletes
+  the branch's builds from the tablet), then `git worktree remove`, then
+  bring the main folder up to date on `main`. The installed plugin stays
+  until the next install; a rebuild already replaces the branch's older
+  builds on the tablet.
 - **Never two copies side by side.** A second `pluginID` is a different
   plugin, not the build that ships.
 
