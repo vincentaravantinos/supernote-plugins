@@ -1,7 +1,7 @@
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {parseTag} from '../utils/tags';
 import {serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
-import {getOrCreateTable} from './symbolTable';
+import {readTable} from './symbolTable';
 import {getElements} from './resolve';
 
 // ---- types ------------------------------------------------------------------
@@ -156,7 +156,15 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
 
   if (byRef.size === 0 && !hasDefInk) return;
 
-  const table = await getOrCreateTable(filePath);
+  // B-101: no record yet (note renamed/copied) is not "no terms" — every
+  // reference would look orphaned and get a ⚠. Build nothing and stay
+  // unloaded until a plugin button recovers the record (REQ-100).
+  const table = await readTable(filePath);
+  if (!table) {
+    _loaded.delete(page);
+    console.log(`${LOG} refRectCache: no record for this note yet, page=${page} left unloaded (B-101)`);
+    return;
+  }
   const defPageOf: Map<string, number> = new Map(
     table.symbols.map(s => [s.id, s.defPage]),
   );
