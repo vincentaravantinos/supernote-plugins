@@ -31,8 +31,9 @@ these differences:
   Low/High classification.
 - **Step 3p** (replaces 3a/3b) — PMT Expert drafts the change on a
   branch, opens a PR, and presents the change to the user in a few
-  plain sentences. **Stop and wait.** No SPEC.md, TEST_CASES.md, build
-  or deploy. Merge per `implementation.md` step 10's rule for "done".
+  plain sentences, ending "👍 = approve, and merge". **Stop and wait.**
+  No SPEC.md, TEST_CASES.md, build or deploy. Approval is "done": run
+  step 4 and merge, with no second ask (`implementation.md` step 10).
 - **Step 4** — as above, on the root files.
 
 ## Notes
