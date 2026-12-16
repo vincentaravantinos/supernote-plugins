@@ -24,24 +24,14 @@ import {linkReferences, unlinkedReferences} from './logic/refLinks';
 import {isInsidePage} from './utils/placement';
 import {serializeStroke, strokesBoundingBoxEMR, getPageSizeOrDefault} from './utils/elementSerializer';
 
-// Shows a result/info message in the plugin's own view rather than a native
-// dialog — a pen tap on a native dialog's OK button leaks through as a stray
-// ink stroke on the page underneath (B-026/B-036).
-// State update before showPluginView(), same as showBusy() elsewhere
-// (SDK_DOC.md §7: showPluginView() doesn't guarantee a repaint) — otherwise the reveal can paint the stale pre-message content
-// and nothing then forces a second paint.
+// Result/info messages use the plugin's own view, never a native dialog: a
+// pen tap on a native OK button leaves ink on the page (B-026/B-036).
+// State is set before showPluginView(), which doesn't guarantee a repaint
+// (SDK_DOC.md §7).
 //
-// B-057/B-045: `viewAlreadyOpen` lets a caller that already has the view
-// open (e.g. it just showed a busy indicator on the same view a moment
-// ago) skip this function's own showPluginView() call entirely. Closing
-// the prior view and immediately reopening it — instead of just
-// transitioning the same live view's state — let the native attach/detach
-// sequences race: the JS side of both calls can resolve well before the
-// native side has actually finished the corresponding work, and when the
-// reopen overlaps the still-in-progress close, the new content can end up
-// attached-but-never-rendered, with nothing left for the user to tap to
-// dismiss it and the native "disable drawing under this view" registration
-// stuck on indefinitely.
+// `viewAlreadyOpen`: reuse the open view instead of close + reopen. Those
+// overlap natively even after both calls resolve, and can leave an
+// unrendered view with nothing to tap and the pen disabled (B-057/B-045).
 async function showResultMessage(text: string, viewAlreadyOpen = false): Promise<void> {
   const dismissed = showMessage(text);
   if (!viewAlreadyOpen) {
@@ -54,12 +44,8 @@ async function showResultMessage(text: string, viewAlreadyOpen = false): Promise
   }
 }
 
-// CR-021: a purely informational notice that dismisses itself — unlike
-// showResultMessage, does not block the caller (fires and returns
-// immediately) and requires no OK tap. Checks the mode is still
-// 'notice' before cleaning up, so a newer operation that has since
-// taken over the view isn't clobbered (same discipline as
-// highlightManager.ts's generation guard).
+// CR-021: a notice that dismisses itself; doesn't block the caller. Checks
+// the mode is still 'notice' so a newer operation's view isn't closed.
 function showBusyNotice(text: string, ms = 1500): void {
   showNotice(text);
   PluginManager.showPluginView().catch(() => {});
@@ -71,12 +57,9 @@ function showBusyNotice(text: string, ms = 1500): void {
   }, ms);
 }
 
-// B-039: only clean up when the previous invocation is specifically
-// caught waiting on the picker/message — the one case a torn-down view
-// (e.g. screen sleep) makes provably unrecoverable. Anything else may
-// still be genuinely running (native calls aren't gated by view
-// visibility) — leave that to the normal acquireBusy() guard right after
-// this call in each of the three toolbar handlers.
+// B-039: a view torn down by the tablet (e.g. screen sleep) while a pop-up
+// waits for a tap can never resolve — release it. Anything else may still be
+// running, so it's left to acquireBusy().
 function cleanupOrphanedPicker(): void {
   if (isBusy() && isAwaitingInput()) {
     console.warn(`${LOG} orphaned picker/message detected (view torn down while awaiting input) — cleaning up`);
@@ -92,10 +75,10 @@ let _motionFile: string | null = null;
 let _pageCount = -1;            // B-088
 let _countFile: string | null = null;
 let _highlightInFlight = false;
-// B-091: whether the page took this touch, asked at finger-down. The
-// listener also gets taps the tablet's own panels/menus handle; while one
-// is open canHandwrite() is false. Asked here, not at the lift: by then
-// the panel may have closed. A failed call counts as "page" (as before).
+// B-091: whether the page took this touch. The listener also gets taps the
+// tablet's own panels/menus handle; canHandwrite() is false while one is
+// open. Asked at finger-down: by the lift the panel may have closed. A
+// failed call counts as "page".
 let _downOnPage: Promise<boolean> = Promise.resolve(true);
 
 // B-091: when one of our buttons was last pressed. canHandwrite() doesn't
@@ -140,13 +123,12 @@ export async function onMotionDown(): Promise<void> {
   }
 }
 
-// Called from index.js for every ACTION_UP with toolType=1 (finger).
-// By action=1 the gesture is complete and the native element list is stable.
-// If the page changed since action=0 it was a navigation gesture — skip entirely.
-// REQ-035: arrival not confirmed — a plain retry is not reliable enough
-// to suggest (B-070), so point at the two heavier recovery options.
+// REQ-035: doesn't suggest tapping again — confirmed not to help (B-070).
 const NOT_LANDED_MESSAGE = "Couldn't confirm arrival — try Repair Terms, or deactivate and reactivate the plugin.";
 
+// Called from index.js for every finger ACTION_UP: the gesture is complete,
+// so the native element list is stable. A page change since finger-down
+// means it was a navigation gesture — skip.
 export async function onMotionUp(x: number, y: number): Promise<void> {
   const liftAt = Date.now();
   if (_highlightInFlight) {
@@ -177,10 +159,9 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     return;
   }
 
-  // B-088: a page inserted or deleted renumbers the pages after it — the
-  // same page number can now hold different content, with no page change
-  // seen. A changed page count clears every page's cached tap areas.
-  // (Here, after the permission check — not in onMotionDown.)
+  // B-088: a page insert/delete renumbers the pages after it, with no page
+  // change seen — a changed page count clears every cached tap area. Must
+  // stay after the permission check.
   const countRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
   const count: number = countRes?.success ? countRes.result : -1;
   if (count >= 0 && filePath === _countFile && count !== _pageCount) {
@@ -190,28 +171,18 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   _pageCount = count;
   _countFile = filePath;
 
-  // B-027: a plain tap (not a swipe) on a page-turn-sensitive native UI
-  // zone can still trigger a native page transition (onTurnPageClick ->
-  // turnPage -> saveNoteData) — the guard above only catches a page
-  // change that had already happened by its own read, not one that starts
-  // moments later. Re-checking immediately before the getElements-
-  // triggering call below narrows (does not eliminate) that race: calling
-  // getElements while native is mid-transition crashes it (B-007/B-008's
-  // mechanism, confirmed recurring via this tap-triggered path too).
+  // B-027: getElements during a native page transition crashes the host
+  // (B-007/B-008), and a plain tap can start one after the check above.
+  // Re-checking right before the read narrows that race; it can't close it.
   const recheckRes: any = await PluginCommAPI.getCurrentPageNum();
   if (!recheckRes?.success || recheckRes.result !== page) {
     console.log(`${LOG} [B-027] onMotionUp: page changed between checks (was ${page}, now ${recheckRes?.result}) — bailing before ensurePageLoaded`);
     return;
   }
 
-  // B-064: a picker/message/confirm/highlight is genuinely open, awaiting
-  // a tap of its own, even though isBusy() reads false (deliberately
-  // released while awaiting input). Letting a tap that also lands on a
-  // definition/reference proceed here would clobber that pending state's
-  // view — abandoning its promise mid-interaction, which desyncs React
-  // Native's own touch-gesture responder (confirmed via logcat: "Got DOWN
-  // touch before receiving UP or CANCEL from last gesture"). Defer to
-  // whatever's already pending instead.
+  // B-064: a pop-up is waiting for its own tap (isBusy() is false then: the
+  // guard is released while waiting). Reacting here would replace its view
+  // and desync React Native's touch handling.
   if (isAwaitingInput()) {
     console.log(`${LOG} [B-070] onMotionUp: isAwaitingInput guard bailed`);
     return;
@@ -221,18 +192,12 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
 
   const hit = hitTest(page, x, y);
   console.log(`${LOG} [B-071] onMotionUp: hitTest ${hit ? `matched ref=${hit.refId} sym=${hit.symbolId}` : 'missed'}`);
-  // CR-019: mark only the specific orphaned reference that was tapped,
-  // not a whole-page scan. Every touch runs through this listener
-  // regardless of what it hits (B-027) — including taps on the
-  // plugin's own picker/message rows, whose fixed screen position can
-  // coincidentally overlap a cached orphan rect from the underlying
-  // page. Skip while something else is busy so this never races a
-  // foreground operation's own native writes.
+  // CR-019: only the tapped reference is marked. Skipped while busy: taps on
+  // the plugin's own pop-ups reach this listener too and can overlap a
+  // cached area underneath, racing a running operation's writes.
   const orphanHit = !hit && !isBusy() && hitTestOrphan(page, x, y);
   if (!hit) console.log(`${LOG} [B-071] onMotionUp: hitTestOrphan ${orphanHit ? `matched ref=${orphanHit.refId} sym=${orphanHit.symbolId}` : 'missed'} isBusy=${isBusy()}`);
-  // CR-025 (REQ-109/110): tapping a symbol's own ink directly, not a
-  // reference to it — same spotlight as "Go to definition", no
-  // navigation needed (already on the page).
+  // REQ-109/110: the term's own ink — spotlight only, already on the page.
   const defHit = !hit && !orphanHit && !isBusy() && hitTestDef(page, x, y);
   if (!hit && !orphanHit && !defHit) return;
 
@@ -246,14 +211,9 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
 
   if (!hit) {
     if (orphanHit) {
-      // REQ-055: this symbol is already known gone (removed from the
-      // table by an earlier scan) — hitTest above can never match it
-      // again, so without this branch showing its own message, a
-      // reference could permanently lose the "term no longer exists"
-      // message on every tap after the first time the table forgot it,
-      // even though the marker keeps getting (harmlessly) re-checked.
-      // insertWarnText (via markOrphanInstance) already no-ops on an
-      // existing marker (REQ-052, by tag — B-093), so calling it every tap is safe.
+      // REQ-055: a term already dropped from the table never matches hitTest
+      // again, so this branch shows the message itself. Marking on every tap
+      // is safe: an existing ⚠ is skipped (REQ-052).
       _highlightInFlight = true;
       (async () => {
         const busyToken = acquireBusy();
@@ -299,36 +259,27 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
     const busyToken = acquireBusy();
     if (busyToken === false) return; // another operation in progress — skip this tap
     showBusy();
-    // No wait between showBusy() and showPluginView() here (B-019/B-032):
-    // a double-requestAnimationFrame wait was tried and removed — it can
-    // hang indefinitely while the device is idle (rAF callbacks don't fire
-    // until the JS runtime is next pumped by a native event), which let a
-    // stalled highlight resume much later and corrupt whatever operation
-    // ran concurrently in the meantime. Confirmed no regression without it.
+    // Don't wait for a frame before showPluginView(): rAF callbacks don't
+    // fire while the tablet is idle, and the stalled highlight then corrupts
+    // whatever runs when it resumes (B-019/B-032).
     try {
       await PluginManager.showPluginView();
     } catch (e) {
       console.log(`${LOG} onMotionUp: showPluginView threw`, e);
     }
-    // Navigate to defPage, then spotlight the term there. Shared by the
-    // tap itself and the moved-term follow-up below (CR-062), so both go
-    // through the same arrival check and spotlight.
+    // Shared by the tap and the moved-term follow-up (CR-062): same arrival
+    // check, same spotlight.
     let landed = false;
     const goAndSpotlight = async (defPage: number, token?: number) => {
-      // B-052: `landed` reflects whether navigateToDefinition's poll
-      // actually confirmed arrival, instead of assuming success whenever
-      // nothing threw.
+      // B-052: true only if arrival was confirmed.
       landed = false;
       try {
         landed = await navigateToDefinition(defPage);
       } catch (e) {
         console.error(`${LOG} navigateToDefinition error`, e);
       } finally {
-        // Release now, before the highlight-wait below (CR-018) — not so a
-        // button can interrupt the highlight while it's actively showing
-        // (REQ-034: it can't, confirmed on-device), but so that if the view
-        // is later torn down without our JS knowing (screen sleep, B-039)
-        // and a button is pressed afterward, it doesn't see a stale "Busy".
+        // Released before the spotlight wait: if the view is torn down during
+        // it (screen sleep, B-039), the next button press must not see "Busy".
         if (token !== undefined) releaseBusy(token);
       }
       const outcome = await showHighlightAndAwaitDismiss(hit.filePath, defPage, hit.symbolId, landed);
@@ -340,15 +291,8 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
       if (outcome === 'shown') return; // it owns setIdle()/closePluginView() via the generation guard
       if (outcome === 'missing') {
         if (!isBusy()) {
-          // REQ-130: before concluding the definition is gone, check
-          // whether it exists elsewhere in the note (e.g. cut/pasted to
-          // a different page by hand) — only reachable from this already-
-          // rare "not found where expected" branch, never the common tap
-          // path. Re-acquire the busy token for this window: unlike the
-          // markOrphanInstance-only fallback this replaces, this can now
-          // run a full-note scan and rewrite a stroke-link, the same
-          // class of mutation every other note-writing operation in this
-          // codebase already guards with a token.
+          // REQ-130: look for the term elsewhere in the note before calling
+          // it gone. Needs the busy guard: it may rewrite links.
           const repairToken = acquireBusy();
           if (repairToken !== false) {
             showBusy();
@@ -366,15 +310,12 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
             releaseBusy(repairToken);
 
             if (resolution.status === 'moved') {
-              // B-062: every repaired page's cached defPage (refRectCache)
-              // is now stale — without this, the next tap there keeps
-              // reading the old value and re-triggers this same repair.
+              // B-062: the cached defPage on every repaired page is stale —
+              // keeping it would trigger this repair again on each tap.
               for (const p of resolution.repairedPages) invalidatePage(p);
               invalidatePage(page);
-              // CR-062 (REQ-030/032/035): go there ourselves, through the
-              // same navigate+spotlight as any tap — no "tap again". Only
-              // once: a second 'missing' closes quietly instead of
-              // repairing again, so this can't loop.
+              // CR-062: go there through the same navigate + spotlight. Only
+              // once: a second 'missing' closes quietly, so this can't loop.
               const again = await goAndSpotlight(resolution.newDefPage);
               if (again === 'shown') return;
               if (again === 'not-landed') {
@@ -386,11 +327,8 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
               return;
             }
             if (resolution.status === 'gone') {
-              // REQ-053/REQ-054/REQ-120: confirmed nowhere in the note —
-              // mark it orphaned and tell the user why, instead of
-              // leaving the tap looking like it did nothing. The message
-              // only claims where navigation landed if it actually did
-              // (REQ-120) — otherwise that claim would be false.
+              // REQ-053/054/120: mark it orphaned and say why. Only claim
+              // where the user landed if arrival was confirmed.
               markOrphanInstance(filePath, page, hit.symbolId, hit.refId)
                 .catch(e => console.error(`${LOG} markOrphanInstance (fallback) error`, e));
               const message = landed
@@ -399,11 +337,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
               await showResultMessage(message, true);
               return;
             }
-            // REQ-134: inconclusive either way — nothing observable, but
-            // this arm (unlike 'moved'/'gone' above) never calls
-            // showResultMessage, so it must close out the view itself —
-            // mirroring the trailing cleanup every other outcome in this
-            // function falls through to.
+            // REQ-134: inconclusive — nothing to show, just close the view.
             setIdle();
             try { await PluginManager.closePluginView(); } catch {}
           }
@@ -411,19 +345,12 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
         return;
       }
       if (outcome === 'not-landed') {
-        // REQ-035: the term is confirmed to exist exactly where
-        // expected (computeSpotlightRects found it) — only landing
-        // itself couldn't be confirmed. Distinct from 'inconclusive'
-        // (REQ-121, existence itself unknown), which stays silent.
-        // B-070: a plain retry was tried and confirmed on-device NOT
-        // reliable enough to suggest — point at the two heavier (but
-        // actually effective) recovery options instead.
+        // REQ-035: the term exists where expected; only arrival is
+        // unconfirmed ('inconclusive' = existence unknown, stays silent).
         await showResultMessage(NOT_LANDED_MESSAGE, true);
         return;
       }
-      // 'inconclusive' (REQ-121): we can't confirm anything right now —
-      // bail silently (fall through to the cleanup below), no orphan
-      // mark, no message.
+      // 'inconclusive' (REQ-121): close quietly — no ⚠, no message.
     } catch (e) {
       console.error(`${LOG} showHighlightAndAwaitDismiss error`, e);
     }
@@ -526,9 +453,9 @@ export async function handleTermOperationsButton(): Promise<void> {
     console.log(`${LOG} Term Operations page=${page} elements=${elements.length} types=${JSON.stringify(typeCounts)} build=${BUILD_TAG}`);
 
     try {
-      // REQ-142: whether tagged ink belongs to a term that still exists. A
-      // quick check is enough to choose; redefine/assign rescan the whole
-      // note before writing (B-046), as before.
+      // REQ-142: does tagged ink belong to a term that still exists? A quick
+      // check is enough to choose; redefine/assign rescan the whole note
+      // before writing (B-046).
       let liveIds = new Set<string>();
       let pageEls: any[] = [];
       if (findDefSymbolIds(elements).length > 0) {
@@ -561,17 +488,12 @@ export async function handleTermOperationsButton(): Promise<void> {
     resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);
-    // B-039 revision 4: only clean up shared state if a newer invocation
-    // hasn't already taken over (e.g. this one was orphaned by a torn-down
-    // view and only resumed because cancelPending() unblocked it) — an
-    // unconditional cleanup here would clobber whatever that newer
-    // invocation has since set up.
+    // B-039: skip the cleanup if a newer invocation has taken over (e.g. this
+    // one only resumed because cancelPending() unblocked it).
     if (isCurrent(busyToken)) {
       releaseBusy(busyToken);
       setIdle();
-      // B-057: don't close now if a result message is about to reuse this
-      // same view — showResultMessage(text, viewShown) below transitions
-      // it directly instead, avoiding the close-then-reopen race.
+      // B-057: keep the view open for the result message below.
       if (view.shown && !resultMessage) {
         try { await PluginManager.closePluginView(); } catch {}
       }
@@ -592,8 +514,7 @@ async function runRecover(filePath: string, page: number, elements: any[], view:
     // REQ-095: still a live symbol — nothing to recover here.
     return 'This is a reference, not a term — tap it with your finger to jump to the term instead.';
   }
-  // REQ-096: orphaned — confirm before creating anything. The view stays
-  // open for the busy overlay below too if confirmed.
+  // REQ-096: confirm before creating. The view stays open for "Working…".
   await ensureView(view);
   const confirmed = await showConfirm('The selected term is an orphan. You can re-create the term - this will insert it in the middle of the page.', 'Create term');
   if (!confirmed) return null;
@@ -610,11 +531,8 @@ async function runRecover(filePath: string, page: number, elements: any[], view:
 async function runDefine(filePath: string, page: number, elements: any[], liveIds: Set<string>, view: ViewState): Promise<string | null> {
   showBusy();
   await ensureView(view);
-  // REQ-142: defineAction (REQ-140/141) only accepts truly untagged strokes
-  // and refuses outright on anything else — it has no notion of liveness.
-  // A dead tag must be neutralized here (on strokes) or dropped (a lone
-  // dead ≝ marker) before calling it, or it would wrongly refuse ink that
-  // counts as ordinary.
+  // REQ-142: defineAction refuses any tagged element, live or not — clear a
+  // gone term's tags (strokes) and drop its lone ≝ first.
   for (const el of elements) {
     if (el?.type === ELEMENT_TYPES.STROKE) {
       const tag = parseTag(el?.userData);
@@ -705,7 +623,7 @@ export async function handleTermsButton(): Promise<void> {
   preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
   const busyToken = acquireBusy();
   if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
-  // Extended watchdog: user may spend time browsing the picker.
+  // Extended watchdog: the user may browse the picker.
   const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
   let resultMessage: string | null = null;
   let viewShown = false;
@@ -725,19 +643,13 @@ export async function handleTermsButton(): Promise<void> {
     const filePath = filePathRes.result as string;
     const page     = pageRes.result as number;
 
-    // Busy view up front — ensureHealthy (B-016: healTable runs every
-    // call now) does one getElements call per symbol/ref and can take
-    // several seconds on a content-heavy note. Showing it only after
-    // ensureHealthy (the old order) meant that entire wait had zero
-    // visual feedback (Bug D/B-029).
+    // Busy view first: ensureHealthy can take seconds on a full note (B-029).
     showBusy();
     await PluginManager.showPluginView();
     viewShown = true;
 
-    // B-048: duplicate-definition detection is deliberately not checked here
-    // — this doesn't force a full scan (kept fast per REQ-025), and inserting
-    // a reference doesn't corrupt anything by itself; the actual risk
-    // (redefine) is already caught where it matters.
+    // B-048: duplicate terms aren't checked here — no full scan (REQ-025),
+    // and inserting a reference can't corrupt anything; redefine checks.
     const {table: healedTable} = await ensureHealthy(filePath);
 
     console.log(`${LOG} Terms page=${page} build=${BUILD_TAG}`);
@@ -749,14 +661,12 @@ export async function handleTermsButton(): Promise<void> {
     resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);
-    // B-039 revision 4: see handleTermOperationsButton — skip cleanup entirely if
-    // a newer invocation has already taken over.
+    // B-039: see handleTermOperationsButton.
     if (isCurrent(busyToken)) {
       releaseBusy(busyToken);
       setIdle();
-      // B-057: don't close now if a result message is about to reuse
-      // this same view — see handleTermOperationsButton's identical comment.
-      // CR-055: a hand-over keeps the view open — no close/reopen flicker.
+      // B-057: see handleTermOperationsButton. CR-055: a hand-over keeps the
+      // view open too — no flicker.
       if (viewShown && !resultMessage && !next) { try { await PluginManager.closePluginView(); } catch {} }
     }
   }
@@ -795,7 +705,7 @@ async function showResultList(
   }
 }
 
-// ---- inspect-orphans sidebar button handler ---------------------------------
+// ---- Find orphans (button in the Terms picker) -------------------------------
 
 export async function handleInspectOrphansButton(): Promise<void> {
   cleanupOrphanedPicker();
@@ -828,13 +738,11 @@ export async function handleInspectOrphansButton(): Promise<void> {
     resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);
-    // B-039 revision 4: see handleTermOperationsButton — skip cleanup entirely if
-    // a newer invocation has already taken over.
+    // B-039: see handleTermOperationsButton.
     if (isCurrent(busyToken)) {
       releaseBusy(busyToken);
       setIdle();
-      // B-057: don't close now if a result message is about to reuse
-      // this same view — see handleTermOperationsButton's identical comment.
+      // B-057: see handleTermOperationsButton.
       if (viewShown && !resultMessage) {
         try { await PluginManager.closePluginView(); } catch {}
       }
@@ -844,7 +752,7 @@ export async function handleInspectOrphansButton(): Promise<void> {
   if (resultMessage) await showResultMessage(resultMessage, viewShown);
 }
 
-// ---- repair-terms sidebar button handler (CR-038) --------------------------
+// ---- Repair terms (button in the Terms picker, CR-038) -----------------------
 
 export async function handleRepairButton(): Promise<void> {
   cleanupOrphanedPicker();
@@ -869,38 +777,28 @@ export async function handleRepairButton(): Promise<void> {
     viewShown = true;
 
     console.log(`${LOG} sidebar "Repair Terms" fired build=${BUILD_TAG}`);
-    // REQ-160/161: same forceFullScan pass other operations only ever run
-    // as a side effect (B-046/B-053/REQ-142) — triggered here directly,
-    // on demand, with nothing else going on.
+    // REQ-160/161: the full scan, on demand.
     const {table: repaired} = await ensureHealthy(filePath, {forceFullScan: true});
     // REQ-162 (CR-058): every reference that lost its link gets it back.
     await relinkLostReferences(filePath, repaired);
     // REQ-164 (CR-060): every term gets its ink preview back.
     await repairPreviews(filePath, repaired);
-    // B-068: without this, ink moved by hand stays invisible to tap
-    // detection at its new position (and wrongly still reacts at its
-    // old one) even after this button claims to have repaired things —
-    // same invalidation the Redefine/Assign Definition branches already
-    // do after their own forced scan (DECISIONS.md 2026-08-03, B-054).
+    // B-068: otherwise ink moved by hand keeps reacting at its old spot and
+    // not at its new one.
     invalidateAllLoadedPages();
-    // B-069: deliberately one neutral message regardless of whether
-    // ensureHealthy's own table-level `changed` flag is true — that flag
-    // only reflects the SymbolTable's own stored fields, not whether the
-    // (always-run, never-diffed) cache clear above actually mattered, so
-    // it can't honestly report "nothing needed fixing" either way.
+    // B-069: one neutral message — `changed` only covers the table, not
+    // whether clearing the tap areas above mattered.
     resultMessage = 'Term and reference tracking has been rechecked and refreshed.';
   } catch (e) {
     console.error(`${LOG} handleRepairButton error`, e);
     resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);
-    // B-039 revision 4: see handleTermOperationsButton — skip cleanup entirely if
-    // a newer invocation has already taken over.
+    // B-039: see handleTermOperationsButton.
     if (isCurrent(busyToken)) {
       releaseBusy(busyToken);
       setIdle();
-      // B-057: don't close now if a result message is about to reuse
-      // this same view — see handleTermOperationsButton's identical comment.
+      // B-057: see handleTermOperationsButton.
       if (viewShown && !resultMessage) {
         try { await PluginManager.closePluginView(); } catch {}
       }
