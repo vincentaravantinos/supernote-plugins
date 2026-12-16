@@ -124,3 +124,28 @@ test('a capture that stops waits for the tablet and resumes, marking the gap', a
   await new Promise(r => setImmediate(r));
   expect(started).toEqual([false, true]);
 });
+
+// CR-070: a little celebration once no manual case is left to test.
+describe('celebration', () => {
+  const {celebration} = require('../../scripts/test-cases-lib');
+  const done = (id: string, statuses: string[]) =>
+    ({data: {id, steps: statuses.map((_, i) => ({do: `a${i}`, expect: `e${i}`})),
+      last_result: {date: '2026-12-16', checks: statuses.map(status => ({status, note: null}))}}});
+
+  test('nothing while a case is still pending', () => {
+    expect(celebration([done('TC-1', ['pass']), {...done('TC-2', ['pass', 'pass']), data: {...done('TC-2', ['pass', 'pass']).data, last_result: {date: null, checks: [{status: 'pass', note: null}]}}}])).toBeNull();
+  });
+
+  test('all done and passed: celebrates with a 🎉', () => {
+    const msg = celebration([done('TC-1', ['pass']), done('TC-2', ['pass', 'skip'])]);
+    expect(msg).toContain('🎉');
+    expect(msg).toContain('2 case(s)');
+    expect(msg).not.toMatch(/fail/i);
+  });
+
+  test('all done with fails: still celebrates, but names every failed case', () => {
+    const msg = celebration([done('TC-1', ['pass', 'fail']), done('TC-2', ['pass']), done('TC-3', ['fail'])]);
+    expect(msg).toContain('🎉');
+    expect(msg).toContain('2 case(s) failed: TC-1, TC-3');
+  });
+});
