@@ -27,6 +27,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-099](BUGS/B-099.md)  | Bug  | Fixed  | Find orphans puts ⚠ on a live reference (term with only its ≝ left, on a page with a real orphan)                  |
 | [CR-056](CRS/CR-056.md) | CR   | Done   | Shorten the manual test run: fold repeated observations, automate logic-only cases |
 | [CR-072](CRS/CR-072.md) | CR   | Done   | Slim down the manual test suite (supersedes CR-056) |
 | [CR-071](CRS/CR-071.md) | CR   | Done   | Show test run progress (percentage and cases left) |

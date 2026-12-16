@@ -85,9 +85,6 @@ export function parseTag(userData: string | null | undefined): ParsedTag {
     return {kind: 'unknown'};
   }
 
-  // Checked before TAG_REF: distinct literal prefixes ('TD_REFPAD:' vs
-  // 'TD_REF:') so there's no ambiguity either way, but checking the more
-  // specific one first reads clearer.
   if (userData.startsWith(TAG_REFPAD)) {
     const rest = userData.slice(TAG_REFPAD.length);
     const sep = rest.lastIndexOf(':');

@@ -6,9 +6,7 @@ import {
 import {SerializedStroke, PageSize} from '../model/types';
 import {buildDefMarkTag, buildDefLineTag} from './tags';
 
-// Shared across every logic/*.ts file that needs a page's dimensions —
-// falls back to a standard Supernote page size if the read fails, rather
-// than making every call site repeat the same fallback literal.
+// Falls back to the standard page size if the read fails.
 export async function getPageSizeOrDefault(filePath: string, page: number): Promise<PageSize> {
   const sizeRes: any = await PluginFileAPI.getPageSize(filePath, page);
   return sizeRes?.success && sizeRes.result
@@ -16,16 +14,13 @@ export async function getPageSizeOrDefault(filePath: string, page: number): Prom
     : {width: 1404, height: 1872};
 }
 
-// Captures a preview PNG from whatever lasso selection is currently
-// active — the caller is responsible for that being the right one.
-// Shared by defineAction (captures directly from the user's own open
-// lasso) and captureLassoPreview below. Never throws — a missing preview
-// is never fatal to the action capturing it, just logged.
-// CR-068: a rough preview (selection not exactly the term's strokes) goes
-// to its own file name, so Repair terms can tell it apart and retake it.
+// CR-068: a rough preview (selection not exactly the term's strokes) has its
+// own file name, so Repair terms can tell it apart and retake it.
 export const previewName = (symbolId: string, rough: boolean) => `preview_${symbolId}${rough ? '_rough' : ''}.png`;
 export const isRoughPreview = (path: string) => path.endsWith('_rough.png');
 
+// Captures the active lasso, whatever it is — the caller makes sure it's the
+// right one. Never throws: a missing preview is never fatal.
 export async function capturePreviewPng(callerLabel: string, symbolId: string, rough = false): Promise<string | undefined> {
   try {
     const pluginDir = await PluginManager.getPluginDirPath();
@@ -60,14 +55,11 @@ export async function deletePreviewPng(
   }
 }
 
-// Lassos a term's ink strokes (on the shown page), captures a preview
-// from them, then dismisses that lasso — reached through
-// captureTermPreview (logic/termPreview.ts). B-090: the image is exactly the selection — or, if
-// nothing got selected, whatever lasso was already active. CR-068: a
-// rough preview beats none, so capture whenever our lasso selected at
-// least one of the term's strokes (extras such as the ≝, or a missed
-// stroke, are accepted); refuse only when it selected nothing or none of
-// them — that image could show unrelated ink, or just the ≝.
+// Lassoes a term's strokes (on the shown page), captures, dismisses. Reached
+// only through captureTermPreview. B-090: the image is exactly the selection
+// — or, if nothing got selected, whatever lasso was already active. CR-068: a
+// rough preview beats none, so one of the term's strokes is enough; with none
+// of them, the image could show unrelated ink or just the ≝.
 export async function captureLassoPreview(
   inkEls: any[],
   pageSize: PageSize,
@@ -113,7 +105,6 @@ async function drainAccessor<T>(accessor: any): Promise<T[]> {
   return await accessor.getRange(0, n);
 }
 
-// Read a stroke element into a plain data object.
 export async function serializeStroke(el: any): Promise<SerializedStroke | null> {
   if (el?.type !== ELEMENT_TYPES.STROKE || !el.stroke) return null;
   const points = await drainAccessor<{x: number; y: number}>(el.stroke.points);
@@ -130,12 +121,8 @@ export async function serializeStroke(el: any): Promise<SerializedStroke | null>
   };
 }
 
-// Create a new stroke element from serialized data, rescaling points from the
-// source EMR space (srcMaxX/Y) to the page's native EMR space (pageMaxX/Y).
-// emrDelta translates the stroke to a new position in page-EMR units.
-// extraScale additionally shrinks/grows the stroke around its own origin
-// (applied on top of the source→page rescaling) — used to fit a small
-// preview copy into a fixed-size box; omit for a normal, full-size copy.
+// New stroke from serialized data, rescaled from its source EMR space
+// (srcMaxX/Y) to the page's, then shifted by emrDelta (page EMR units).
 export async function buildStroke(
   data: SerializedStroke,
   page: number,
@@ -188,7 +175,6 @@ export function defMarkFitsRight(screenRect: {right: number}, pageSize: PageSize
   return defMarkLeft(screenRect) + DEFMARK_SIZE <= pageSize.width - 1;
 }
 
-// Create a ≝ TEXT marker element at the vertical middle of screenRect's right edge.
 export async function buildDefMarkEl(
   symbolId: string,
   screenRect: {left: number; top: number; right: number; bottom: number},
@@ -220,9 +206,7 @@ export async function buildDefMarkEl(
   return el;
 }
 
-// Create a purely-visual underline (GEO_polygon line, no navigation) below
-// a definition's bounding box (F-011) — tagged TD_DEFLINE:<id> so it can be
-// found and replaced on redefine, the same way the ≝ marker already is.
+// The term's underline (F-011): a plain line, no navigation.
 export async function buildDefLineEl(
   symbolId: string,
   screenRect: {left: number; top: number; right: number; bottom: number},
@@ -306,29 +290,18 @@ export function emrBboxToScreenRect(
   };
 }
 
-// CR-041/CR-042: builds a near-invisible padding-dot stroke that widens a
-// reference's underline — the SDK recomputes a stroke Link's rendered
-// geometry from controlTrailNums's own covered strokes and ignores any
-// rect/width passed directly (SDK_DOC.md), so the only way to widen it is
-// to make the covered strokes' own bounding box bigger. Shared by fresh
-// reference insertion (useSymbolAction.ts) and the redefine rebuild path
-// (renameAction.ts, CR-042) so both stay in sync — this used to be
-// duplicated inline and only one of the two copies ever got written.
+// CR-041/CR-042: a near-invisible dot that widens a reference's underline. The
+// SDK sizes a stroke link from its covered strokes and ignores any rect passed
+// (SDK_DOC.md), so the strokes' own bounding box has to grow.
 //
-// `bbox` is the strokes' own bounding box *before* `emrDelta` is applied
-// (same convention as the strokes it's padding); `styleStroke` supplies
-// thickness/layerNum/penType to match, typically the first of those
-// strokes.
+// `bbox`: the strokes' box *before* `emrDelta`; `styleStroke`: the stroke
+// whose thickness, layer and pen to match.
 //
-// Must NOT be pure white (0xFF): confirmed on-device the SDK silently
-// drops a white stroke from the insert batch — insertElements still
-// reports success, but it's simply absent on the next read. 0xFE
-// (lightest non-white) confirmed to both survive and be imperceptible.
+// Colour 0xFE, never 0xFF: the SDK silently drops a pure white stroke while
+// reporting success.
 //
-// Position derived from SDK_DOC.md's screen<->EMR formulas: the EMR
-// X/Y axes are swapped relative to screen X/Y, not just scaled
-// (screen.x depends on emrY inversely; screen.y depends on emrX
-// directly) — dialed in on-device against that mapping.
+// EMR and screen axes are swapped (SDK_DOC.md §3): screen x ← emrY (inverted),
+// screen y ← emrX.
 export async function buildRefPaddingDotEl(
   bbox: {minX: number; minY: number; maxX: number; maxY: number},
   pageMaxX: number,
@@ -341,10 +314,8 @@ export async function buildRefPaddingDotEl(
 ): Promise<any | null> {
   const pxToEmrX = pageMaxX / (pageSize.height - 1); // screen-vertical shift -> emrX
   const pxToEmrY = pageMaxY / (pageSize.width - 1);  // screen-horizontal shift -> emrY
-  // B-073: fixed offset, not scaled by the symbol's own width — scaling
-  // made this shrink toward zero for narrow symbols, leaving the dot too
-  // close to the ink to widen anything. Dialed in on-device (~106px at
-  // this page's pxToEmrY) — see DECISIONS.md.
+  // B-073: fixed (~106 px), not scaled by the term's width — that left it too
+  // close on narrow terms. See DECISIONS.md.
   const padOffset = 900;
   const upPx = 35;
   const leftPx = 42;
@@ -354,12 +325,10 @@ export async function buildRefPaddingDotEl(
   const dotStroke: SerializedStroke = {
     thickness: styleStroke.thickness,
     layerNum: styleStroke.layerNum,
-    penColor: 0xFE, // lightest non-white value — confirmed 0xFF (pure white) gets silently dropped
+    penColor: 0xFE, // not 0xFF, see above
     penType: styleStroke.penType,
-    // bbox is already rescaled to *this page's* EMR space (see
-    // strokesBoundingBoxEMR) — srcMaxX/Y here must be the page's own
-    // max, not the original source max, or buildStroke's own rescale
-    // double-applies the pageMaxX/srcMaxX factor.
+    // bbox is already in this page's EMR space — the source max would rescale
+    // it twice.
     srcMaxX: pageMaxX,
     srcMaxY: pageMaxY,
     points: [{x: dotX, y: dotY}, {x: dotX + dotSpan, y: dotY + dotSpan}],

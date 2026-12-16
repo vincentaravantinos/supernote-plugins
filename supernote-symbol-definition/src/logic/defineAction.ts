@@ -19,21 +19,20 @@ export async function defineAction(
   page: number,
   elements: any[],
 ): Promise<string | null> {
-  // Only process truly untagged strokes; skip plugin-managed carriers (table, hl).
+  // Only untagged strokes; anything else is refused below.
   const strokes = elements.filter(
     e => e?.type === ELEMENT_TYPES.STROKE && parseTag(e?.userData).kind === 'unknown',
   );
   const skipped = elements.length - strokes.length;
   if (strokes.length === 0) return 'No strokes in selection — please lasso handwriting.';
-  // REQ-141: a mixed selection is refused outright, not silently reduced
-  // to just the strokes.
+  // REQ-141: refuse a mixed selection, don't silently drop the rest.
   if (skipped > 0) return `Lasso only handwriting to define a term — ${skipped} non-stroke element(s) were also selected.`;
 
   const id = makeSymbolId();
 
   const pageSize = await getPageSizeOrDefault(filePath, page);
 
-  // 2. Serialize strokes before any mutations.
+  // Serialize before any mutation.
   const serialized = await Promise.all(strokes.map(serializeStroke));
   const validStrokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
   if (validStrokes.length === 0) return 'Failed to read stroke data.';
@@ -43,14 +42,14 @@ export async function defineAction(
   const screenRect = emrBbox ? emrBboxToScreenRect(emrBbox, pageSize, 0) : null;
   if (screenRect && !defMarkFitsRight(screenRect, pageSize)) return RIGHT_EDGE_REFUSAL;
 
-  // 3. Capture lasso preview PNG while the lasso is still active.
+  // While the lasso is still active.
   const previewPath = await capturePreviewPng('defineAction', id);
 
-  // 5. Dismiss lasso and save before file-level mutations.
+  // Dismiss the lasso and save before writing to the file.
   await PluginCommAPI.setLassoBoxState(2);
   await PluginNoteAPI.saveCurrentNote();
 
-  // 6. Build tagged copies at natural thickness (anchor = first stroke, members = rest).
+  // First stroke = anchor (TD_DEF), the rest members.
   const newEls: any[] = [];
   for (let i = 0; i < validStrokes.length; i++) {
     const userData = i === 0 ? buildDefTag(id) : buildDefmTag(id);
@@ -59,15 +58,13 @@ export async function defineAction(
   }
   if (newEls.length === 0) return 'Failed to build replacement strokes.';
 
-  // 6b. Build ≝ marker and batch it into the same insertElements call.
   const markEl = screenRect ? await buildDefMarkEl(id, screenRect, page, pageSize) : null;
   if (markEl) newEls.push(markEl);
 
-  // 6c. Build the definition's underline (F-011) and batch it in too.
   const lineEl = screenRect ? await buildDefLineEl(id, screenRect, page, pageSize) : null;
   if (lineEl) newEls.push(lineEl);
 
-  // 7. Insert new before delete (crash-safe ordering).
+  // Insert before delete (crash-safe).
   const insRes: any = await PluginFileAPI.insertElements(filePath, page, newEls);
   if (!insRes?.success) {
     console.error(`${LOG} defineAction: insertElements failed`, insRes);
@@ -77,19 +74,15 @@ export async function defineAction(
   const originalNums = strokes.map((e: any) => e.numInPage as number);
   await PluginFileAPI.deleteElements(filePath, page, originalNums);
 
-  // B-054: the new def/marker ink just written must be visible to
-  // hitTestDef immediately, not only after this page's cache happens to
-  // be invalidated for an unrelated reason.
+  // B-054: or a tap on the new term misses until the page is re-read.
   invalidatePage(page);
 
   await upsertSymbol(filePath, {id, defPage: page, refs: [], previewPath});
 
-  // 10. Reload so thickened strokes render.
+  // Reload so the new elements render.
   await reloadNote();
 
-  // [B-027] correlates with the parked native-crash investigation — a
-  // crash recurring shortly after this line narrows the trigger to this
-  // action's write tail (reloadFile above).
+  // [B-027] parked native crash: this line marks the end of the writes.
   console.log(`${LOG} defineAction: [B-027] defined id=${id} page=${page} preview=${!!previewPath}`);
   return null;
 }
