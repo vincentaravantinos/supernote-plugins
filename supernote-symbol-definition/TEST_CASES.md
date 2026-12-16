@@ -1796,11 +1796,16 @@ steps:
   - Define a term "La" (a tall letter, then a low one).
   - Write an "s" after it to make "Las". Put a small dot in the empty space
     above the "s", lower than the top of the "L".
-  - do: Lasso "Las" without the dot, press "(Re)Define Term", then press
-      "Terms".
+  - do: Lasso "Las" without the dot, press "(Re)Define Term", then press "Terms".
     expect: The term's entry does not show the old "La" ink.
   - Close the list. Erase the dot.
   - do: Press "Terms", then "Repair terms", then "Terms" again.
     expect: The term's preview shows "Las", without the dot.
-last_result: null
+last_result:
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
