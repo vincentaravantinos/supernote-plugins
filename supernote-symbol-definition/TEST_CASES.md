@@ -137,7 +137,7 @@ steps:
       (e.g. it doesn't turn the page, select ink, or leave a mark) — the note
       becomes interactable again immediately after.
 last_result:
-  date: 2026-12-08
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
