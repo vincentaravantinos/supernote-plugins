@@ -28,6 +28,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-098](BUGS/B-098.md)  | Bug  | Fixed  | No preview after redefining a term near the right page edge |
 | [CR-068](CRS/CR-068.md) | CR   | Done   | Save a rough preview rather than none |
 | [B-097](BUGS/B-097.md)  | Bug  | Fixed  | Repair terms restored an outdated preview after a redefine saved none |
 | [B-096](BUGS/B-096.md)  | Bug  | Fixed  | After a second extending redefine, the Terms list shows no preview for the term (TC-009) |

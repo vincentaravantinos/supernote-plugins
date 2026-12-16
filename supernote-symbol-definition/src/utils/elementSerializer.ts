@@ -176,6 +176,19 @@ export async function buildStroke(
   return el;
 }
 
+// Where the ≝ goes for a term whose ink spans screenRect: right of the
+// ink, vertically centred (REQ-011) — before any clamp to the page.
+function defMarkLeft(screenRect: {right: number}): number {
+  return screenRect.right - DEFMARK_SIZE / 2 + DEFMARK_OFFSET_X;
+}
+
+// B-098 / REQ-014: false when the ≝ can't sit right of the ink without
+// being clamped back toward (or over) it — the preview lasso would then
+// touch the ≝ and pick it up.
+export function defMarkFitsRight(screenRect: {right: number}, pageSize: PageSize): boolean {
+  return defMarkLeft(screenRect) + DEFMARK_SIZE <= pageSize.width - 1;
+}
+
 // Create a ≝ TEXT marker element at the vertical middle of screenRect's right edge.
 export async function buildDefMarkEl(
   symbolId: string,
@@ -189,7 +202,7 @@ export async function buildDefMarkEl(
 
   const W = pageSize.width - 1;
   const H = pageSize.height - 1;
-  const left = Math.min(W - DEFMARK_SIZE, Math.max(0, screenRect.right - DEFMARK_SIZE / 2 + DEFMARK_OFFSET_X));
+  const left = Math.min(W - DEFMARK_SIZE, Math.max(0, defMarkLeft(screenRect)));
   const top  = Math.min(H - DEFMARK_SIZE, Math.max(0, Math.round((screenRect.top + screenRect.bottom) / 2 - DEFMARK_SIZE / 2)));
 
   el.textBox = {

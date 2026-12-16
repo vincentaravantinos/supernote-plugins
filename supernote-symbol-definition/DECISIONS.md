@@ -1908,6 +1908,27 @@ references keep their left edge; off-page redefine refused. Structure
 check: `captureLassoPreview` only via `captureTermPreview`. TC-009 (both
 sides, manual) passed on-device with s1r38, 2026-12-15.
 
+---
+
+## 2026-12-15 — B-098 Refuse a term with no room for its ≝ on the right
+
+**Decision**: define and redefine refuse ink that ends too close to the
+right page edge for the ≝ to sit right of it (REQ-014), before any write.
+`defMarkFitsRight` uses the same ≝ position as `buildDefMarkEl`.
+
+**Alternatives rejected**:
+- *≝ on the left near the edge*: would amend REQ-011 ("to the right").
+  The user preferred a clear refusal.
+- *Shift the term left*: could overlap the user's other ink, and B-096
+  keeps the ink where it was written.
+- *Stop the preview lasso short of the ≝*: can't help once the clamped ≝
+  covers the ink, and the ≝ would still sit on the ink.
+
+**Constraint**: the host selects any text box the lasso rect touches
+(SDK_DOC), and the clamped ≝ came within the preview lasso's reach.
+Terms that are already near the edge keep their clamped ≝.
+
+---
 
 ## 2026-12-15 — CR-068 Term previews: a rough preview beats none
 

@@ -1809,3 +1809,37 @@ last_result:
     - status: pass
       note: null
 ```
+
+---
+
+### TC-064 — A term too close to the right edge is refused
+
+```yaml
+id: TC-064
+title: Define and redefine refuse ink that leaves no room for the ≝ on the right
+traces_to:
+  - REQ-014
+steps:
+  - On a blank page, write a short word whose last stroke touches the right
+    edge of the page.
+  - do: Lasso it and press "Term Operations".
+    expect:
+      - A message says the ink is too close to the right edge and asks to
+        lasso it again and move it further left.
+      - The ink is unchanged, with no ≝ and no underline.
+  - Clear the lasso, lasso the word again and drag it about 2 cm to the left.
+  - do: Press "Term Operations".
+    expect: The word becomes a term, its ≝ to the right of the ink, not touching it.
+  - Write a few strokes touching the right edge of the page.
+  - do: Lasso them together with the term's ≝ and press "Term Operations",
+      choosing "Redefine term" if asked.
+    expect:
+      - The same message as above is shown.
+      - The term's ink is unchanged.
+  - Clear the lasso. Lasso the same new strokes with the ≝ again and drag them
+    about 2 cm to the left.
+  - do: Press "Term Operations" (choosing "Redefine term" if asked), then
+      press "Terms".
+    expect: The term's preview shows the new strokes, without the ≝.
+last_result: null
+```
