@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## v1.0.2
 
 ### New
 - **One lasso button, "Term Operations"**, replaces "(Re)Define Term",
