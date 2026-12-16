@@ -1691,8 +1691,8 @@ verification:
     - {method: test, manual: TC-063}
     - {method: test, manual: TC-008}
     - {method: test, manual: TC-058}
-    - {method: test, automated: [repair-previews.test.ts, preview-capture.test.ts, "shared-paths.test.ts — Repair terms restores previews via repairPreviews → captureTermPreview", "shared-paths.test.ts — redefine, recover and Repair capture a term preview via captureTermPreview"]}
-    - {method: analysis, by: "DECISIONS.md 2026-12-09 — Verification argument: Repair terms previews; DECISIONS.md 2026-12-10 — B-090 (its Verification argument)"}
+    - {method: test, automated: [repair-previews.test.ts, preview-capture.test.ts, rough-preview.test.ts, "shared-paths.test.ts — Repair terms restores previews via repairPreviews → captureTermPreview", "shared-paths.test.ts — redefine, recover and Repair capture a term preview via captureTermPreview"]}
+    - {method: analysis, by: "DECISIONS.md 2026-12-09 — Verification argument: Repair terms previews; DECISIONS.md 2026-12-10 — B-090 (its Verification argument); DECISIONS.md 2026-12-15 — CR-068"}
   argument: Restoring a lost link to an existing image is tested by hand
     (TC-060). A term whose ink changed after a redefine with no preview
     is recaptured, tested by hand (TC-063); its capture is the
@@ -1796,13 +1796,18 @@ steps:
   - Define a term "La" (a tall letter, then a low one).
   - Write an "s" after it to make "Las". Put a small dot in the empty space
     above the "s", lower than the top of the "L".
-  - do: Lasso "Las" without the dot, press "(Re)Define Term", then press
-      "Terms".
+  - do: Lasso "Las" without the dot, press "(Re)Define Term", then press "Terms".
     expect: The term's entry does not show the old "La" ink.
   - Close the list. Erase the dot.
   - do: Press "Terms", then "Repair terms", then "Terms" again.
     expect: The term's preview shows "Las", without the dot.
-last_result: null
+last_result:
+  date: 2026-12-15
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
