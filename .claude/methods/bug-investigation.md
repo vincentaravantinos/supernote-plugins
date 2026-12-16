@@ -16,6 +16,10 @@ guess to report and nothing to triage. Open the bug file (step 1) with
 the root cause in place of a hypothesis, skip steps 2–6, and write
 DIAGNOSTIC.md straight away (step 7, still a **stop and wait**). If
 writing it shows the cause is not certain, go back to step 2 instead.
+Its report to the user adds a risk assessment: how heavy the fix is;
+if heavy, how likely the bug is to occur and how likely the fix is to
+break other things. A heavy or risky fix for an unlikely bug: recommend
+parking it (`bug-lifecycle.md` step 2).
 
 | #  | Step                                               | Role             | Instructions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 |----|----------------------------------------------------|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
