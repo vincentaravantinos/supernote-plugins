@@ -6,6 +6,9 @@
 - In a copied or renamed note, tapping a reference before pressing any
   plugin button no longer says the term is gone or adds a ⚠. The tap does
   nothing until you press Terms once, which finds the note's terms again.
+- **Find orphans** no longer puts a ⚠ next to a reference whose term still
+  exists (for example while you redefine a term by erasing its ink but
+  keeping its ≝).
 
 ## v1.0.2
 

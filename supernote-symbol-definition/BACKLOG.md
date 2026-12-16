@@ -26,6 +26,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-099](BUGS/B-099.md)  | Bug  | Fixed  | Find orphans puts ⚠ on a live reference (term with only its ≝ left, on a page with a real orphan)                  |
 | [CR-056](CRS/CR-056.md) | CR   | Done   | Shorten the manual test run: fold repeated observations, automate logic-only cases |
 | [CR-072](CRS/CR-072.md) | CR   | Done   | Slim down the manual test suite (supersedes CR-056) |
 | [B-101](BUGS/B-101.md)  | Bug  | Fixed  | Early tap in a renamed/copied note says a live term no longer exists and adds a ⚠ |
