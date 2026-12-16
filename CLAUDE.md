@@ -255,7 +255,13 @@ this file wins over that.
   reply's own ask — an approval, a go-ahead, or "done" — and nothing
   wider. A 👍 on a reply that asks nothing is just an acknowledgement.
   So a reply that waits for approval ends with what a 👍 approves, e.g.
-  "👍 = approve the diagnostic" or "👍 = done (commit, push, merge)".
+  "👍 = approve the diagnostic" or "👍 = passed, and merge".
+- **Never ask twice.** The user's last approval on an issue also
+  covers commit, push and merge: a passed final on-device check, an
+  approved PCR, or "park it". Its ask says so ("👍 = passed, and
+  merge"). Then wrap up (cleanup, docs, close, commit, push, merge)
+  without another ask. Ask again only at a later step that is itself a
+  stop and wait (e.g. a SPEC.md change), and that ask covers the merge.
 - A Remote Control session on the Mac follows this file too; the thread
   relaying its result still owns the banner.
 
