@@ -1,7 +1,7 @@
 import {Image} from 'react-native';
 import {PluginManager} from 'sn-plugin-lib';
 import {SymbolTable} from '../model/types';
-import {isRoughPreview} from '../utils/elementSerializer';
+import {isRoughPreview, previewName} from '../utils/elementSerializer';
 
 // CR-060/CR-065: a term can lose its stored preview path (a table rebuilt
 // from tags carries none) while its image file is still on the tablet.
@@ -16,6 +16,16 @@ function imageLoads(path: string): Promise<boolean> {
   });
 }
 
+// A term's image when no path is stored (term gone, or path lost):
+// the clean one, else the rough one (CR-068, B-100).
+export async function findPreviewFile(pluginDir: string, symbolId: string): Promise<string | undefined> {
+  for (const rough of [false, true]) {
+    const path = `${pluginDir}/${previewName(symbolId, rough)}`;
+    if (await imageLoads(path)) return path;
+  }
+  return undefined;
+}
+
 export async function findPreviewPaths(table: SymbolTable): Promise<{
   restored: Map<string, string>;
   missing: Array<{id: string; defPage: number}>;
@@ -25,17 +35,16 @@ export async function findPreviewPaths(table: SymbolTable): Promise<{
   const restored = new Map<string, string>();
   const missing: Array<{id: string; defPage: number}> = [];
   for (const sym of table.symbols) {
-    // Same file name capturePreviewPng always writes.
-    const candidate = sym.previewPath ?? `${pluginDir}/preview_${sym.id}.png`;
+    let path = sym.previewPath;
+    if (path === undefined) {
+      path = await findPreviewFile(pluginDir, sym.id);
+      if (path) restored.set(sym.id, path);
+    } else if (!isRoughPreview(path) && !(await imageLoads(path))) {
+      path = undefined;
+    }
     // CR-068: a rough preview stays linked but counts as missing, so
     // Repair terms tries a clean capture (keeping it if that fails).
-    if (isRoughPreview(candidate)) {
-      missing.push({id: sym.id, defPage: sym.defPage});
-    } else if (await imageLoads(candidate)) {
-      if (sym.previewPath !== candidate) restored.set(sym.id, candidate);
-    } else {
-      missing.push({id: sym.id, defPage: sym.defPage});
-    }
+    if (!path || isRoughPreview(path)) missing.push({id: sym.id, defPage: sym.defPage});
   }
   return {restored, missing};
 }

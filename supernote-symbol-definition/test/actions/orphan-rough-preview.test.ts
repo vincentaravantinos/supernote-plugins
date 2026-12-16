@@ -43,4 +43,6 @@ test('a term that lost its stored path is pointed back at its rough image', asyn
   delete table.symbols.find(s => s.id === a)!.previewPath;
   const found = (await findPreviewPaths(table))!;
   expect(found.restored.get(a)).toBe(rough);
+  // Still retaken by Repair terms, like any rough image (CR-068).
+  expect(found.missing.map(m => m.id)).toContain(a);
 });

@@ -23,7 +23,7 @@ export async function getPageSizeOrDefault(filePath: string, page: number): Prom
 // is never fatal to the action capturing it, just logged.
 // CR-068: a rough preview (selection not exactly the term's strokes) goes
 // to its own file name, so Repair terms can tell it apart and retake it.
-const previewName = (symbolId: string, rough: boolean) => `preview_${symbolId}${rough ? '_rough' : ''}.png`;
+export const previewName = (symbolId: string, rough: boolean) => `preview_${symbolId}${rough ? '_rough' : ''}.png`;
 export const isRoughPreview = (path: string) => path.endsWith('_rough.png');
 
 export async function capturePreviewPng(callerLabel: string, symbolId: string, rough = false): Promise<string | undefined> {
