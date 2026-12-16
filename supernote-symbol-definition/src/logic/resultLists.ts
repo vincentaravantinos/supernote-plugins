@@ -4,7 +4,7 @@ import {RefLocation, OrphanRefLocation} from '../model/types';
 import {serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {resolveRefInstanceOnPage, resolveReflinkInstanceStrokes} from './resolve';
 import {ensureHealthy, findOrphanedReferences} from './symbolTable';
-import {checkOrphanedRefs} from './orphanWarning';
+import {checkOrphanedRefs, ListedOrphan} from './orphanWarning';
 import {invalidateAllLoadedPages} from './refRectCache';
 import {updateBusyText} from './pickerBridge';
 import {duplicateCopiesRefusal} from './refusals';
@@ -70,9 +70,15 @@ export async function gatherOrphans(filePath: string): Promise<ResultList | stri
   if (inconclusive) return 'Could not scan the note reliably right now — please try again.';
 
   // REQ-061: every orphan found gets its ⚠ marker now, not on a later tap.
-  const pages = Array.from(new Set(groups.flatMap(g => g.refs.map(r => r.page))));
+  // B-099: only the references the scan listed — never a second "is the
+  // term gone" check, which could disagree with the scan's.
+  const byPage = new Map<number, ListedOrphan[]>();
+  for (const g of groups) {
+    for (const r of g.refs) byPage.set(r.page, [...(byPage.get(r.page) ?? []), {symbolId: g.symbolId, ...r}]);
+  }
+  const pages = Array.from(byPage.keys());
   for (let i = 0; i < pages.length; i++) {
-    await checkOrphanedRefs(filePath, pages[i], i + 1, pages.length);
+    await checkOrphanedRefs(filePath, pages[i], byPage.get(pages[i])!, i + 1, pages.length);
   }
 
   const pluginDir = await PluginManager.getPluginDirPath();

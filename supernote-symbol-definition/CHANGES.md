@@ -1,5 +1,12 @@
 # Changes
 
+## Unreleased
+
+### Fixed
+- **Find orphans** no longer puts a ⚠ next to a reference whose term still
+  exists (for example while you redefine a term by erasing its ink but
+  keeping its ≝).
+
 ## v1.0.2
 
 ### New
