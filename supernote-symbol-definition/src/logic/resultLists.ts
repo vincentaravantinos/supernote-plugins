@@ -8,6 +8,7 @@ import {checkOrphanedRefs, ListedOrphan} from './orphanWarning';
 import {invalidateAllLoadedPages} from './refRectCache';
 import {updateBusyText} from './pickerBridge';
 import {duplicateCopiesRefusal} from './refusals';
+import {findPreviewFile} from './previewPaths';
 
 // CR-001: the orphan and usages results shown in the plugin's own pop-up
 // list ("Result lists" in SPEC.md).
@@ -87,8 +88,8 @@ export async function gatherOrphans(filePath: string): Promise<ResultList | stri
   for (const g of groups) {
     out.push({
       symbolId: g.symbolId,
-      // Written when the term was defined; never deleted with the term.
-      previewPath: pluginDir ? `${pluginDir}/preview_${g.symbolId}.png` : undefined,
+      // Image files are never deleted with the term.
+      previewPath: pluginDir ? await findPreviewFile(pluginDir, g.symbolId) : undefined,
       entries: await entriesFor(filePath, g.symbolId, g.refs, renders),
     });
   }
