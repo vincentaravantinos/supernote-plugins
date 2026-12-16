@@ -1,4 +1,4 @@
-import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
+import {PluginFileAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
 import {reloadNote} from './reload';
 import {LOG} from '../constants';
 import {OrphanRefLocation} from '../model/types';
@@ -9,7 +9,7 @@ import {
 } from '../utils/elementSerializer';
 import {upsertSymbol, findOrphanedReferences} from './symbolTable';
 import {resolveSymbolElementsOnPage, getElements} from './resolve';
-import {captureTermPreview} from './termPreview';
+import {captureTermPreview, isTermInk} from './termPreview';
 import {invalidatePage} from './refRectCache';
 import {linkReferences} from './refLinks';
 import {updateBusyText} from './pickerBridge';
@@ -115,11 +115,7 @@ export async function recoverOrphanAction(
   // The new term is on the shown page, as the capture needs.
   let previewPath: string | undefined;
   if (newPlacedBbox) {
-    const isOwnInk = (el: any) => {
-      const t = parseTag(el?.userData);
-      return (t.kind === 'def' || t.kind === 'defm') && t.id === symbolId;
-    };
-    previewPath = await captureTermPreview(filePath, page, symbolId, 'recoverOrphanAction', newDefEls.filter(isOwnInk).length);
+    previewPath = await captureTermPreview(filePath, page, symbolId, 'recoverOrphanAction', newDefEls.filter(isTermInk(symbolId)).length);
   }
 
   // Relink every reference and clear its ⚠, page by page (CR-007).

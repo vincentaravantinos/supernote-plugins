@@ -3,7 +3,7 @@ import {reloadNote} from './reload';
 import {LOG, ELEMENT_TYPES, WARN_GLYPH, WARN_FONT_SIZE, WARN_SIZE} from '../constants';
 import {PageSize, OrphanRefLocation} from '../model/types';
 import {parseTag, buildWarnTag, buildRefLinkTag, makeRefId} from '../utils/tags';
-import {serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
+import {strokesScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {retagRefStrokes} from './symbolTable';
 import {invalidatePage} from './refRectCache';
 import {updateBusyText} from './pickerBridge';
@@ -192,12 +192,8 @@ async function insertWarnText(
   refStrokes: any[],
   pageSize: PageSize,
 ): Promise<boolean> {
-  const serialized = await Promise.all(refStrokes.map(el => serializeStroke(el)));
-  const valid = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
-  const emrBbox = strokesBoundingBoxEMR(valid, pageSize);
-  if (!emrBbox) return false;
-
-  const screenRect = emrBboxToScreenRect(emrBbox, pageSize);
+  const screenRect = await strokesScreenRect(refStrokes, pageSize);
+  if (!screenRect) return false;
 
   const W = pageSize.width - 1;
   const H = pageSize.height - 1;

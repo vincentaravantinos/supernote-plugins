@@ -1,43 +1,39 @@
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {parseTag} from '../utils/tags';
-import {serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
+import {strokesScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
+import {PageSize} from '../model/types';
 import {readTable} from './symbolTable';
 import {getElements} from './resolve';
 
 // ---- types ------------------------------------------------------------------
 
-export interface RefCacheEntry {
-  symbolId: string;
-  refId: string;
-  defPage: number;
-  filePath: string;
-  // Screen-space bounding rect (integer px) for touch hit-testing
+// Screen-space touch target (integer px).
+interface ScreenBox {
   screenLeft: number;
   screenTop: number;
   screenRight: number;
   screenBottom: number;
+}
+
+export interface RefCacheEntry extends ScreenBox {
+  symbolId: string;
+  refId: string;
+  defPage: number;
+  filePath: string;
 }
 
 // CR-019: a reference whose term had no table entry when this page was cached
 // (staleness accepted, see DECISIONS.md). Per link, not per refId: pasted
 // copies of an orphan share it and healTable never splits them.
-export interface OrphanCacheEntry {
+export interface OrphanCacheEntry extends ScreenBox {
   symbolId: string;
   refId: string;
   reflinkNumInPage: number;
-  screenLeft: number;
-  screenTop: number;
-  screenRight: number;
-  screenBottom: number;
 }
 
 // REQ-109/110: a term's own ink.
-export interface DefCacheEntry {
+export interface DefCacheEntry extends ScreenBox {
   symbolId: string;
-  screenLeft: number;
-  screenTop: number;
-  screenRight: number;
-  screenBottom: number;
 }
 
 // ---- module-level cache -----------------------------------------------------
@@ -68,39 +64,31 @@ function cacheDefRect(page: number, entry: DefCacheEntry): void {
   _defCache.set(page, entries);
 }
 
-export function hitTest(page: number, x: number, y: number): RefCacheEntry | null {
-  const entries = _cache.get(page);
-  if (!entries) return null;
-  for (const e of entries) {
-    if (x >= e.screenLeft && x <= e.screenRight && y >= e.screenTop && y <= e.screenBottom) {
-      return e;
-    }
+// Touch target of some strokes: their outline plus a 300-EMR margin.
+async function touchBox(strokes: any[], pageSize: PageSize): Promise<ScreenBox | null> {
+  const r = await strokesScreenRect(strokes, pageSize, 300);
+  return r && {screenLeft: r.left, screenTop: r.top, screenRight: r.right, screenBottom: r.bottom};
+}
+
+function hitIn<T extends ScreenBox>(cache: Map<number, T[]>, page: number, x: number, y: number): T | null {
+  for (const e of cache.get(page) ?? []) {
+    if (x >= e.screenLeft && x <= e.screenRight && y >= e.screenTop && y <= e.screenBottom) return e;
   }
   return null;
+}
+
+export function hitTest(page: number, x: number, y: number): RefCacheEntry | null {
+  return hitIn(_cache, page, x, y);
 }
 
 // CR-019: checked by onMotionUp only after hitTest itself misses.
 export function hitTestOrphan(page: number, x: number, y: number): OrphanCacheEntry | null {
-  const entries = _orphanCache.get(page);
-  if (!entries) return null;
-  for (const e of entries) {
-    if (x >= e.screenLeft && x <= e.screenRight && y >= e.screenTop && y <= e.screenBottom) {
-      return e;
-    }
-  }
-  return null;
+  return hitIn(_orphanCache, page, x, y);
 }
 
 // CR-025: checked by onMotionUp only after hitTest and hitTestOrphan both miss.
 export function hitTestDef(page: number, x: number, y: number): DefCacheEntry | null {
-  const entries = _defCache.get(page);
-  if (!entries) return null;
-  for (const e of entries) {
-    if (x >= e.screenLeft && x <= e.screenRight && y >= e.screenTop && y <= e.screenBottom) {
-      return e;
-    }
-  }
-  return null;
+  return hitIn(_defCache, page, x, y);
 }
 
 export function invalidatePage(page: number): void {
@@ -176,20 +164,12 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     const defPage = defPageOf.get(symbolId);
     if (defPage === undefined) continue;
 
-    const serialized = await Promise.all(strokes.map(el => serializeStroke(el)));
-    const valid = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
-    const emrBbox = strokesBoundingBoxEMR(valid, pageSize);
-    if (!emrBbox) {
+    const box = await touchBox(strokes, pageSize);
+    if (!box) {
       console.warn(`${LOG} refRectCache: empty bbox for ref=${refId}, skipping`);
       continue;
     }
-
-    const screenRect = emrBboxToScreenRect(emrBbox, pageSize, 300);
-    cacheRefRect(page, {
-      symbolId, refId, defPage, filePath,
-      screenLeft: screenRect.left, screenTop: screenRect.top,
-      screenRight: screenRect.right, screenBottom: screenRect.bottom,
-    });
+    cacheRefRect(page, {symbolId, refId, defPage, filePath, ...box});
   }
 
   // Orphans: links whose term has no table entry (see OrphanCacheEntry).
@@ -202,17 +182,9 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     const strokes = controlNums.map(n => strokesByNumInPage.get(n)).filter((s): s is any => s !== undefined);
     if (strokes.length === 0) continue;
 
-    const serialized = await Promise.all(strokes.map(s => serializeStroke(s)));
-    const valid = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
-    const emrBbox = strokesBoundingBoxEMR(valid, pageSize);
-    if (!emrBbox) continue;
-
-    const screenRect = emrBboxToScreenRect(emrBbox, pageSize, 300);
-    cacheOrphanRect(page, {
-      symbolId: tag.id, refId: tag.refId, reflinkNumInPage: el.numInPage,
-      screenLeft: screenRect.left, screenTop: screenRect.top,
-      screenRight: screenRect.right, screenBottom: screenRect.bottom,
-    });
+    const box = await touchBox(strokes, pageSize);
+    if (!box) continue;
+    cacheOrphanRect(page, {symbolId: tag.id, refId: tag.refId, reflinkNumInPage: el.numInPage, ...box});
   }
 
   // REQ-109/110: terms' own ink.
@@ -226,17 +198,9 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     byDefSymbol.set(tag.id, strokes);
   }
   for (const [symbolId, strokes] of byDefSymbol) {
-    const serialized = await Promise.all(strokes.map(el => serializeStroke(el)));
-    const valid = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
-    const emrBbox = strokesBoundingBoxEMR(valid, pageSize);
-    if (!emrBbox) continue;
-
-    const screenRect = emrBboxToScreenRect(emrBbox, pageSize, 300);
-    cacheDefRect(page, {
-      symbolId,
-      screenLeft: screenRect.left, screenTop: screenRect.top,
-      screenRight: screenRect.right, screenBottom: screenRect.bottom,
-    });
+    const box = await touchBox(strokes, pageSize);
+    if (!box) continue;
+    cacheDefRect(page, {symbolId, ...box});
   }
 
   console.log(`${LOG} refRectCache: loaded page=${page} entries=${_cache.get(page)?.length ?? 0} orphanEntries=${_orphanCache.get(page)?.length ?? 0} defEntries=${_defCache.get(page)?.length ?? 0}`);

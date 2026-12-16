@@ -2,6 +2,14 @@ import {parseTag} from '../utils/tags';
 import {getPageSizeOrDefault, captureLassoPreview} from '../utils/elementSerializer';
 import {getElements, getElementsUntil} from './resolve';
 
+// The term's own ink (not its ≝, line or definition).
+export function isTermInk(symbolId: string): (el: any) => boolean {
+  return el => {
+    const t = parseTag(el?.userData);
+    return (t.kind === 'def' || t.kind === 'defm') && t.id === symbolId;
+  };
+}
+
 // B-090: captures a term's preview from its own ink strokes as they lie on
 // its page — shared by redefine (after the rewrite, when the ≝ already sits
 // clear of the new ink), recover and Repair terms. The page must be the one
@@ -15,10 +23,7 @@ export async function captureTermPreview(
   callerLabel: string,
   justWritten = 0,
 ): Promise<string | undefined> {
-  const isOwnInk = (el: any) => {
-    const t = parseTag(el?.userData);
-    return (t.kind === 'def' || t.kind === 'defm') && t.id === symbolId;
-  };
+  const isOwnInk = isTermInk(symbolId);
   const res: any = justWritten > 0
     ? await getElementsUntil(filePath, page, els => els.filter(isOwnInk).length >= justWritten)
     : await getElements(filePath, page);

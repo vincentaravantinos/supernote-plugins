@@ -3,7 +3,7 @@ import {reloadNote} from './reload';
 import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
 import {LOG} from '../constants';
 import {PageSize} from '../model/types';
-import {serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
+import {strokesScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {resolveSymbolElementsOnPage, resolveSymbolElementsOnPageChecked} from './resolve';
 import {showHighlight, cancelPending, setIdle, HighlightRect} from './pickerBridge';
 import type {ScreenRect} from './resultLists';
@@ -59,14 +59,9 @@ async function computeRectForKinds(
   const {success, elements: tagged} = await resolveSymbolElementsOnPageChecked(filePath, page, symbolId, kinds as any);
   if (!success) return {status: 'inconclusive'};
   if (tagged.length === 0) return {status: 'missing'};
-  const serialized = await Promise.all(tagged.map(te => serializeStroke(te.el)));
-  const strokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
-  const emrBbox = strokesBoundingBoxEMR(strokes, pageSize);
-  if (!emrBbox) return {status: 'missing'};
-
   const PAD = 400; // EMR units
-  const {left, top, right, bottom} = emrBboxToScreenRect(emrBbox, pageSize, PAD);
-  return {status: 'found', rect: toOverlayRect({left, top, right, bottom})};
+  const rect = await strokesScreenRect(tagged.map(te => te.el), pageSize, PAD);
+  return rect ? {status: 'found', rect: toOverlayRect(rect)} : {status: 'missing'};
 }
 
 // Screen px → overlay units: a React Native View is laid out in
@@ -182,19 +177,7 @@ export async function showHighlightAndAwaitDismiss(
   if (result.status === 'inconclusive') return 'inconclusive';
   if (result.status === 'missing') return 'missing';
   if (!landed) return 'not-landed';
-  await showHighlight(result.rects);
-  if (_hlGeneration === myGen) {
-    setIdle();
-    // B-063: closing while the Notes app isn't in the foreground may leave
-    // the pen disabled.
-    console.log(`${LOG} [B-063] showHighlightAndAwaitDismiss: closePluginView about to call`);
-    try {
-      await PluginManager.closePluginView();
-      console.log(`${LOG} [B-063] showHighlightAndAwaitDismiss: closePluginView resolved ok`);
-    } catch (e) {
-      console.log(`${LOG} [B-063] showHighlightAndAwaitDismiss: closePluginView threw`, e);
-    }
-  }
+  await spotlightRects(result.rects, myGen, 'showHighlightAndAwaitDismiss');
   return 'shown';
 }
 
@@ -214,13 +197,14 @@ export async function showSymbolSpotlightAndAwaitDismiss(
 }
 
 // Shows the spotlight and, once dismissed, closes the view — unless a newer
-// operation has taken it over since (generation guard). Shared by a tapped
-// term and a picked result-list entry (CR-059).
+// operation has taken it over since (generation guard). Shared by every
+// spotlight: a tapped reference, a tapped term, a picked result-list entry.
 async function spotlightRects(rects: HighlightRect[], myGen: number, caller: string): Promise<void> {
   await showHighlight(rects);
   if (_hlGeneration === myGen) {
     setIdle();
-    // B-063: see showHighlightAndAwaitDismiss.
+    // B-063: closing while the Notes app isn't in the foreground may leave
+    // the pen disabled.
     console.log(`${LOG} [B-063] ${caller}: closePluginView about to call`);
     try {
       await PluginManager.closePluginView();
