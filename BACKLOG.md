@@ -7,7 +7,6 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 
 | ID                          | Type | Status | Summary                                              |
 |-----------------------------|------|--------|------------------------------------------------------|
-| [PCR-007](CRS/PCR-007.md)   | PCR  | Analyzed | Clean up test builds from the tablet               |
 
 ## Closed
 
@@ -19,3 +18,4 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 | [PCR-004](CRS/PCR-004.md)   | PCR  | Done | Testing doc matches the runner's new fail prompt     |
 | [PCR-005](CRS/PCR-005.md)   | PCR  | Done | Stop for approval on requirement changes             |
 | [PCR-006](CRS/PCR-006.md)   | PCR  | Done | Clear per-branch builds for testing                  |
+| [PCR-007](CRS/PCR-007.md)   | PCR  | Done | Clean up test builds from the tablet                 |
