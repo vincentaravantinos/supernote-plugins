@@ -1,10 +1,10 @@
 import {PluginFileAPI, PluginCommAPI} from 'sn-plugin-lib';
 import {reloadNote} from './reload';
-import {LOG, ELEMENT_TYPES, TAG_DEF, WARN_GLYPH, WARN_FONT_SIZE, WARN_SIZE} from '../constants';
-import {PageSize} from '../model/types';
+import {LOG, ELEMENT_TYPES, WARN_GLYPH, WARN_FONT_SIZE, WARN_SIZE} from '../constants';
+import {PageSize, OrphanRefLocation} from '../model/types';
 import {parseTag, buildWarnTag, buildRefLinkTag, makeRefId} from '../utils/tags';
 import {serializeStroke, strokesBoundingBoxEMR, emrBboxToScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
-import {getOrCreateTable, retagRefStrokes} from './symbolTable';
+import {retagRefStrokes} from './symbolTable';
 import {invalidatePage} from './refRectCache';
 import {updateBusyText} from './pickerBridge';
 import {getElements} from './resolve';
@@ -140,6 +140,12 @@ async function markOrphansOnPage(
   return inserted;
 }
 
+// One reference Find orphans listed (B-099: the scan's verdict is the
+// only one — the ⚠ marking never re-decides whether a term is gone).
+export interface ListedOrphan extends OrphanRefLocation {
+  symbolId: string;
+}
+
 // CR-030: pageIdx/totalPages let the per-instance progress text below
 // also name the page ordinal ("...on page X of Y"), mirroring the
 // existing "reference N of M on page X of Y" pattern used by
@@ -148,22 +154,15 @@ async function markOrphansOnPage(
 export async function checkOrphanedRefs(
   filePath: string,
   page: number,
+  listed: ListedOrphan[],
   pageIdx: number,
   totalPages: number,
 ): Promise<void> {
-  const table = await getOrCreateTable(filePath);
-  const defExistsCache = new Map<string, boolean>();
-  const isOrphan = async ({symbolId}: RefInstance): Promise<boolean> => {
-    const sym = table.symbols.find(s => s.id === symbolId);
-    if (!sym) return true;
-    let defExists = defExistsCache.get(symbolId);
-    if (defExists === undefined) {
-      defExists = await hasDefOnDisk(filePath, sym.defPage, symbolId);
-      defExistsCache.set(symbolId, defExists);
-    }
-    return !defExists;
-  };
-  const inserted = await markOrphansOnPage(filePath, page, isOrphan, (i, n) =>
+  const isListed = (inst: RefInstance): boolean => listed.some(o =>
+    o.reflinkNumInPage !== undefined
+      ? inst.reflinkNumInPage === o.reflinkNumInPage
+      : inst.symbolId === o.symbolId && inst.refId === o.refId);
+  const inserted = await markOrphansOnPage(filePath, page, isListed, (i, n) =>
     updateBusyText(`Marking orphan ${i} of ${n} (page ${pageIdx} of ${totalPages} pages with orphans)…`));
   if (inserted > 0) console.log(`${LOG} checkOrphanedRefs: placed ${inserted} warning(s) on page=${page}`);
 }
@@ -185,15 +184,6 @@ export async function markOrphanInstance(
       ? inst.reflinkNumInPage === reflinkNumInPage
       : inst.symbolId === symbolId && inst.refId === refId);
   if (inserted > 0) console.log(`${LOG} markOrphanInstance: placed warning for ${symbolId}:${refId} on page=${page}`);
-}
-
-async function hasDefOnDisk(filePath: string, defPage: number, symbolId: string): Promise<boolean> {
-  const res: any = await getElements(filePath, defPage);
-  if (!res?.success) return false;
-  const prefix = TAG_DEF + symbolId;
-  return (res.result ?? []).some(
-    (el: any) => typeof el?.userData === 'string' && el.userData.startsWith(prefix),
-  );
 }
 
 // Insert one ⚠ text box beside a reference's ink, tagged with its

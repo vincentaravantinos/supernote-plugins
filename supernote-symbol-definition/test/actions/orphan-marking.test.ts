@@ -79,5 +79,5 @@ test('a reference whose term has only its ≝ left gets no ⚠, even beside a re
   world.note().pages[2] = world.note().pages[2].filter((e: any) => !ink.includes(e.numInPage));
   const list: any = await gatherOrphans(file());
   expect(list.groups.map((g: any) => g.symbolId)).toEqual([gone]);
-  expect(warns(1).map((w: any) => parseTag(w.userData).id)).toEqual([gone]);
+  expect(warns(1).map((w: any) => (parseTag(w.userData) as any).id)).toEqual([gone]);
 });
