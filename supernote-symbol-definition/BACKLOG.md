@@ -19,8 +19,6 @@
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
-| [CR-056](CRS/CR-056.md) | CR   | Logged  | Shorten the manual test run: fold repeated observations, automate logic-only cases |
-| [CR-072](CRS/CR-072.md) | CR   | Analyzed | Slim down the manual test suite (supersedes CR-056) |
 
 ---
 
@@ -28,6 +26,8 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-056](CRS/CR-056.md) | CR   | Done   | Shorten the manual test run: fold repeated observations, automate logic-only cases |
+| [CR-072](CRS/CR-072.md) | CR   | Done   | Slim down the manual test suite (supersedes CR-056) |
 | [CR-071](CRS/CR-071.md) | CR   | Done   | Show test run progress (percentage and cases left) |
 | [B-089](BUGS/B-089.md)  | Bug  | Fixed  | After a page insert/delete, the Terms list showed a term without its preview (TC-033) |
 | [CR-070](CRS/CR-070.md) | CR   | Done   | Celebrate finishing the test suite |
