@@ -91,6 +91,9 @@ export const world = {
   previewSelections: new Map<string, number[]>(),
   // Next N generateLassoPreview calls fail and write no file.
   failNextPreviews: 0,
+  // Next N createElement calls fail (INJECTED, not seen on-device: lets a
+  // test make one copy fail to build — B-102).
+  failNextCreates: 0,
 
   reset(): void {
     this.notes.clear();
@@ -118,6 +121,7 @@ export const world = {
     this.files = new Set<string>();
     this.previewSelections = new Map<string, number[]>();
     this.failNextPreviews = 0;
+    this.failNextCreates = 0;
   },
 
   note(path?: string, pages = 3): Note {
@@ -223,6 +227,7 @@ export const PluginFileAPI = {
 export const PluginCommAPI = {
   async createElement(type: number) {
     log('createElement');
+    if (world.failNextCreates > 0) { world.failNextCreates--; return fail('createElement failed (injected)'); }
     const el: any = {type, userData: '', maxX: PAGE_EMR.maxX, maxY: PAGE_EMR.maxY, thickness: 2, layerNum: 0};
     if (type === 0) el.stroke = {penColor: 0, penType: 10, points: accessor(), pressures: accessor()};
     if (type === 600) el.link = {controlTrailNums: []};

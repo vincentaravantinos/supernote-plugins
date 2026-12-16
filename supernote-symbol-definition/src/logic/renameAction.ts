@@ -8,7 +8,8 @@ import {
   serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl,
   buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault, defMarkFitsRight, deletePreviewPng,
 } from '../utils/elementSerializer';
-import {RIGHT_EDGE_REFUSAL} from './refusals';
+import {RIGHT_EDGE_REFUSAL, INK_NOT_COPIED_REFUSAL, INK_KEPT_FAILURE} from './refusals';
+import {insertCopies} from './insertCopies';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
 import {resolveSymbolElementsOnPage, getElements} from './resolve';
 import {linkReferences} from './refLinks';
@@ -51,6 +52,8 @@ export async function renameAction(
   const serialized = await Promise.all(newElements.map(el => serializeStroke(el)));
   const validNew = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
   if (validNew.length === 0) return 'Failed to read new stroke data.';
+  // B-102: every lassoed stroke is deleted below — each needs its copy.
+  if (validNew.length < newElements.length) return INK_NOT_COPIED_REFUSAL;
 
   // REQ-014: no room for the ≝ right of the new ink → refuse before any write.
   const newBboxOnDef  = strokesBoundingBoxEMR(validNew, defPageSize);
@@ -82,9 +85,9 @@ export async function renameAction(
   for (let i = 0; i < validNew.length; i++) {
     const userData = i === 0 ? buildDefTag(symbolId) : buildDefmTag(symbolId);
     const el = await buildStroke(validNew[i], defPage, userData, noMove, defPageSize);
-    if (el) newDefEls.push(el);
+    if (!el) return INK_NOT_COPIED_REFUSAL; // B-102: nothing written yet
+    newDefEls.push(el);
   }
-  if (newDefEls.length === 0) return 'Failed to build new term strokes.';
   const newDefStrokeCount = newDefEls.length;
 
   // 8b. Build new ≝ marker and batch it into the same insertElements call.
@@ -99,12 +102,11 @@ export async function renameAction(
     : null;
   if (newLineEl) newDefEls.push(newLineEl);
 
-  // 9. Insert new def strokes (crash-safe: before delete).
-  const insRes: any = await PluginFileAPI.insertElements(filePath, defPage, newDefEls);
-  if (!insRes?.success) {
-    console.error(`${LOG} renameAction: insertElements(def) failed`, insRes);
-    return 'Failed to insert new term strokes.';
-  }
+  // 9. Insert new def strokes (crash-safe: before delete); nothing is
+  // deleted, on this page or any reference's, unless they all landed (B-102).
+  const isOwn = (el: any) => { const t = parseTag(el?.userData); return (t.kind === 'def' || t.kind === 'defm') && t.id === symbolId; };
+  const [defLanded] = await insertCopies(filePath, defPage, newDefEls, [{matches: isOwn, copies: newDefStrokeCount}]);
+  if (!defLanded) return INK_KEPT_FAILURE;
 
   // 10. Delete old def strokes, old marker, old underline, and the raw new strokes.
   const oldDefNums  = oldDefTagged.map(te => te.numInPage);
@@ -211,8 +213,7 @@ async function updateRefsOnPage(
 
   const newBboxOnRef = strokesBoundingBoxEMR(newDefStrokes, refPageSize);
   const allNewRefEls: any[] = [];
-  const allOldNums: number[] = [];
-  interface PerRef { refId: string }
+  interface PerRef { refId: string; copies: number; oldNums: number[] }
   const perRef: PerRef[] = [];
 
   let refIdx = 0;
@@ -257,14 +258,16 @@ async function updateRefsOnPage(
     }
 
     // E. Build this ref's new strokes, collected into the shared batch.
+    // B-102: all of the term's strokes or none — a partial copy would
+    // replace the reference's ink with less than the term.
     const refTag = buildRefTag(symbolId, ref.refId);
-    let built = 0;
+    const refEls: any[] = [];
     for (const stroke of newDefStrokes) {
       const el = await buildStroke(stroke, refPage, refTag, emrDelta, refPageSize);
-      if (el) { allNewRefEls.push(el); built++; }
+      if (el) refEls.push(el);
     }
-    if (built === 0) {
-      console.warn(`${LOG} updateRefsOnPage: failed to build strokes refId=${ref.refId}`);
+    if (refEls.length < newDefStrokes.length) {
+      console.warn(`${LOG} updateRefsOnPage: failed to build strokes refId=${ref.refId} — reference left as it was`);
       continue;
     }
     // CR-042: same padding dot CR-041 gives freshly-inserted references —
@@ -274,10 +277,11 @@ async function updateRefsOnPage(
     // include a dot themselves.
     if (newBboxOnRef) {
       const dotEl = await buildRefPaddingDotEl(newBboxOnRef, refMaxX, refMaxY, refPageSize, newDefStrokes[0], refPage, buildRefPadTag(symbolId, ref.refId), emrDelta);
-      if (dotEl) allNewRefEls.push(dotEl);
+      if (dotEl) refEls.push(dotEl);
     }
-    allOldNums.push(...oldTagged.map(te => te.numInPage), ...oldLinkTagged.map(te => te.numInPage));
-    perRef.push({refId: ref.refId});
+    allNewRefEls.push(...refEls);
+    perRef.push({refId: ref.refId, copies: refEls.length,
+      oldNums: [...oldTagged.map(te => te.numInPage), ...oldLinkTagged.map(te => te.numInPage)]});
   }
 
   if (allNewRefEls.length === 0) return;
@@ -291,19 +295,23 @@ async function updateRefsOnPage(
   // this very page (refs on the term's own page), and an insert right after
   // an unsaved delete can land nothing (B-079) — the reference would vanish.
   await PluginNoteAPI.saveCurrentNote();
-  const insRes: any = await PluginFileAPI.insertElements(filePath, refPage, allNewRefEls);
-  if (!insRes?.success) {
-    console.error(`${LOG} updateRefsOnPage: insertElements failed page=${refPage}`, insRes);
-    return;
-  }
-  await PluginFileAPI.deleteElements(filePath, refPage, allOldNums);
+  // B-102: a reference whose copy didn't land keeps its old ink and link.
+  const ofRef = (refId: string) => (el: any) => {
+    const t = parseTag(el?.userData);
+    return (t.kind === 'ref' || t.kind === 'refpad') && t.id === symbolId && t.refId === refId;
+  };
+  const landed = await insertCopies(filePath, refPage, allNewRefEls,
+    perRef.map(r => ({matches: ofRef(r.refId), copies: r.copies})), refPageRes?.success ? refPageEls : undefined);
+  const done = perRef.filter((_, i) => landed[i]);
+  if (done.length === 0) return;
+  await PluginFileAPI.deleteElements(filePath, refPage, done.flatMap(r => r.oldNums));
 
   // G. Link every reference on this page — CR-058: the shared writer
   // (saves after the delete above, waits for the new strokes, verifies).
   if (refPage === currentPage) {
     await reloadNote(); // immediate visual refresh on this page
   }
-  await linkReferences(filePath, refPage, perRef.map(info => ({symbolId, refId: info.refId, destPage: defPage})));
+  await linkReferences(filePath, refPage, done.map(info => ({symbolId, refId: info.refId, destPage: defPage})));
 
   // H. The next tap on this page reads its tap areas fresh (B-094).
   invalidatePage(refPage);
