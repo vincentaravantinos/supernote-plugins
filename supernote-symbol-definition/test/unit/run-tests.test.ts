@@ -149,3 +149,20 @@ describe('celebration', () => {
     expect(msg).toContain('2 case(s) failed: TC-1, TC-3');
   });
 });
+
+// CR-071: each case's header says how far along the run is.
+describe('progress', () => {
+  const {progress} = require('../../scripts/test-cases-lib');
+
+  test('first case: nothing done yet, all left', () => {
+    expect(progress(0, 49)).toBe('Case 1 of 49 · 0% done · 49 left');
+  });
+
+  test('counts the cases finished before this one', () => {
+    expect(progress(11, 49)).toBe('Case 12 of 49 · 22% done · 38 left');
+  });
+
+  test('last case: one left', () => {
+    expect(progress(48, 49)).toBe('Case 49 of 49 · 97% done · 1 left');
+  });
+});

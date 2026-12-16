@@ -27,6 +27,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-071](CRS/CR-071.md) | CR   | Done   | Show test run progress (percentage and cases left) |
 | [B-089](BUGS/B-089.md)  | Bug  | Fixed  | After a page insert/delete, the Terms list showed a term without its preview (TC-033) |
 | [CR-070](CRS/CR-070.md) | CR   | Done   | Celebrate finishing the test suite |
 | [CR-069](CRS/CR-069.md) | CR   | Done   | Make TC-021 testable (intercepted reference tap) |

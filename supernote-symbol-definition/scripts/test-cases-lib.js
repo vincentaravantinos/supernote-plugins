@@ -152,4 +152,11 @@ function celebration(cases) {
   ].join('\n');
 }
 
-module.exports = { celebration, normalize, expectations, chunks, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive };
+// CR-071: where the run stands as a case starts — index counts the cases
+// finished before it (0-based), total the cases in this run.
+function progress(index, total) {
+  const pct = Math.floor((index * 100) / total);
+  return `Case ${index + 1} of ${total} · ${pct}% done · ${total - index} left`;
+}
+
+module.exports = { progress, celebration, normalize, expectations, chunks, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive };
