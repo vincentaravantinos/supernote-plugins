@@ -10,12 +10,8 @@ import {relinkPreviews} from './previewPaths';
 
 // ---- low-level read/write ---------------------------------------------------
 
-// The storage file is a JSON map: { [filePath: string]: SymbolTable }.
-// Multiple notes are keyed by their absolute path so a single plugin install
-// can serve all notes on the device.
-
-// Read the SymbolTable for this note from the storage file.
-// Returns null if the file is absent or has no entry for this note path.
+// Storage file: JSON map of note path → SymbolTable, one file for every note
+// on the tablet. Returns null if it is absent or has no entry for this note.
 export async function readTable(filePath: string): Promise<SymbolTable | null> {
   const raw = await readStorageJson();
   if (!raw) return null;
@@ -27,8 +23,7 @@ export async function readTable(filePath: string): Promise<SymbolTable | null> {
   }
 }
 
-// Persist an updated SymbolTable for this note.
-// Reads the current storage map, upserts the entry, writes back atomically.
+// Read-modify-write of the whole map (not atomic).
 export async function writeTable(filePath: string, table: SymbolTable): Promise<void> {
   const raw = await readStorageJson();
   let map: Record<string, SymbolTable> = {};
@@ -42,12 +37,10 @@ export async function writeTable(filePath: string, table: SymbolTable): Promise<
 
 // ---- higher-level helpers ---------------------------------------------------
 
-// Return the current table, or an empty one if it doesn't exist yet.
 export async function getOrCreateTable(filePath: string): Promise<SymbolTable> {
   return (await readTable(filePath)) ?? {v: SCHEMA_V, symbols: []};
 }
 
-// Add or replace a symbol record in the table and persist.
 export async function upsertSymbol(filePath: string, record: SymbolRecord): Promise<void> {
   const table = await getOrCreateTable(filePath);
   const idx = table.symbols.findIndex(s => s.id === record.id);
@@ -73,18 +66,9 @@ export async function addRef(
 
 // ---- self-heal --------------------------------------------------------------
 
-// Scan all pages for TD_DEF / TD_REF strokes and reconstruct a SymbolTable
-// from the distributed tags. Used when the storage file is missing or has no
-// entry for this note (e.g. first use after reinstall, or note shared from
-// another device). Stops after STREAK_LIMIT consecutive empty pages.
-//
-// The race timeout exists to skip past genuinely nonexistent pages quickly
-// (confirmed via B-015 trace: a real "page doesn't exist" response resolves
-// in ~13ms, timeout or not) — it must NOT be mistaken for a page-is-empty
-// signal on a slow-but-real read. Per SDK_DOC.md, getElements cost scales
-// with a page's element count and can legitimately take seconds on a
-// content-heavy page, so the ceiling needs to comfortably exceed that,
-// not just bound a fast "no such page" case.
+// 10 s is deliberately long: getElements can take seconds on a full page
+// (SDK_DOC.md §1), and a timeout must not pass for an empty page. A
+// nonexistent page answers in ~13 ms anyway (B-015).
 function getElementsTimeout(filePath: string, page: number): Promise<any> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
@@ -93,11 +77,8 @@ function getElementsTimeout(filePath: string, page: number): Promise<any> {
   ]).finally(() => clearTimeout(timer)); // don't leave a 10 s timer per read
 }
 
-// Retry a failed fetch a bounded number of times before treating it as a
-// real failure (B-038): collapsing "page transiently unreadable" into
-// "reached the end of the note" or "content deleted" caused genuine data
-// loss. A real failure/timeout resolves in ~13ms regardless of the 10s
-// ceiling above (B-015), so a couple of retries stays well inside budget.
+// B-038: one failed read must not pass for "end of note" or "content
+// deleted" — that lost data. Failures answer in ~13 ms, so retries are cheap.
 const FETCH_RETRIES = 2;
 async function getElementsWithRetry(filePath: string, page: number): Promise<any> {
   let res: any;
@@ -111,36 +92,23 @@ async function getElementsWithRetry(filePath: string, page: number): Promise<any
 interface ScanResult {
   symbolMap: Map<string, SymbolRecord>;
   pendingRefs: Map<string, RefLocation[]>; // refs whose def was never found
-  // One entry per "symbolId:refId" found tagged on a reflink (stroke-link)
-  // element anywhere in the note. Normally exactly one per known ref — more
-  // than one means a copy-pasted duplicate sharing that ref's identity
-  // (CR-006): the reflink's own controlTrailNums unambiguously owns its
-  // strokes, so no spatial guessing is needed to tell instances apart.
+  // One entry per link tagged "symbolId:refId". More than one = copy-pasted
+  // references sharing an identity (CR-006); each link's controlTrailNums
+  // says which strokes are its own.
   reflinksByTag: Map<string, Array<{page: number; numInPage: number}>>;
-  // Every 'defcontent'-tagged element sighted anywhere in the note, keyed
-  // by symbolId (B-061) — lets a caller find/strip stale content left
-  // behind on a page other than wherever it's currently operating (e.g.
-  // recoverOrphanAction's REQ-114 cleanup, which used to only check the
-  // recovery page and missed content left on the old, now-deleted
-  // definition's own page).
+  // Definition strokes note-wide, by term (B-061): recoverOrphanAction
+  // untags leftovers on any page, not just its own.
   defContentPagesById: Map<string, Array<{page: number; numInPage: number}>>;
-  // Every page where a 'def'-kind (not 'defm'/'defmark') anchor stroke was
-  // seen for a given symbol id (B-048) — exactly one such stroke exists per
-  // physical definition instance, so more than one page here means the
-  // definition was duplicated (copy-paste), not just multi-stroke.
+  // Pages holding a term's 'def' anchor stroke — one per physical copy, so
+  // more than one = the term was copy-pasted (B-048).
   defTagPagesById: Map<string, number[]>;
-  // True if the scan gave up early because of unresolved fetch failures
-  // (even after getElementsWithRetry's retries), rather than a genuine
-  // run of successfully-read, tag-less pages or reaching MAX_PAGES
-  // (B-038). Callers must not treat a symbol/ref missing from this
-  // scan's maps as proof of deletion when this is true — the scan simply
-  // never got a conclusive look, and a false "not found" here silently
-  // wipes real content.
+  // B-038: some pages couldn't be read. A term or reference missing from the
+  // maps is then NOT proof of deletion — treating it so wipes real content.
   stoppedDueToFailure: boolean;
 }
 
-// `label` (CR-064, REQ-104) words the busy text for a caller whose scan
-// has a specific purpose; the default names none.
+// Reads every page's tags. `label` (CR-064, REQ-104) words the busy text for
+// a caller whose scan has a specific purpose.
 export async function scanTags(
   filePath: string,
   label: (page: number, total: number) => string = (page, total) => `Scanning page ${page} of ${total}…`,
@@ -151,24 +119,18 @@ export async function scanTags(
   const defContentPagesById = new Map<string, Array<{page: number; numInPage: number}>>();
   const defTagPagesById = new Map<string, number[]>();
 
-  // Parses one page's elements for TD_* tags, mutating the maps above.
-  // Shared by both scan strategies below (B-041) so the tag-parsing logic
-  // isn't duplicated.
+  // Shared by both page loops below. Returns whether the page has any tag.
   function processPage(page: number, elements: any[]): boolean {
     let foundTag = false;
     for (const el of elements) {
       const tag = parseTag(el?.userData);
       if (tag.kind === 'def') {
         foundTag = true;
-        // B-048: every def-kind stroke anchors one physical definition
-        // instance — record every page one is seen on, regardless of
-        // whether it's a new or already-known symbol id.
+        // B-048: every sighting counts, known id or not.
         const pages = defTagPagesById.get(tag.id) ?? [];
         pages.push(page);
         defTagPagesById.set(tag.id, pages);
-        // A prior 'defmark' sighting on this same page may have already
-        // created the entry (see below) — reaffirm defPage without
-        // dropping refs it already buffered.
+        // A 'defmark' seen earlier may have created the entry — keep its refs.
         const existing = symbolMap.get(tag.id);
         if (existing) {
           existing.defPage = page;
@@ -178,9 +140,8 @@ export async function scanTags(
           symbolMap.set(tag.id, {id: tag.id, defPage: page, refs: buffered});
         }
       } else if (tag.kind === 'defmark') {
-        // The ≝ marker alone also counts as proof the definition is
-        // intentionally still there (B-023, erase-first redefine
-        // workflow) — only create the entry if 'def' hasn't already.
+        // B-023: the ≝ alone counts as the term being there (its ink may be
+        // erased mid-redefine).
         foundTag = true;
         if (!symbolMap.has(tag.id)) {
           const buffered = pendingRefs.get(tag.id) ?? [];
@@ -215,11 +176,8 @@ export async function scanTags(
     return foundTag;
   }
 
-  // B-041: getNoteTotalPageNum gives the note's real page count directly
-  // — no need to guess "did I reach the end?" from a failure streak.
-  // Reaching this exact bound is always conclusive; any getElements
-  // failure *within* it is unambiguously real (that page is supposed to
-  // exist), never a legitimate end-of-note signal.
+  // B-041: with the real page count, any failed read below is a real
+  // failure, never the end of the note.
   const totalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
   const knownTotal: number | null = typeof totalRes?.result === 'number' ? totalRes.result : null;
 
@@ -237,9 +195,8 @@ export async function scanTags(
       processPage(page, res.result ?? []);
     }
   } else {
-    // Fallback (getNoteTotalPageNum itself failed — rare): degrade to the
-    // previous streak-based heuristic, which can still mistake a
-    // transient failure run for genuine end-of-note.
+    // Page count unavailable (rare): stop after a run of tagless pages. Can
+    // mistake a run of failed reads for the end of the note.
     const MAX_PAGES = 100;
     const STREAK_LIMIT = 3;
     let emptyStreak = 0;
@@ -262,10 +219,8 @@ export async function scanTags(
   return {symbolMap, pendingRefs, reflinksByTag, defContentPagesById, defTagPagesById, stoppedDueToFailure};
 }
 
-// B-048: reduce a scan's per-page def-tag sightings to just the symbol ids
-// with more than one physical definition instance (duplicated via
-// copy-paste) — the pages list doubles as evidence for the user-facing
-// refusal message.
+// B-048: terms present in several copies, and the pages those are on
+// (named in the refusal message).
 function computeDuplicateDefs(scan: ScanResult): Map<string, number[]> {
   const result = new Map<string, number[]>();
   for (const [id, pages] of scan.defTagPagesById) {
@@ -281,9 +236,8 @@ async function buildTableFromScan(filePath: string): Promise<{table: SymbolTable
   return {table: {v: SCHEMA_V, symbols}, duplicateDefs: computeDuplicateDefs(scan)};
 }
 
-// Full-note scan for references whose symbol id has no matching definition
-// anywhere in the note. Independent of the persisted table (which drops an
-// orphaned symbol's ref list once healed) — reads tags directly off pages.
+// References whose term exists nowhere in the note. Reads the tags, not the
+// table: healing drops a gone term's references from it.
 export async function findOrphanedReferences(
   filePath: string,
 ): Promise<{
@@ -294,19 +248,12 @@ export async function findOrphanedReferences(
   const {pendingRefs, reflinksByTag, defContentPagesById, stoppedDueToFailure} = await scanTags(filePath);
   const groups = Array.from(pendingRefs.entries())
     .map(([symbolId, refs]) => {
-      // B-042: pendingRefs dedupes by refId (one TD_REF stroke sighting
-      // per id), but a copy-pasted, not-yet-disambiguated duplicate
-      // carries the identical refId on every copy — collapsing N
-      // physical copies into one entry. reflinksByTag has one entry per
-      // actual reflink (stroke-link) instance regardless of shared
-      // identity (the same data healTable uses to detect duplicates) —
-      // expand using it so each copy gets its own result-list entry.
+      // B-042: pendingRefs holds one entry per refId, but pasted copies share
+      // it — expand to one entry per link, so each copy is listed.
       const expandedRefs = refs.flatMap(ref => {
         const instances = reflinksByTag.get(`${symbolId}:${ref.refId}`);
         return instances && instances.length > 0
-          // reflinkNumInPage carried through so callers (the orphan
-          // result list) can resolve just this one physical
-          // instance's strokes, not every copy sharing this refId.
+          // reflinkNumInPage lets callers resolve this one copy's strokes.
           ? instances.map(inst => ({page: inst.page, refId: ref.refId, reflinkNumInPage: inst.numInPage}))
           : [ref];
       });
@@ -317,24 +264,8 @@ export async function findOrphanedReferences(
   return {groups, inconclusive: stoppedDueToFailure, defContentPagesById};
 }
 
-// Call at the start of every user-triggered operation. Returns the
-// resulting table so callers don't have to read it again themselves
-// (CR-007 — re-reading the same just-healed table redundantly cost an
-// extra storage round-trip per caller).
-// • If table is missing → rebuild from tag scan (transparent to user unless symbols found).
-// • If table exists → run standard heal every time. Its stage-1 check
-//   (B-013) costs one getElements call per unique page touched by a
-//   symbol/ref (CR-007 — previously per symbol/ref regardless of page
-//   sharing), not per note page — it's bounded by content volume, not
-//   note length, so it's cheap enough to run on every call rather than
-//   gating it to once per session (B-016: a once-per-session gate let a
-//   mid-session deletion go unnoticed for the rest of the session).
-//   Stage 2 (a full-note scan) still only triggers when something has
-//   actually moved.
-// REQ-142: the set of symbol ids the table currently considers live — used
-// to tell a real tag match (still-existing symbol) apart from a stale one
-// (the symbol's own def/defm ink is gone), so callers can treat the latter
-// as ordinary, untagged ink instead of refusing/excluding it.
+// REQ-142: terms the table considers live. Ink tagged for any other id counts
+// as plain ink.
 export function liveSymbolIds(table: SymbolTable): Set<string> {
   return new Set(table.symbols.map(s => s.id));
 }
@@ -349,6 +280,12 @@ export function recoveredMessage(recovered: number, noPreview: number): string {
   return msg;
 }
 
+// Call at the start of every user-triggered operation; returns the table so
+// callers don't read it again (CR-007).
+// - No table for this note → rebuild it from a full scan.
+// - Otherwise heal it, every time: once per session missed deletions
+//   (B-016). Costs one read per page holding a term or reference; the full
+//   scan runs only if something moved, or with forceFullScan.
 export async function ensureHealthy(
   filePath: string,
   opts?: {forceFullScan?: boolean},
@@ -368,15 +305,11 @@ export async function ensureHealthy(
   }
   const {table: healed, duplicateDefs, changed} = await healTable(filePath, existing, opts);
   if (healed.symbols.length === 0) {
-    // Mitigation for B-038: healTable's stage-1/stage-2 checks can end up
-    // concluding every symbol is gone (root cause not yet confirmed —
-    // possibly scanTags's STREAK_LIMIT terminating early on a large note,
-    // possibly a genuine tag loss). A false "nothing found" here silently
-    // orphans real content, which is far worse than the cost of one extra
-    // defensive full-note scan before trusting an empty result.
+    // B-038: healing may wrongly conclude every term is gone; one extra scan
+    // is cheaper than orphaning real content.
     const {table: rebuilt, duplicateDefs: rebuiltDuplicateDefs} = await buildTableFromScan(filePath);
     if (rebuilt.symbols.length > 0) {
-      await relinkPreviews(rebuilt); // CR-065 — same lost paths (B-089?)
+      await relinkPreviews(rebuilt); // CR-065/B-089
       await writeTable(filePath, rebuilt);
       console.warn(`${LOG} ensureHealthy: healTable found 0 symbols but a fresh rescan recovered ${rebuilt.symbols.length} — see B-038`);
       return {table: rebuilt, duplicateDefs: rebuiltDuplicateDefs, changed: true};
@@ -412,27 +345,12 @@ export async function retagRefStrokes(
   return true;
 }
 
-// Mint a fresh identity for one duplicate reflink element found sharing a
-// tag with an already-known reference (CR-006: copy-pasted, not a genuine
-// new insertion) — rewrites its own tag and every stroke its
-// controlTrailNums lists to a new refId. Returns the new location for the
-// caller to add to the symbol table; does not write the table itself, so
-// it can't race with healTable's own single end-of-call write.
+// Gives one pasted copy of a reference (CR-006) its own refId: strokes first,
+// then its link. Returns the new location; healTable writes the table.
 //
-// The stroke-link and the strokes it covers must be modified in two
-// separate modifyElements calls, not one combined batch — a single call
-// mixing a link with the very strokes its own controlTrailNums references
-// fails with error 502 ("Invalid element index for the link"), confirmed
-// on-device; each modified alone succeeds (see SDK_DOC.md).
-//
-// Takes the page's already-fetched elements rather than reading them
-// itself (CR-009) — `modifyElements` only rewrites `userData` on existing
-// elements, never inserting/deleting, so `numInPage` stays valid across
-// several duplicates on the same page: a caller disambiguating N
-// duplicates that share a page only needs to fetch it once, not N times.
-// Each duplicate's `controlTrailNums` targets a disjoint set of strokes,
-// so mutations from one call are safely visible to the next without a
-// re-fetch.
+// Works on the caller's already-read `elements` (CR-009): its numInPage stay
+// valid across the copies on a page — strokes are only retagged, and the link
+// writer reads the page itself.
 async function disambiguateDuplicateRef(
   filePath: string,
   symbolId: string,
@@ -448,10 +366,8 @@ async function disambiguateDuplicateRef(
   const newRefId = makeRefId();
   if (!(await retagRefStrokes(filePath, page, elements, controlNums, symbolId, newRefId))) return null;
 
-  // B-060: rebuild the link rather than relabeling it in place — a
-  // copy-pasted duplicate's link geometry isn't trustworthy. CR-058: the
-  // shared writer replaces the old link (it covers these strokes) with one
-  // tagged for the new identity.
+  // B-060: rebuild the link, don't relabel it — a pasted link's geometry
+  // isn't reliable.
   const failed = await linkReferences(filePath, page, [{symbolId, refId: newRefId, destPage: defPage}]);
   if (failed.length > 0) return null;
 
@@ -459,17 +375,12 @@ async function disambiguateDuplicateRef(
   return {page, refId: newRefId};
 }
 
-// CR-015/CR-063 (REQ-101/135): rebuild every listed reference's link so
-// it navigates to the term's current page (B-013: its definition moved).
-// Shared by healTable (scan found the term moved) and
-// resolveMovedDefinition (a tap found it moved). Returns the pages whose
-// links were rebuilt, so callers can drop any cached read of them.
-//
-// CR-064: references are grouped by page, one linkReferences call per
-// page (it takes several targets per page, as Rename and Recover use it):
-// each call costs a few saves and reads, so one per reference made a
-// term with a dozen references take most of a minute. The busy text says
-// what is happening, page by page (REQ-104).
+// REQ-101/135: point every listed reference's link at the term's current
+// page. Used by healTable (a scan found the term moved) and
+// resolveMovedDefinition (a tap did). Returns the pages changed, so callers
+// can drop cached reads of them.
+// CR-064: one linkReferences call per page, not per reference — each call
+// costs several saves and reads.
 export async function repairRefLinks(
   filePath: string,
   symbolId: string,
@@ -489,8 +400,7 @@ export async function repairRefLinks(
     pageIdx++;
     updateBusyText(`Term was moved to page ${defPage + 1}. Updating its references (page ${pageIdx} of ${byPage.size} with references)…`);
     const els = await getPageEls(page);
-    // Only references that carry a link: one without is left to Repair
-    // terms, as before.
+    // A reference with no link at all is left to Repair terms.
     const targets: RefLinkTarget[] = refIds
       .filter(refId => els.some(el => {
         const t = parseTag(el?.userData);
@@ -498,7 +408,6 @@ export async function repairRefLinks(
       }))
       .map(refId => ({symbolId, refId, destPage: defPage}));
     if (targets.length === 0) continue;
-    // CR-058: the shared writer replaces the stale links.
     const failed = await linkReferences(filePath, page, targets);
     if (failed.length < targets.length) {
       repairedPages.add(page);
@@ -508,16 +417,9 @@ export async function repairRefLinks(
   return repairedPages;
 }
 
-// REQ-130/131/135: called from the tap-to-navigate path (onMotionUp) when
-// a reference's cached navigation target didn't pan out — before
-// concluding the definition is gone, checks whether it exists elsewhere
-// in the note and, if so, repairs every reference to it (CR-063: not just
-// the tapped one — the others point to the same stale page). Deliberately
-// scoped to this one symbol rather than routing through healTable's full
-// per-symbol loop. Runs its own scanTags — a full-note read, but only
-// ever from the already-rare "not found where expected" branch, never the
-// common tap path. The scan's own ref list is used (current pages), and
-// the tapped ref is included even if the scan missed it.
+// REQ-130/131/135: a tapped reference's term isn't where expected — look for
+// it in the whole note and repair all its references (CR-063), for this term
+// only. The tapped reference is included even if the scan missed it.
 export async function resolveMovedDefinition(
   filePath: string,
   symbolId: string,
@@ -542,9 +444,7 @@ export async function resolveMovedDefinition(
   };
   const repairedPages = await repairRefLinks(filePath, symbolId, refs, newDefPage, getPageEls);
 
-  // Cache hygiene only — patch just this one symbol's defPage so the next
-  // lookup agrees, without re-running healTable's disambiguation/orphan
-  // logic for every other symbol in the table.
+  // Only this term's page is updated; healTable does the rest later.
   const table = await getOrCreateTable(filePath);
   const record = table.symbols.find(s => s.id === symbolId);
   if (record) {
@@ -555,26 +455,14 @@ export async function resolveMovedDefinition(
   return {status: 'moved', newDefPage, repairedPages};
 }
 
-// Check every symbol in the table against the real file. For each symbol:
-// - if its definition/refs aren't at their stored page, re-find them via a
-//   full tag scan (B-013) before concluding they're deleted — the stored
-//   page is only a hint and can go stale from anything that relocates
-//   tagged content (page insert/delete anywhere before it, cut-paste, drag).
-//   The scan (scanTags) runs at most once per call, memoized, regardless of
-//   how many symbols/refs turn out to have moved.
-// - only genuinely missing (not found anywhere in the scan either) →
-//   removed silently (checkOrphanedRefs warns on affected pages for refs).
-// - a ref whose reflink tag appears more than once (CR-006: copy-pasted
-//   duplicate) gets the extra copies disambiguated into their own refs.
-//   Same-page duplicates are caught cheaply (reusing the read already done
-//   for the exists-check above); cross-page duplicates are only caught
-//   when the full scan already ran for some other reason in this same
-//   call — not forcing an eager full-note scan just for this, to preserve
-//   the stage-1/stage-2 performance split this function is built around.
-// Rewrites the table only if changes were made. Returns the healed table.
-// `preloaded`, if given, is used instead of a fresh storage read (CR-007 —
-// callers that already have the table from a prior ensureHealthy/read in
-// the same gesture no longer force a redundant one here).
+// Checks every term in the table against the note. Rewrites the table only if
+// something changed; returns the healed one.
+// - Stored pages are hints (page insert/delete, cut-paste, drag). A term or
+//   reference not on its page is looked for in one full scan per call
+//   (B-013); found nowhere → removed (Find orphans reports the references).
+// - Pasted copies of a reference get their own refId (CR-006). Same-page
+//   copies are always caught, cross-page ones only if the full scan ran.
+// `preloaded`: the caller's already-read table (CR-007).
 export async function healTable(
   filePath: string,
   preloaded?: SymbolTable,
@@ -586,27 +474,15 @@ export async function healTable(
 
   let scan: ScanResult | null = null;
   const getScan = async (): Promise<ScanResult> => scan ?? (scan = await scanTags(filePath));
-  // B-046/B-047: a reference copy-pasted onto a different page keeps its
-  // original's refId until the full-note scan below runs — normally only
-  // opportunistic (see DECISIONS.md), which is fine for most callers but
-  // leaves redefine (renameAction.ts) and "Find Usages" (resultLists.ts)
-  // exposed, since both read sym.refs directly and need it exhaustive.
-  // Forcing the scan here (rather than changing the default) keeps every
-  // other caller on the cheap stage-1-only path.
+  // B-046/B-047: redefine and Find usages need every reference, including
+  // copies pasted to another page that still share a refId — only the full
+  // scan finds those. Other callers stay on the cheap path.
   if (opts?.forceFullScan) await getScan();
 
-  // One getElements call per unique page for the whole healTable call
-  // (CR-007) — previously every def-check and every ref-check fetched
-  // its page fresh, even when several symbols/refs shared a page.
-  // Invalidated per-page after a disambiguation mutates that page (see
-  // below) so a later lookup on the same page can't read stale tags.
+  // One read per page per call (CR-007); dropped once the page's tags change.
   const pageCache = new Map<number, any[]>();
-  // Pages whose fetch failed even after getElementsWithRetry's retries
-  // (B-038) — an empty `[]` from getPageElements is otherwise
-  // indistinguishable from a page that's genuinely empty, and callers
-  // below must not treat "not found on a failed page" as proof of
-  // deletion. Not cached across failures — a later call in this same
-  // healTable invocation gets its own fresh retry attempt.
+  // Pages that couldn't be read (B-038): their empty result must not count as
+  // "not found". Not cached, so a later lookup tries again.
   const failedPages = new Set<number>();
   const getPageElements = async (page: number): Promise<any[]> => {
     const cached = pageCache.get(page);
@@ -622,14 +498,9 @@ export async function healTable(
     return els;
   };
 
-  // B-051: a page fetch can fail for two different reasons — transient
-  // native flakiness (retry later, don't touch the record) or the page
-  // index being permanently beyond the note's actual page count (e.g.
-  // after pages were deleted elsewhere in the note — retrying can never
-  // succeed). Distinguishing them needs the note's current total page
-  // count; cached for the call, and left as effectively "unknown, assume
-  // in range" (Infinity) if the lookup itself fails, so an inconclusive
-  // total doesn't wrongly force anything — same caution as B-038.
+  // B-051: a page past the note's end fails forever (pages deleted
+  // elsewhere), unlike a flaky read — only the page count tells them apart.
+  // Unknown count → Infinity: treated as flaky, the record is kept.
   let totalPages: number | null = null;
   const getTotalPages = async (): Promise<number> => {
     if (totalPages !== null) return totalPages;
@@ -641,22 +512,15 @@ export async function healTable(
 
   for (const sym of table.symbols) {
     let defPage = sym.defPage;
-    // The ≝ marker alone (TD_DEFMARK) also counts as proof the definition
-    // is intentionally still there — the erase-first redefine workflow
-    // (SPEC.md) leaves only the marker on the page while the old ink is
-    // erased and new ink is being written, and that must not read as
-    // "deleted" (B-023). Both prefixes are checked against one fetch of
-    // defPage (CR-007 — previously two separate fetches).
+    // B-023: the ≝ alone counts as the term being there — during an
+    // erase-first redefine it's all that's left.
     const defPageEls = await getPageElements(defPage);
     let defFound = defPageEls.some(el =>
       typeof el?.userData === 'string' &&
       (el.userData.startsWith(`${TAG_DEF}${sym.id}`) || el.userData.startsWith(`${TAG_DEFMARK}${sym.id}`)));
     let rescanned: SymbolRecord | undefined;
 
-    // A failed direct read of the symbol's own, unmoved defPage is
-    // inconclusive, not proof the definition moved or was deleted (B-038)
-    // — keep the record untouched this pass rather than risk a false
-    // "not found" wiping real content.
+    // B-038: unreadable page → inconclusive, keep the record.
     if (!defFound && failedPages.has(defPage)) {
       const total = await getTotalPages();
       if (defPage < total) {
@@ -664,10 +528,7 @@ export async function healTable(
         survivingSymbols.push(sym);
         continue;
       }
-      // B-051: defPage is beyond the note's actual page count — this can
-      // never succeed on retry, so it isn't genuinely inconclusive.
-      // Fall through to the re-anchor scan below, same as a page that
-      // fetched fine but simply didn't have the tag.
+      // B-051: that page no longer exists → fall through to the scan.
       console.warn(`${LOG} healTable: symbol ${sym.id} defPage ${defPage} is beyond the note's ${total} page(s) — falling through to re-anchor scan`);
     }
 
@@ -680,8 +541,7 @@ export async function healTable(
         changed = true;
         console.warn(`${LOG} healTable: symbol ${sym.id} definition moved ${sym.defPage} → ${defPage}`);
       } else if (scanResult.stoppedDueToFailure) {
-        // The full-note scan itself gave up early due to fetch failures —
-        // "not found" here is inconclusive, not proof of deletion (B-038).
+        // B-038: the scan missed pages too — inconclusive.
         console.warn(`${LOG} healTable: symbol ${sym.id} definition not found but scan was inconclusive — keeping as-is`);
         survivingSymbols.push(sym);
         continue;
@@ -694,10 +554,7 @@ export async function healTable(
       continue;
     }
 
-    // CR-015: this symbol's definition was just found on a different page
-    // than the table had recorded — every reference's own navigation link
-    // still points at the old page and needs rebuilding, once this loop
-    // has settled the symbol's final ref list below.
+    // The references' links still point at the old page — rebuilt below.
     const defMoved = defPage !== sym.defPage;
 
     const validRefs: RefLocation[] = [];
@@ -708,10 +565,7 @@ export async function healTable(
       const refPrefix = `${TAG_REF}${sym.id}:${ref.refId}`;
       let refFound = pageEls.some(el => typeof el?.userData === 'string' && el.userData.startsWith(refPrefix));
 
-      // Same inconclusive-fetch short-circuit as the def-check above: a
-      // failed direct read of the ref's own, unmoved page is not proof it
-      // moved or was deleted (B-038). Skip the duplicate-check too rather
-      // than act on unread data — it'll be re-checked next heal pass.
+      // B-038: as for the term above. No duplicate check on unread data.
       if (!refFound && failedPages.has(refPage)) {
         const total = await getTotalPages();
         if (refPage < total) {
@@ -746,10 +600,8 @@ export async function healTable(
       }
       validRefs.push({page: refPage, refId: ref.refId});
 
-      // Duplicate check: use the full scan's note-wide view if it already
-      // ran this call (covers same- and cross-page duplicates precisely);
-      // otherwise fall back to the cheap same-page-only check reusing the
-      // page read above (no extra I/O, misses a duplicate on another page).
+      // Copies sharing this refId: note-wide if the scan ran, else on this
+      // page only (no extra read).
       const dupKey = `${sym.id}:${ref.refId}`;
       const dupEntries: Array<{page: number; numInPage: number}> = scan
         ? (scan.reflinksByTag.get(dupKey) ?? [])
@@ -757,21 +609,14 @@ export async function healTable(
             .filter(el => { const t = parseTag(el?.userData); return t.kind === 'reflink' && t.id === sym.id && t.refId === ref.refId; })
             .map(el => ({page: refPage, numInPage: el.numInPage}));
 
-      // Keep whichever entry is on refPage (the instance already confirmed
-      // valid and pushed to validRefs above) untouched; disambiguate every
-      // other one. Slicing off just the array's first element isn't safe
-      // here — nothing guarantees that's the refPage entry specifically.
+      // Keep the copy on refPage (already in validRefs; not necessarily the
+      // first entry) and split off the others.
       let kept = false;
       const toDisambiguate = dupEntries.filter(e => {
         if (!kept && e.page === refPage) { kept = true; return false; }
         return true;
       });
-      // CR-009: fetch each distinct page at most once here, even when
-      // several duplicates share it (the common case: copy-pasting the
-      // same reference many times onto one page) — getPageElements
-      // returns the same cached array on repeat calls to the same page,
-      // and disambiguateDuplicateRef mutates it in place, so later
-      // duplicates on that page see earlier ones' rewrites for free.
+      // CR-009: copies on one page share one cached read, retagged in place.
       const touchedPages = new Set<number>();
       for (const extra of toDisambiguate) {
         const dupPageEls = await getPageElements(extra.page);
@@ -782,17 +627,11 @@ export async function healTable(
           changed = true;
         }
       }
-      // Every touched page's tags may have changed (or a partial mutation
-      // may have been attempted and failed) — drop the cached read for
-      // each so anything else touching it this call re-fetches fresh.
+      // Tags changed (or a change failed halfway) — read these pages again.
       for (const p of touchedPages) pageCache.delete(p);
     }
 
-    // CR-015: repair every surviving ref's navigation link now that this
-    // symbol's final ref list (including any just-disambiguated
-    // duplicates, which still carry their original's stale link) is
-    // settled. Only runs for a symbol whose definition actually moved
-    // this call — the common case (nothing moved) pays nothing extra.
+    // CR-015: now that the reference list is final, split-off copies included.
     if (defMoved) {
       const repairedPages = await repairRefLinks(filePath, sym.id, [...validRefs, ...newRefsToAdd], defPage, getPageElements);
       for (const p of repairedPages) pageCache.delete(p);
@@ -801,9 +640,7 @@ export async function healTable(
     survivingSymbols.push({...sym, defPage, refs: [...validRefs, ...newRefsToAdd]});
   }
 
-  // B-048: only meaningful when the full scan actually ran this call (forced
-  // or opportunistic) — otherwise there's nothing to report either way,
-  // same as not checking.
+  // B-048: only known if the full scan ran; empty otherwise.
   const duplicateDefs = scan ? computeDuplicateDefs(scan) : new Map<string, number[]>();
 
   if (changed) {

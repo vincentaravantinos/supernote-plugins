@@ -18,14 +18,9 @@ export interface RefCacheEntry {
   screenBottom: number;
 }
 
-// CR-019: a candidate for per-tap orphan marking — a reference whose
-// symbol had no table entry as of this page's last cache load ("orphaned"
-// for this feature's purposes; see DECISIONS.md for the staleness
-// tolerance this accepts). Identified per physical instance (its own
-// reflink's numInPage + the exact strokes it covers), not by refId alone
-// — a duplicate orphaned instance sharing a refId is never disambiguated
-// (healTable only processes symbols still in the table), so grouping by
-// refId here would merge separate physical copies together.
+// CR-019: a reference whose term had no table entry when this page was cached
+// (staleness accepted, see DECISIONS.md). Per link, not per refId: pasted
+// copies of an orphan share it and healTable never splits them.
 export interface OrphanCacheEntry {
   symbolId: string;
   refId: string;
@@ -36,11 +31,7 @@ export interface OrphanCacheEntry {
   screenBottom: number;
 }
 
-// CR-025: a symbol's own ink (def/defm-tagged strokes), for the "tap the
-// symbol directly" trigger (REQ-109/110). Self-contained (tag-only) —
-// unlike RefCacheEntry/OrphanCacheEntry, no table cross-reference is
-// needed: any def/defm-tagged stroke found is unconditionally a
-// legitimate hit target.
+// REQ-109/110: a term's own ink.
 export interface DefCacheEntry {
   symbolId: string;
   screenLeft: number;
@@ -119,19 +110,16 @@ export function invalidatePage(page: number): void {
   _loaded.delete(page);
 }
 
-// B-054 extension: called after an operation that already forced a
-// full-note tag scan (Redefine/Assign/Find Usages) — piggybacks on that
-// existing cost to also clear every currently-cached page's hit-rects,
-// so ink moved by hand with no plugin action in between (which nothing
-// else invalidates) gets picked up fresh on the next tap anywhere.
+// B-054: for operations that just scanned the whole note — also picks up ink
+// moved by hand, which nothing else invalidates.
 export function invalidateAllLoadedPages(): void {
   for (const page of Array.from(_loaded)) invalidatePage(page);
 }
 
 // ---- lazy rebuild -----------------------------------------------------------
 
-// Scan a page's TD_REF strokes and populate the cache. Called automatically
-// on the first ACTION_DOWN on a previously-unseen page.
+// Fills the page's cache from its tags. Called on finger-up; does nothing
+// until the page is invalidated again.
 export async function ensurePageLoaded(filePath: string, page: number): Promise<void> {
   if (_loaded.has(page)) return;
   _loaded.add(page);
@@ -146,11 +134,8 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
   }
   const elements: any[] = res.result ?? [];
 
-  // Build a map from refId → all strokes belonging to that ref, and a
-  // parallel numInPage → stroke map (CR-019: needed to resolve a
-  // reflink's own controlTrailNums to its exact instance's strokes,
-  // independent of whether refId is shared by an undisambiguated
-  // duplicate).
+  // Strokes per refId, and per numInPage to resolve one link's own strokes
+  // (CR-019: pasted copies of an orphan share a refId).
   const byRef: Map<string, {symbolId: string; strokes: any[]; hasInk: boolean}> = new Map();
   const strokesByNumInPage: Map<number, any> = new Map();
   let hasDefInk = false; // CR-025: a page can hold a symbol's own ink with no local references to it
@@ -171,13 +156,11 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
 
   if (byRef.size === 0 && !hasDefInk) return;
 
-  // Build symbolId → defPage map from the table (one lookup).
   const table = await getOrCreateTable(filePath);
   const defPageOf: Map<string, number> = new Map(
     table.symbols.map(s => [s.id, s.defPage]),
   );
 
-  // Get page size (for EMR → screen conversion).
   const pageSize = await getPageSizeOrDefault(filePath, page);
 
   for (const [refId, {symbolId, strokes, hasInk}] of byRef) {
@@ -185,8 +168,6 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     const defPage = defPageOf.get(symbolId);
     if (defPage === undefined) continue;
 
-
-    // Drain stroke points to compute the exact EMR bounding box.
     const serialized = await Promise.all(strokes.map(el => serializeStroke(el)));
     const valid = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
     const emrBbox = strokesBoundingBoxEMR(valid, pageSize);
@@ -203,10 +184,7 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     });
   }
 
-  // CR-019: orphan candidates — reflinks whose symbol has no table entry.
-  // Grouped per reflink instance (its own controlTrailNums), not by
-  // refId, since an undisambiguated duplicate orphan shares its refId
-  // across physical copies.
+  // Orphans: links whose term has no table entry (see OrphanCacheEntry).
   for (const el of elements) {
     const tag = parseTag(el?.userData);
     if (tag.kind !== 'reflink') continue;
@@ -229,8 +207,7 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     });
   }
 
-  // CR-025: a symbol's own ink (def/defm), for the "tap the symbol
-  // directly" trigger — self-contained, no table cross-reference needed.
+  // REQ-109/110: terms' own ink.
   const byDefSymbol: Map<string, any[]> = new Map();
   for (const el of elements) {
     if (el?.type !== ELEMENT_TYPES.STROKE) continue;

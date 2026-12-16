@@ -24,7 +24,6 @@ export async function insertReferenceAction(
   const sym = table.symbols.find(s => s.id === selectedId);
   if (!sym) return 'Term not found.';
 
-  // 2. Read definition strokes fresh from the def page.
   const defTagged = await resolveSymbolElementsOnPage(
     filePath, sym.defPage, sym.id, ['def', 'defm'],
   );
@@ -36,16 +35,12 @@ export async function insertReferenceAction(
   const defStrokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
   if (defStrokes.length === 0) return 'Failed to read term stroke data.';
 
-  // 4. Get current page dimensions for EMR placement.
   const pageSize = await getPageSizeOrDefault(filePath, currentPage);
 
   const pageMaxX = PointUtils.getRealMaxX(pageSize);
   const pageMaxY = PointUtils.getRealMaxY(pageSize);
 
-  // 5. Compute EMR delta to center the strokes' own bbox on the page
-  // (CR-013/REQ-021) — shifts the bbox's own center, not its corner, to
-  // (pageMaxX/2, pageMaxY/2). Purely in EMR terms, no screen-px conversion
-  // involved, so this isn't exposed to the emrPoint2Android scaling pitfall.
+  // Centred on the page (REQ-021): the strokes' bbox centre to the page's.
   const bbox = strokesBoundingBoxEMR(defStrokes, pageSize);
   const emrDelta = bbox
     ? {
@@ -54,10 +49,9 @@ export async function insertReferenceAction(
       }
     : {x: 0, y: 0};
 
-  // 6. Save before mutating.
+  // Save before mutating.
   await PluginNoteAPI.saveCurrentNote();
 
-  // 7. Build reference stroke elements tagged TD_REF:<id>:<refId>.
   const refId = makeRefId();
   const refTag = buildRefTag(sym.id, refId);
   const refEls: any[] = [];
@@ -67,41 +61,35 @@ export async function insertReferenceAction(
   }
   if (refEls.length === 0) return 'Failed to build reference strokes.';
 
-  // CR-041/CR-042: widen the reference's underline a little — see
-  // buildRefPaddingDotEl (elementSerializer.ts) for why and how. Tagged
-  // TD_REFPAD, not TD_REF (B-072) — the link writer below still
-  // picks it up for controlTrailNums, but it's excluded from anything that
-  // treats "this reference's own ink" as the term's own identity (recovery).
+  // CR-041: widens the underline. Tagged TD_REFPAD so recovery doesn't take
+  // it for the term's ink (B-072); the link still covers it.
   if (bbox) {
     const dotEl = await buildRefPaddingDotEl(bbox, pageMaxX, pageMaxY, pageSize, defStrokes[0], currentPage, buildRefPadTag(sym.id, refId), emrDelta);
     if (dotEl) refEls.push(dotEl);
   }
 
-  // 8. Insert reference strokes (crash-safe: strokes before link).
+  // Strokes before the link that covers them.
   const insRes: any = await PluginFileAPI.insertElements(filePath, currentPage, refEls);
   if (!insRes?.success) {
     console.error(`${LOG} useSymbolAction: insertElements(strokes) failed`, insRes);
     return 'Failed to insert reference strokes.';
   }
 
-  // 9. Reload so the cache reflects the new strokes, then find their numInPage.
+  // Reload, so the link writer finds the new strokes.
   await reloadNote();
 
-  // 10. Link it (underline + tap-to-jump) — CR-058: the shared writer.
   await linkReferences(filePath, currentPage, [{symbolId: sym.id, refId, destPage: sym.defPage}]);
 
   await addRef(filePath, sym.id, {page: currentPage, refId});
   forgetUsages(filePath, sym.id); // CR-001: next Find Usages rescans
 
-  // 12. Final reload so link + strokes all render.
+  // Final reload so link and strokes render.
   await reloadNote();
 
-  // 13. The next tap on this page reads its tap areas fresh (B-094: one
-  // place builds them, from exactly what the link covers).
+  // The next tap reads this page's tap areas fresh (B-094).
   invalidatePage(currentPage);
 
-  // [B-027] correlates with the parked native-crash investigation — the
-  // one recorded crash happened ~6s after this exact line.
+  // [B-027] parked native crash: this line marks the end of the writes.
   console.log(`${LOG} useSymbolAction: [B-027] inserted ref=${refId} sym=${sym.id} page=${currentPage}`);
   return null;
 }
