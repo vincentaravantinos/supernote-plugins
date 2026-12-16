@@ -129,8 +129,6 @@ export async function buildStroke(
   userData: string,
   emrDelta: {x: number; y: number},
   pageSize: PageSize,
-  thicknessOverride?: number,
-  extraScale: number = 1,
 ): Promise<any | null> {
   const res: any = await PluginCommAPI.createElement(ELEMENT_TYPES.STROKE);
   if (!res?.success || !res.result) return null;
@@ -138,10 +136,10 @@ export async function buildStroke(
 
   const pageMaxX = PointUtils.getRealMaxX(pageSize);
   const pageMaxY = PointUtils.getRealMaxY(pageSize);
-  const sx = (data.srcMaxX > 0 ? pageMaxX / data.srcMaxX : 1) * extraScale;
-  const sy = (data.srcMaxY > 0 ? pageMaxY / data.srcMaxY : 1) * extraScale;
+  const sx = data.srcMaxX > 0 ? pageMaxX / data.srcMaxX : 1;
+  const sy = data.srcMaxY > 0 ? pageMaxY / data.srcMaxY : 1;
 
-  el.thickness = thicknessOverride ?? data.thickness;
+  el.thickness = data.thickness;
   el.pageNum = page;
   el.layerNum = data.layerNum;
   el.userData = userData;

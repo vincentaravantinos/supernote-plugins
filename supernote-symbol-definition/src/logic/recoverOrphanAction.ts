@@ -1,4 +1,4 @@
-import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
+import {PluginFileAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
 import {reloadNote} from './reload';
 import {LOG} from '../constants';
 import {OrphanRefLocation} from '../model/types';

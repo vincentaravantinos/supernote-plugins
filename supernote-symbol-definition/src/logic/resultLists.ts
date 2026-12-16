@@ -16,7 +16,7 @@ export interface ScreenRect {left: number; top: number; right: number; bottom: n
 
 export interface ResultEntry {
   page: number;
-  rect: ScreenRect;   // the reference's exact ink outline, screen px
+  rect: ScreenRect;   // the reference's strokes incl. padding dot, screen px
   pngPath: string;    // rendering of `page`, 1404x1872 = screen px
 }
 
@@ -137,9 +137,9 @@ async function entriesFor(
   return entries.sort((a, b) => a.page - b.page || a.rect.top - b.rect.top);
 }
 
-// Exact (unpadded — unlike refRectCache's touch targets) outline of one
-// reference instance. B-042: a reflink number pins one physical copy among
-// undisambiguated duplicates sharing a refId.
+// Outline of one reference's strokes, its padding dot included; no margin
+// added, unlike refRectCache's touch targets. B-042: a reflink number pins one
+// physical copy among undisambiguated duplicates sharing a refId.
 async function refScreenRect(
   filePath: string,
   symbolId: string,

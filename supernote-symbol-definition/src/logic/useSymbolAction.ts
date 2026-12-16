@@ -1,6 +1,6 @@
-import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
+import {PluginFileAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
 import {reloadNote} from './reload';
-import {LOG, ELEMENT_TYPES} from '../constants';
+import {LOG} from '../constants';
 import {SymbolTable} from '../model/types';
 import {buildRefTag, buildRefPadTag, makeRefId} from '../utils/tags';
 import {serializeStroke, buildStroke, strokesBoundingBoxEMR, buildRefPaddingDotEl, getPageSizeOrDefault} from '../utils/elementSerializer';

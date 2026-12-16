@@ -1,9 +1,8 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
 import {reloadNote} from './reload';
-import {LOG, ELEMENT_TYPES} from '../constants';
+import {LOG} from '../constants';
 import {SerializedStroke, SymbolTable, RefLocation} from '../model/types';
-import {buildDefTag, buildDefmTag, buildRefTag, buildRefPadTag} from '../utils/tags';
-import {parseTag} from '../utils/tags';
+import {buildDefTag, buildDefmTag, buildRefTag, buildRefPadTag, parseTag} from '../utils/tags';
 import {
   serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl,
   buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault, defMarkFitsRight, deletePreviewPng,
