@@ -12,7 +12,7 @@ export interface SymbolRecord {
   previewPath?: string; // absolute path to the lasso-preview PNG, if captured
 }
 
-// Full symbol table, stored as TD_TABLE: + JSON in a text element on page 0.
+// Full symbol table, kept per note in the plugin's own storage file.
 export interface SymbolTable {
   v: number;
   symbols: SymbolRecord[];
@@ -63,7 +63,5 @@ export type ParsedTag =
   | {kind: 'ref';     id: string; refId: string}
   | {kind: 'refpad';  id: string; refId: string}
   | {kind: 'reflink'; id: string; refId: string}
-  | {kind: 'table';   table: SymbolTable}
-  | {kind: 'hl';      page: number}
   | {kind: 'warn';    id: string; refId: string}
   | {kind: 'unknown'};

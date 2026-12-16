@@ -25,5 +25,5 @@ export async function captureTermPreview(
   const own = (res?.success ? res.result ?? [] : []).filter(isOwnInk);
   if (own.length === 0) return undefined;
   const pageSize = await getPageSizeOrDefault(filePath, page);
-  return captureLassoPreview(own, pageSize, symbolId, callerLabel, true);
+  return captureLassoPreview(own, pageSize, symbolId, callerLabel);
 }

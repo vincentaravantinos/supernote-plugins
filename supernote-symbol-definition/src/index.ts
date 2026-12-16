@@ -320,7 +320,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
       // nothing threw.
       landed = false;
       try {
-        landed = await navigateToDefinition(hit.filePath, defPage);
+        landed = await navigateToDefinition(defPage);
       } catch (e) {
         console.error(`${LOG} navigateToDefinition error`, e);
       } finally {

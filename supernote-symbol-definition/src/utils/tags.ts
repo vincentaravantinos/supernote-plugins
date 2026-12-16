@@ -1,6 +1,5 @@
-import {TAG_DEF, TAG_DEFM, TAG_DEFMARK, TAG_REF, TAG_REFPAD, TAG_REFLINK, TAG_DEFLINE, TAG_DEFCONTENT, TAG_TABLE, TAG_HL, TAG_WARN} from '../constants';
-import {ParsedTag, SymbolTable} from '../model/types';
-// TAG_TABLE is kept for parseTag backward compatibility (legacy carrier strokes on old notes).
+import {TAG_DEF, TAG_DEFM, TAG_DEFMARK, TAG_REF, TAG_REFPAD, TAG_REFLINK, TAG_DEFLINE, TAG_DEFCONTENT, TAG_WARN} from '../constants';
+import {ParsedTag} from '../model/types';
 
 // ---- id generation ------------------------------------------------------------
 
@@ -40,10 +39,6 @@ export function buildRefPadTag(id: string, refId: string): string {
 
 export function buildRefLinkTag(id: string, refId: string): string {
   return TAG_REFLINK + id + ':' + refId;
-}
-
-export function buildHlTag(page: number): string {
-  return TAG_HL + String(page);
 }
 
 export function buildWarnTag(id: string, refId: string): string {
@@ -109,20 +104,6 @@ export function parseTag(userData: string | null | undefined): ParsedTag {
     if (sep > 0) {
       return {kind: 'ref', id: rest.slice(0, sep), refId: rest.slice(sep + 1)};
     }
-    return {kind: 'unknown'};
-  }
-
-  if (userData.startsWith(TAG_TABLE)) {
-    try {
-      const table = JSON.parse(userData.slice(TAG_TABLE.length)) as SymbolTable;
-      if (Array.isArray(table.symbols)) return {kind: 'table', table};
-    } catch {}
-    return {kind: 'unknown'};
-  }
-
-  if (userData.startsWith(TAG_HL)) {
-    const page = parseInt(userData.slice(TAG_HL.length), 10);
-    if (!isNaN(page)) return {kind: 'hl', page};
     return {kind: 'unknown'};
   }
 

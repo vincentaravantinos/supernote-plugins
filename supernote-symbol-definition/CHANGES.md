@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: tapping a reference does a little less work before showing the
+  term (removed leftovers of older versions).
 - Changed: when the plugin can't take a clean picture of a term's ink
   (e.g. the ≝ sits right against it), the Terms list now shows a rough
   preview instead of none. Repair terms tries again for a clean one.

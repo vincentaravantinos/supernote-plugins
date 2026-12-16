@@ -1,9 +1,10 @@
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PointUtils} from 'sn-plugin-lib';
 import {
-  LOG, ELEMENT_TYPES, TAG_DEFMARK, DEFMARK_GLYPH, DEFMARK_FONT_SIZE, DEFMARK_SIZE, DEFMARK_OFFSET_X,
-  TAG_DEFLINE, DEFLINE_PEN_COLOR, DEFLINE_PEN_TYPE, DEFLINE_PEN_WIDTH, DEFLINE_PAD, PREVIEW_LASSO_PAD,
+  LOG, ELEMENT_TYPES, DEFMARK_GLYPH, DEFMARK_FONT_SIZE, DEFMARK_SIZE, DEFMARK_OFFSET_X,
+  DEFLINE_PEN_COLOR, DEFLINE_PEN_TYPE, DEFLINE_PEN_WIDTH, DEFLINE_PAD, PREVIEW_LASSO_PAD,
 } from '../constants';
 import {SerializedStroke, PageSize} from '../model/types';
+import {buildDefMarkTag, buildDefLineTag} from './tags';
 
 // Shared across every logic/*.ts file that needs a page's dimensions —
 // falls back to a standard Supernote page size if the read fails, rather
@@ -60,9 +61,8 @@ export async function deletePreviewPng(
 }
 
 // Lassos a term's ink strokes (on the shown page), captures a preview
-// from them, then optionally dismisses that lasso — reached through
-// captureTermPreview (logic/termPreview.ts), and directly by a redefine
-// from another page. B-090: the image is exactly the selection — or, if
+// from them, then dismisses that lasso — reached through
+// captureTermPreview (logic/termPreview.ts). B-090: the image is exactly the selection — or, if
 // nothing got selected, whatever lasso was already active. CR-068: a
 // rough preview beats none, so capture whenever our lasso selected at
 // least one of the term's strokes (extras such as the ≝, or a missed
@@ -73,7 +73,6 @@ export async function captureLassoPreview(
   pageSize: PageSize,
   symbolId: string,
   callerLabel: string,
-  dismissAfter: boolean,
 ): Promise<string | undefined> {
   try {
     const strokes = (await Promise.all(inkEls.map(serializeStroke))).filter((s): s is SerializedStroke => s !== null);
@@ -99,7 +98,7 @@ export async function captureLassoPreview(
     } else {
       console.warn(`${LOG} ${callerLabel}: preview lasso selected nothing — no preview`, lassoRes);
     }
-    if (dismissAfter) await PluginCommAPI.setLassoBoxState(2);
+    await PluginCommAPI.setLassoBoxState(2);
     return path;
   } catch (e) {
     console.warn(`${LOG} ${callerLabel}: preview capture threw`, e);
@@ -216,7 +215,7 @@ export async function buildDefMarkEl(
     textFrameStyle:     0,
     textEditable:       0,
   };
-  el.userData = TAG_DEFMARK + symbolId;
+  el.userData = buildDefMarkTag(symbolId);
   el.pageNum  = page;
   return el;
 }
@@ -238,7 +237,7 @@ export async function buildDefLineEl(
   const y = Math.min(H, screenRect.bottom + DEFLINE_PAD);
 
   el.pageNum  = page;
-  el.userData = TAG_DEFLINE + symbolId;
+  el.userData = buildDefLineTag(symbolId);
   el.geometry = {
     type:   'GEO_polygon',
     penColor: DEFLINE_PEN_COLOR,

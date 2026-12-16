@@ -60,7 +60,7 @@ test('a term stroke the lasso misses → preview of the strokes it caught', asyn
   world.currentPage = 1;
   const real = writeInk(1, 3000, 3000);
   const missed = phantomStroke(1, 3000, 4000);
-  const path = await captureLassoPreview([real, missed], PAGE, 'sym_t', 'test', true);
+  const path = await captureLassoPreview([real, missed], PAGE, 'sym_t', 'test');
   expect(path).toBeTruthy();
   expect(world.previewSelections.get(path!)).toEqual([real.numInPage]);
 });
@@ -72,7 +72,7 @@ test('lasso catches none of the term\'s strokes (only other ink) → no preview'
   // The term's only stroke lies over the other ink but isn't selectable.
   const missed = phantomStroke(1, 3000, 3000);
   world.lasso = [];
-  expect(await captureLassoPreview([missed], PAGE, 'sym_t', 'test', true)).toBeUndefined();
+  expect(await captureLassoPreview([missed], PAGE, 'sym_t', 'test')).toBeUndefined();
   expect(world.previewSelections.size).toBe(0);
   expect(other).toBeTruthy();
 });
@@ -83,7 +83,7 @@ test('lasso selects nothing → no preview, the lasso already active isn\'t capt
   const userLasso = writeInk(1, 9000, 9000);
   world.lasso = [userLasso];
   const missed = phantomStroke(1, 3000, 3000);
-  expect(await captureLassoPreview([missed], PAGE, 'sym_t', 'test', true)).toBeUndefined();
+  expect(await captureLassoPreview([missed], PAGE, 'sym_t', 'test')).toBeUndefined();
   expect(world.previewSelections.size).toBe(0);
 });
 

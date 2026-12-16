@@ -35,8 +35,6 @@ export const ELEMENT_TYPES = {
 // TD_REFLINK:+ <id>:<refId>          → the stroke link (underline) for one reference instance
 // TD_DEFLINE:+ <id>                  → the purely-visual underline below a term
 // TD_DEFCONTENT:+ <id>               → a term's assigned definition (CR-025), distinct from its own TD_DEF/TD_DEFM ink
-// TD_TABLE:  + JSON({v,symbols:[…]}) → term-table text element (page 0)
-// TD_HL:     + <page>                → transient highlight GEO; swept on next op
 export const TAG_DEF      = 'TD_DEF:';
 export const TAG_DEFM     = 'TD_DEFM:';
 export const TAG_DEFMARK  = 'TD_DEFMARK:';
@@ -45,8 +43,6 @@ export const TAG_REFPAD   = 'TD_REFPAD:'; // CR-041/B-072: reference-only paddin
 export const TAG_REFLINK  = 'TD_REFLINK:';
 export const TAG_DEFLINE  = 'TD_DEFLINE:';
 export const TAG_DEFCONTENT = 'TD_DEFCONTENT:';
-export const TAG_TABLE    = 'TD_TABLE:';
-export const TAG_HL       = 'TD_HL:';
 export const TAG_WARN     = 'TD_WARN:';
 
 export const SCHEMA_V = 1;
@@ -59,8 +55,7 @@ export const DEFMARK_SIZE      = 50; // px
 export const DEFMARK_OFFSET_X  = 56; // px — extra horizontal gap from the term's strokes (CR-029: roughly DEFMARK_SIZE's own width)
 
 // Purely-visual underline below a term (F-011) — no navigation, unlike
-// a reference's stroke-link underline. Thinner/darker than the highlight
-// frame so it reads as a text-style underline, not a highlight box.
+// a reference's stroke-link underline.
 export const DEFLINE_PEN_COLOR = 0x00; // black
 export const DEFLINE_PEN_TYPE  = 10;   // fineliner (solid)
 export const DEFLINE_PEN_WIDTH = 100; // SDK minimum for a GEO_polygon's penWidth
@@ -76,11 +71,6 @@ export const PREVIEW_LASSO_PAD = 150;
 // the touch listener too; its press followed the lift by 45–140 ms.
 export const TAP_BUTTON_WINDOW_MS = 250;
 
-
-// Transient highlight GEO styling (TD_HL outline on the term's page).
-export const HL_PEN_COLOR = 0xC9; // light grey
-export const HL_PEN_TYPE  = 10;   // fineliner (solid)
-export const HL_PEN_WIDTH = 300;
 
 // Orphan-warning TEXT element styling (⚠ placed near orphaned references).
 export const WARN_GLYPH     = '⚠';

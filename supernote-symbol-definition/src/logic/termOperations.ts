@@ -16,7 +16,7 @@ const isStroke = (el: any) => el?.type === ELEMENT_TYPES.STROKE;
 const isOwn = (t: any, id: string) => (t.kind === 'def' || t.kind === 'defm') && t.id === id;
 
 // A reference-only lasso (ref strokes, no term ink) — the recover path.
-export function isGoToSelection(elements: any[]): boolean {
+function isReferenceSelection(elements: any[]): boolean {
   let hasDef = false, hasRef = false;
   for (const el of elements) {
     if (!isStroke(el)) continue;
@@ -54,7 +54,7 @@ export function findRefSymbolIds(elements: any[]): string[] {
 // the term has a definition. `liveIds`: terms
 // that still exist (REQ-142: ink of a gone term counts as plain ink).
 export function classify(selection: any[], pageElements: any[], liveIds: Set<string>): Classification {
-  if (isGoToSelection(selection)) return {kind: 'references'};
+  if (isReferenceSelection(selection)) return {kind: 'references'};
   const ids = findDefSymbolIds(selection).filter(id => liveIds.has(id));
   if (ids.length === 0) return {kind: 'define'};
   if (ids.length > 1) return {kind: 'refusal', message: 'Lasso one term at a time.'};
