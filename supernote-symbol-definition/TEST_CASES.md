@@ -32,7 +32,7 @@ steps:
     expect: The term appears in the "Terms" picker with a preview matching what you
       wrote.
 last_result:
-  date: 2026-12-08
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -105,7 +105,7 @@ steps:
       tight against it — for the narrow term (step 2) just as much as the
       normal-width one (step 5).
 last_result:
-  date: 2026-12-08
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -151,25 +151,24 @@ last_result:
 
 ---
 
-### TC-005 — A lingering spotlight blocks everything until dismissed
+### TC-005 — While the spotlight shows, a button press only dismisses it
 
 ```yaml
 id: TC-005
-title: A lingering spotlight blocks everything until dismissed
+title: While the spotlight shows, a button press only dismisses it
 traces_to:
   - REQ-034
 steps:
   - From a page with a reference, finger-tap the reference to trigger the
     spotlight.
-  - do: Without tapping to dismiss it, press a sidebar or lasso-toolbar button (e.g.
+  - do: Without dismissing it first, press a sidebar or lasso-toolbar button (e.g.
       "Terms").
-    expect: The button press does nothing — no picker, no message, no "Busy — please
-      wait." — the spotlight is still showing.
-  - do: Tap anywhere to dismiss the spotlight, then press the same button again.
-    expect: The tap dismisses the spotlight; the button press right after it
-      proceeds normally.
+    expect: 'The spotlight disappears and nothing else happens: no picker, no
+      message, no "Busy — please wait."'
+  - do: Press the same button again.
+    expect: The button works normally.
 last_result:
-  date: 2026-12-08
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -191,17 +190,18 @@ traces_to:
   - REQ-093
 steps:
   - Define a term, finger-tap its own ink to confirm the spotlight works.
-  - Cut the term's own ink by hand and paste it onto a different page (not via
-    any plugin button).
+  - Draw a small cross just beside the term, to remember its position. Then cut
+    the term's own ink, without the cross, by hand and paste it onto a different
+    page (not via any plugin button).
   - Trigger a scan by performing any plugin operation unrelated to this term
     (e.g. define a different term elsewhere, or press "Terms" → "Find orphans").
   - do: Finger-tap the term's ink at its new position, then finger-tap its former
-      position.
+      position (beside the cross).
     expect:
       - The first tap (new position) shows the spotlight correctly.
       - The second tap (former, now-empty position) does nothing.
 last_result:
-  date: 2026-12-08
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -223,20 +223,21 @@ steps:
   - do: Define a term and assign it a definition, then finger-tap the term to
       confirm the spotlight appears.
     expect: The tap shows the spotlight correctly.
-  - By hand (native lasso, outside the plugin), move the definition's ink to a
-    different spot.
-  - do: Press "Repair Terms" in the sidebar.
+  - Draw a small cross just beside the term, to remember its position.
+  - Lasso the whole term (its ink, underline and ≝), without the cross, and drag
+    it by hand to an empty spot on the same page, well away from the cross.
+  - Lasso the assigned definition and drag it by hand to another empty spot on
+    the same page.
+  - do: Press "Terms", then "Repair terms".
     expect: Shows a message confirming the recheck completed.
-  - do: Finger-tap the term again, then finger-tap the definition's old, now-empty
-      spot.
-    expect:
-      - The first tap shows the spotlight correctly, including the definition at
-        its new location. (Whether this already worked before step 3 too isn't
-        something to check here — the plugin catching up on its own sooner is
-        fine, not a failure.)
-      - The second tap (old, empty spot) does nothing.
+  - do: Finger-tap the term at its new position.
+    expect: The spotlight shows the term and its definition, both at their new
+      positions.
+  - do: Dismiss the spotlight, then finger-tap the term's old, now-empty spot
+      (beside the cross).
+    expect: Nothing happens.
 last_result:
-  date: 2026-12-08
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -284,7 +285,7 @@ steps:
   - do: Press "Terms".
     expect: The term's preview shows the new ink only — no ≝ marker, no old ink.
 last_result:
-  date: 2026-12-15
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -312,9 +313,12 @@ traces_to:
   - REQ-044
   - REQ-020
 steps:
-  - Pick a term with at least one reference on another page. On its own page,
-    write additional new ink just right of the old ink (not erasing it), not
-    touching the ≝ marker.
+  - Pick a term with at least one reference on another page. To remember the
+    exact positions, draw two short vertical lines about 1 cm above the term, in
+    line with its left and right edges, and one about 1 cm above the reference,
+    in line with its left edge. Keep these lines out of every lasso below. On
+    the term's page, write additional new ink just right of the old ink (not
+    erasing it), not touching the ≝ marker.
   - do: Lasso the old ink, the ≝ marker, and the new ink all together, press "Term
       Operations", choose "Redefine term".
     expect:
@@ -327,8 +331,8 @@ steps:
   - do: Press "Terms".
     expect: The term's preview shows the old and the new ink, every stroke, and no ≝
       marker.
-  - Close the list. Write more new ink just left of the term, not touching the ≝
-    marker.
+  - Close the list. Write more new ink just left of the term (its position is
+    still marked by the two lines), not touching the ≝ marker.
   - do: Lasso the term's ink, the ≝ marker, and the new ink together, press "Term
       Operations", choose "Redefine term".
     expect: None of the term's ink moves; it stays exactly where it was written.
@@ -404,7 +408,7 @@ steps:
       per-page reference rebuild ("Updating references (page N of K)…") — not
       just the scan followed by a long stretch of unchanging text.
 last_result:
-  date: 2026-12-08
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -432,7 +436,7 @@ steps:
     expect: Tapping the term shows a two-window spotlight — one around its own ink,
       one around the newly assigned definition.
 last_result:
-  date: 2026-12-08
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -584,7 +588,8 @@ traces_to:
   - REQ-107
   - REQ-117
 steps:
-  - Pick a term with a definition assigned.
+  - Pick a term with a definition assigned. Tap it and note what the definition
+    looks like and where it is; you will compare later.
   - do: Redefine the term's own ink (erase-first or extend workflow) without
       touching the definition ink.
     expect: After the first redefine, the definition is unaffected (spotlight still
@@ -595,7 +600,7 @@ steps:
       is left untouched as the term's definition — it does not become part of
       the new name ink.
 last_result:
-  date: 2026-12-08
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -627,7 +632,7 @@ steps:
   - do: Tap a different term's own ink — one with no definition assigned.
     expect: Shows only the single name-rect window, no second empty window.
 last_result:
-  date: 2026-12-08
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -653,8 +658,9 @@ traces_to:
   - REQ-053
   - REQ-054
 steps:
-  - Define a term, insert 3+ references to it (each via a separate "New Term
-    Reference" press), at least two of them on the same page.
+  - Define a term, insert 3+ references to it (each via a separate "Terms"
+    press), at least two of them on the same page. Note the term's page number
+    and where the term is on it; you will need both later.
   - Erase the term's own ink by hand (not via any plugin button) — every
     reference becomes orphaned.
   - do: Navigate to one reference's page via swipe only, then tap somewhere that
@@ -797,7 +803,8 @@ traces_to:
 steps:
   - Define two terms, A and B, each referenced on at least one other page; erase
     both by hand so all their references become orphaned (leave at least one
-    reference to each untapped).
+    reference to each untapped). Note the pages of all references to A; you will
+    visit them later.
   - do: Lasso a selection containing orphaned references to both A and B together,
       press "Term Operations".
     expect: Refused with a message asking to select references to only one term at a
@@ -826,7 +833,7 @@ steps:
       including the one used in step 5.
     expect: Every tap goes to A's recreated ink, on its page.
 last_result:
-  date: 2026-12-15
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -899,7 +906,9 @@ traces_to:
 steps:
   - Create at least two orphaned references to the same term on one page, and at
     least one orphaned reference to a different term on another page — all on
-    pages you are not currently viewing.
+    pages you are not currently viewing. Note how many orphaned references each
+    term has and their pages, and the note's number of pages; you will compare
+    later.
   - do: Press "Terms" → "Find orphans" and watch the "Working…" indicator
       throughout.
     expect: '"Working…" appears immediately and names its progress (e.g. "Marking
@@ -971,8 +980,9 @@ traces_to:
   - REQ-220
 steps:
   - In a note with orphaned references, press "Terms" → "Find orphans", then
-    Close.
-  - do: Wait a few minutes, then press "Terms" → "Find orphans" again.
+    Close. Note the time.
+  - do: Wait a few minutes, note the page you are on, then press "Terms" → "Find
+      orphans" again.
     expect: Shows the list within about a second, with an "Updated … ago" line
       matching roughly how long ago step 1 ran.
   - do: Press Refresh.
@@ -1004,7 +1014,8 @@ traces_to:
   - REQ-210
   - REQ-065
 steps:
-  - Define a term and insert 3+ references to it across different pages.
+  - Define a term and insert 3+ references to it across different pages. Note
+    how many references there are and on which pages.
   - do: Lasso the term's own ink (including its ≝ marker) and press "Term
       Operations".
     expect: A pop-up offers "Redefine (keep only selected strokes)" and "Find
@@ -1072,7 +1083,7 @@ steps:
     expect: The report lists two independent orphaned references, not one — each
       with its own entry, not merged with the other's count or preview.
 last_result:
-  date: 2026-12-08
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -1090,7 +1101,8 @@ traces_to:
   - REQ-044
 steps:
   - Continuing from the previous case (a term with a recognized, independent
-    copy-pasted reference) — or set up fresh via TC-030's steps 1-3.
+    copy-pasted reference) — or set up fresh via TC-030's steps 1-3. Note where
+    the original reference and the pasted copy are.
   - Redefine the term (erase-first or extend workflow).
   - do: Visit both the original reference's location and the pasted copy's location.
     expect:
@@ -1099,7 +1111,7 @@ steps:
       - The pasted copy also shows the new ink, correctly underlined — it does
         not disappear or show only partial/old ink.
 last_result:
-  date: 2026-12-15
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -1188,7 +1200,7 @@ steps:
       inserting a reference still succeeds — the plugin finds the term on its
       actual current page instead of reporting it missing.
 last_result:
-  date: 2026-12-15
+  date: 2026-12-16
   checks:
     - status: pass
       note: null
@@ -1205,7 +1217,8 @@ traces_to:
   - REQ-100
 steps:
   - Define a term and insert at least one reference to it in note A; confirm it
-    works normally (picker shows it, tap navigates).
+    works normally (picker shows it, tap navigates). Note how many terms the
+    picker lists.
   - Duplicate note A's underlying `.note` file directly (device file manager /
     any copy method other than Supernote's own "duplicate note" feature) to
     produce note B containing the same tagged ink but no corresponding entry in
@@ -1856,12 +1869,13 @@ traces_to:
   - REQ-164
 steps:
   - Open a note with at least one term whose preview shows in the Terms list.
-    Close it, and rename it in the file manager.
+    Note how many terms the list shows. Close the note, and rename it in the
+    file manager.
   - do: Open the renamed note and press "Terms".
     expect: A message says how many terms were found in the note and recovered.
   - do: Dismiss the message.
     expect: The Terms list shows every term with its ink preview.
-  - Close the list and go to a page holding no term.
+  - Close the list and go to a page holding no term. Note its page number.
   - do: Press "Terms", then "Repair terms".
     expect:
       - A message confirms the recheck.
@@ -1968,7 +1982,8 @@ steps:
   - Define a term "La" (a tall letter, then a low one).
   - Write an "s" after it to make "Las". Put a small dot in the empty space
     above the "s", lower than the top of the "L".
-  - do: Lasso "Las" without the dot, press "(Re)Define Term", then press "Terms".
+  - do: Lasso "Las" without the dot, press "Term Operations" (choosing "Redefine" if
+      asked), then press "Terms".
     expect: The term's entry does not show the old "La" ink.
   - Close the list. Erase the dot.
   - do: Press "Terms", then "Repair terms", then "Terms" again.
