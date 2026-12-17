@@ -11,11 +11,9 @@ The plugin lets a Supernote user make a piece of handwriting an
 link opens the anchor's page and spotlights the anchor, so the user sees
 exactly which part of the page the link points to, not just the page.
 
-Vince edit: I removed what the plugin is _not_. This only makes sense because the idea of the plugin arised from term definition but this kind of remark is not worth mentioning here. This doc should be self contained. you can remove that sentence once you have read it.
-
-The user
-picks a link's target where it lives: lasso the anchor and copy it, then
-lasso the ink to link and link it to the copied anchor.
+To make a link, the user lassoes the ink that should become the link
+and starts linking, then goes to the anchor, lassoes it and completes
+the link there.
 
 ## The Anchor button
 
@@ -40,13 +38,12 @@ lassoed.
   leaves no ink on the page.
 - **REQ-080**: Handwriting that includes no anchor applies "Make
   anchor".
-- **REQ-090**: If an anchor has been copied in the same note, such a
-  selection also applies "Link to copied anchor".
+- **REQ-090**: Such a selection also applies "Link to anchor".
 - **REQ-100**: A selection that includes an anchor — its ⚓ marker or
-  its own ink — applies "Copy anchor".
-- **REQ-110**: If that selection is anything other than exactly the
-  anchor's own ink (with or without its ⚓ marker), it also applies
-  "Redefine anchor".
+  its own ink — applies "Redefine anchor".
+- **REQ-110**: If a link has been started in the same note ("Link to
+  anchor") and not yet completed, such a selection also applies "Link
+  there".
 - **REQ-120**: A selection that includes more than one anchor is
   refused, with a message asking the user to lasso one anchor at a
   time.
@@ -69,7 +66,7 @@ lassoed.
 
 ## Redefine an anchor
 
-**Trigger**: "Redefine anchor" (REQ-110). The user can, for instance,
+**Trigger**: "Redefine anchor" (REQ-100). The user can, for instance,
 lasso the ⚓ marker with more ink to grow the anchor, or with only part
 of its ink to shrink it.
 
@@ -79,32 +76,25 @@ of its ink to shrink it.
 - **REQ-310**: Strokes of the old anchor left out of the lasso stay on
   the page as ordinary handwriting.
 
-## Copy an anchor and link to it
+## Link to an anchor
 
-**Trigger**: "Copy anchor" (REQ-100), then "Link to copied anchor"
-(REQ-090).
+**Trigger**: "Link to anchor" (REQ-090) on the ink that should become
+the link, then, on the anchor's page, "Link there" (REQ-110) on the
+anchor.
 
 **Outcome**:
-- **REQ-400**: Copying an anchor shows a brief message confirming it.
-VINCE: why so? how do you want to achieve this anyway? Spontaneously I'd have said no need for this.
-VINCE EDIT: Ah wait you want to have a dedicated function? Why not just use the native copy paste mechanism?
-- **REQ-410**: The copied anchor stays copied, for any number of links,
-  until another anchor is copied.
-- **REQ-420**: "Link to copied anchor" turns the lassoed handwriting
-  into a link to the copied anchor, replacing any link it had before.
-- **REQ-430**: The linked ink is underlined.
-- **REQ-440**: If the copied anchor no longer exists, linking is
-  refused with a message saying so; the note is left unchanged.
-
-Vincent: On second thought I'm thinking it might be better to have a different mechanism for linking to an anchor:
-1. the user defines the anchor
-2. the user goes wherever he wants to link to it
-3. the user lassoes what should become the link and picks 'link to anchor'
-4. the user then has to navigate to the page of the anchor he wants to link to
-5. then select the anchor he wants to link to
-6. the a menu entry appears that says 'link there'
-
-and that's it. I think it's more intuitive.
+- **REQ-400**: After "Link to anchor", a message tells the user to go to
+  the anchor, lasso it and choose "Link there".
+- **REQ-410**: "Link there" turns the handwriting lassoed for "Link to
+  anchor" into a link to the lassoed anchor, replacing any link it had
+  before.
+- **REQ-420**: The linked ink is underlined.
+- **REQ-430**: "Link there" completes the most recently started link;
+  handwriting from an earlier, uncompleted "Link to anchor" stays as it
+  was.
+- **REQ-440**: If the handwriting lassoed for "Link to anchor" no longer
+  exists when "Link there" is chosen, linking is refused with a message
+  saying so; the note is left unchanged.
 
 ## Follow a link
 
@@ -124,7 +114,7 @@ and that's it. I think it's more intuitive.
   while the original is still in the note, existing links keep going
   to the original.
 - **REQ-550**: Such a pasted copy is an anchor of its own: it can be
-  copied, linked to and redefined separately from the original.
+  linked to and redefined separately from the original.
 
 ## Feedback while working
 
@@ -155,7 +145,7 @@ and that's it. I think it's more intuitive.
 ## Scope
 
 - Anchors belong to one note: a link only goes to an anchor in the same
-  note (REQ-090).
+  note (REQ-110).
 - Deleting an anchor or a link by hand (eraser, lasso delete) can't be
   intercepted by the plugin. A deleted anchor's links then show
   REQ-530's message when tapped; a deleted link simply disappears.
