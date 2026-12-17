@@ -128,8 +128,22 @@ steps:
       ink completely by hand.
     expect: Nothing is left behind — no stray marks at that spot.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-17
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -166,8 +180,20 @@ steps:
       pen tap.
     expect: The spotlight goes away and no mark is left where the pen tapped.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-17
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -266,16 +292,24 @@ steps:
       Operations".
     expect:
       - No choice pop-up appears.
-      - '"Working…" shows during the scan, then a pop-up list headed by B''s ink
-        preview, with two entries: p. 2 and p. 3.'
+      - "\"Working…\" shows during the scan, then a pop-up list headed by B's
+        ink preview, with two entries: p. 2 and p. 3."
   - do: Tap the entry for page 3.
     expect:
       - The list closes and page 3 opens.
       - The spotlight's window is around exactly that reference, with the same
         margin a tapped term gets.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-17
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -482,8 +516,26 @@ steps:
   - do: Dismiss. Finger-tap A's old, now-empty spot beside the cross.
     expect: Nothing happens.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-17
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -680,16 +732,15 @@ steps:
       indicator.
     expect:
       - No "Busy — please wait." shows between the two presses.
-      - '"Working…" appears at once and names its progress (e.g. "Marking orphan N
-        of M on page X of Y").'
+      - '"Working…" appears at once and names its progress (e.g. "Marking orphan
+        N of M on page X of Y").'
   - do: While "Working…" still shows, press "Terms".
     expect: '"Busy — please wait." shows, and goes away on its own, without a tap.'
   - do: Look at the list that appears.
     expect:
-      - "The list is grouped by term: each group starts with a grey header showing
-        the term's ink preview (or \"Deleted term\") and its number of
-        references — 5 for A (pages 2, 2, 3, 4, 5), 2 for B (pages
-        2, 3)."
+      - "The list is grouped by term: each group starts with a grey header
+        showing the term's ink preview (or \"Deleted term\") and its number of
+        references — 5 for A (pages 2, 2, 3, 4, 5), 2 for B (pages 2, 3)."
       - Each orphaned reference is its own entry labeled "p. N", showing the
         reference with what is written to its left and right; the two on page 2
         for A are two separate entries.
@@ -703,8 +754,29 @@ steps:
   - do: Dismiss. Go to page 5.
     expect: A's reference already shows a ⚠ marker, without being tapped.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-17
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: fail
+      note: not really a fail but it's basically impossible to press Terms while the
+        pop up shows. So can't be tested.
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
