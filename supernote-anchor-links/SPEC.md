@@ -39,8 +39,8 @@ lassoed.
   leaves no ink on the page.
 - **REQ-080**: A selection of handwriting only, with no anchor in it,
   applies "Make anchor".
-- **REQ-090**: Any selection with no anchor in it — handwriting, text,
-  a picture — applies "Link to anchor".
+- **REQ-090**: Any selection with no anchor in it applies "Link to
+  anchor"; what the tablet can't link is then refused (REQ-450).
 - **REQ-100**: A selection that includes an anchor — its ⚓ marker or
   its own ink — applies "Redefine anchor".
 - **REQ-110**: If a link has been started in the same note ("Link to
