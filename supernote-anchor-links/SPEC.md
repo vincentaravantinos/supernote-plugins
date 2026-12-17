@@ -11,8 +11,9 @@ The plugin lets a Supernote user make a piece of handwriting an
 link opens the anchor's page and spotlights the anchor, so the user sees
 exactly which part of the page the link points to, not just the page.
 
-An anchor is the ink itself, not an area of the page: it follows its ink
-wherever the ink goes. There is no name and no list of anchors. The user
+Vince edit: I removed what the plugin is _not_. This only makes sense because the idea of the plugin arised from term definition but this kind of remark is not worth mentioning here. This doc should be self contained. you can remove that sentence once you have read it.
+
+The user
 picks a link's target where it lives: lasso the anchor and copy it, then
 lasso the ink to link and link it to the copied anchor.
 
@@ -85,6 +86,8 @@ of its ink to shrink it.
 
 **Outcome**:
 - **REQ-400**: Copying an anchor shows a brief message confirming it.
+VINCE: why so? how do you want to achieve this anyway? Spontaneously I'd have said no need for this.
+VINCE EDIT: Ah wait you want to have a dedicated function? Why not just use the native copy paste mechanism?
 - **REQ-410**: The copied anchor stays copied, for any number of links,
   until another anchor is copied.
 - **REQ-420**: "Link to copied anchor" turns the lassoed handwriting
@@ -92,6 +95,16 @@ of its ink to shrink it.
 - **REQ-430**: The linked ink is underlined.
 - **REQ-440**: If the copied anchor no longer exists, linking is
   refused with a message saying so; the note is left unchanged.
+
+Vincent: On second thought I'm thinking it might be better to have a different mechanism for linking to an anchor:
+1. the user defines the anchor
+2. the user goes wherever he wants to link to it
+3. the user lassoes what should become the link and picks 'link to anchor'
+4. the user then has to navigate to the page of the anchor he wants to link to
+5. then select the anchor he wants to link to
+6. the a menu entry appears that says 'link there'
+
+and that's it. I think it's more intuitive.
 
 ## Follow a link
 
