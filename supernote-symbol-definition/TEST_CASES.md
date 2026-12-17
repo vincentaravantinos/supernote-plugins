@@ -52,8 +52,24 @@ steps:
   - do: Select the pen as the drawing tool and tap Cancel with the pen.
     expect: The picker closes and leaves no mark where the pen tapped.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-16
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -237,8 +253,20 @@ steps:
     expect: The note opens page 1, and the spotlight shows the same two separate
       windows.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-17
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -1388,4 +1416,36 @@ verification:
     with such a press is ours: the automated test shows the notice, its
     text, that it closes itself and that the running operation is left
     alone; inspection shows every button refuses through the same notice.
+```
+
+---
+
+### TC-066 — The user's ink is never removed before its copy is on the page
+
+```yaml
+id: TC-066
+title: The user's ink is never removed before its copy is on the page
+traces_to:
+- B-102 (no REQ — write-robustness against the tablet reporting success without writing, not a user-facing behaviour)
+known_limitation: A write that reports success but lands nothing can't be
+  caused on the tablet on demand.
+verification:
+  methods:
+  - method: test
+    manual: TC-001
+  - method: test
+    automated:
+    - test/actions/ink-safety.test.ts — dropped insert keeps the ink on define,
+      redefine and assign, and on a reference page during redefine
+    - test/actions/ink-safety.test.ts — a copy that fails to build, or a stroke
+      that can't be read, refuses with the note unchanged
+    - test/structure/ink-safety.test.ts — every delete of originals follows the
+      shared copy check
+  - method: analysis
+    by: DECISIONS.md 2026-12-16 — B-102 Delete the user's ink only once its
+      copies are confirmed
+  argument: TC-001 and TC-012 show on-device that the
+    read-back finds the copies on the normal path; keeping the ink when they
+    are missing is a JS decision, tested on every path, and the structure
+    check keeps every path going through it.
 ```

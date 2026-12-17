@@ -4,6 +4,9 @@ import {LOG} from '../constants';
 import {buildDefContentTag} from '../utils/tags';
 import {serializeStroke, buildStroke, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {getOrCreateTable} from './symbolTable';
+import {parseTag} from '../utils/tags';
+import {insertCopies} from './insertCopies';
+import {INK_NOT_COPIED_REFUSAL, INK_KEPT_FAILURE} from './refusals';
 import {resolveSymbolElementsOnPage} from './resolve';
 
 // Assigns a definition to a term, or detaches it (empty contentStrokes,
@@ -31,7 +34,8 @@ export async function assignDefinitionAction(
   // Serialize before any mutations.
   const serialized = await Promise.all(contentStrokes.map(serializeStroke));
   const validStrokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
-  if (contentStrokes.length > 0 && validStrokes.length === 0) return 'Failed to read stroke data.';
+  // B-102: every lassoed stroke is deleted below — each needs its copy.
+  if (validStrokes.length < contentStrokes.length) return INK_NOT_COPIED_REFUSAL;
 
   // Dismiss lasso and save before file-level mutations.
   await PluginCommAPI.setLassoBoxState(2);
@@ -40,17 +44,16 @@ export async function assignDefinitionAction(
   const newEls: any[] = [];
   for (const s of validStrokes) {
     const el = await buildStroke(s, page, buildDefContentTag(symbolId), {x: 0, y: 0}, pageSize);
-    if (el) newEls.push(el);
+    if (!el) return INK_NOT_COPIED_REFUSAL; // B-102: nothing written yet
+    newEls.push(el);
   }
-  if (validStrokes.length > 0 && newEls.length === 0) return 'Failed to build definition strokes.';
 
   if (newEls.length > 0) {
-    // Insert before delete (crash-safe).
-    const insRes: any = await PluginFileAPI.insertElements(filePath, page, newEls);
-    if (!insRes?.success) {
-      console.error(`${LOG} assignDefinitionAction: insertElements failed`, insRes);
-      return 'Failed to insert definition strokes.';
-    }
+    // Insert before delete (crash-safe);
+    // nothing is untagged or deleted unless every copy landed (B-102).
+    const isContent = (el: any) => { const t = parseTag(el?.userData); return t.kind === 'defcontent' && t.id === symbolId; };
+    const [landed] = await insertCopies(filePath, page, newEls, [{matches: isContent, copies: newEls.length}]);
+    if (!landed) return INK_KEPT_FAILURE;
   }
 
   // REQ-106/119: old definition ink that isn't kept stays on the page as

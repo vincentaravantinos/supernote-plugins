@@ -6,9 +6,11 @@ import {
   serializeStroke, buildStroke, serializedScreenRect, buildDefMarkEl, buildDefLineEl,
   getPageSizeOrDefault, capturePreviewPng, defMarkFitsRight,
 } from '../utils/elementSerializer';
-import {RIGHT_EDGE_REFUSAL} from './refusals';
+import {RIGHT_EDGE_REFUSAL, INK_NOT_COPIED_REFUSAL, INK_KEPT_FAILURE} from './refusals';
+import {insertCopies} from './insertCopies';
 import {upsertSymbol} from './symbolTable';
 import {invalidatePage} from './refRectCache';
+import {getElements} from './resolve';
 
 function makeSymbolId(): string {
   return 'sym_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -35,7 +37,8 @@ export async function defineAction(
   // Serialize before any mutation.
   const serialized = await Promise.all(strokes.map(serializeStroke));
   const validStrokes = serialized.filter((s): s is NonNullable<typeof s> => s !== null);
-  if (validStrokes.length === 0) return 'Failed to read stroke data.';
+  // B-102: every lassoed stroke is deleted below — each needs its copy.
+  if (validStrokes.length < strokes.length) return INK_NOT_COPIED_REFUSAL;
 
   // REQ-014: no room for the ≝ right of the ink → refuse before any write.
   const screenRect = serializedScreenRect(validStrokes, pageSize);
@@ -53,9 +56,9 @@ export async function defineAction(
   for (let i = 0; i < validStrokes.length; i++) {
     const userData = i === 0 ? buildDefTag(id) : buildDefmTag(id);
     const el = await buildStroke(validStrokes[i], page, userData, {x: 0, y: 0}, pageSize);
-    if (el) newEls.push(el);
+    if (!el) return INK_NOT_COPIED_REFUSAL; // B-102: nothing written yet
+    newEls.push(el);
   }
-  if (newEls.length === 0) return 'Failed to build replacement strokes.';
 
   const markEl = screenRect ? await buildDefMarkEl(id, screenRect, page, pageSize) : null;
   if (markEl) newEls.push(markEl);
@@ -63,11 +66,19 @@ export async function defineAction(
   const lineEl = screenRect ? await buildDefLineEl(id, screenRect, page, pageSize) : null;
   if (lineEl) newEls.push(lineEl);
 
-  // Insert before delete (crash-safe).
-  const insRes: any = await PluginFileAPI.insertElements(filePath, page, newEls);
-  if (!insRes?.success) {
-    console.error(`${LOG} defineAction: insertElements failed`, insRes);
-    return 'Failed to insert term strokes.';
+  // Insert before delete (crash-safe), and delete the
+  // originals only once every copy is on the page (B-102). The id is new,
+  // so nothing on the page carries it yet.
+  const isOwn = (el: any) => { const t = parseTag(el?.userData); return (t.kind === 'def' || t.kind === 'defm') && t.id === id; };
+  const [landed] = await insertCopies(filePath, page, newEls, [{matches: isOwn, copies: validStrokes.length}], []);
+  if (!landed) {
+    // Whatever did land carries the fresh id only — safe to take back.
+    const res: any = await getElements(filePath, page);
+    const stray = res?.success
+      ? (res.result ?? []).filter((el: any) => { const t = parseTag(el?.userData); return 'id' in t && t.id === id; })
+      : [];
+    if (stray.length > 0) await PluginFileAPI.deleteElements(filePath, page, stray.map((el: any) => el.numInPage as number));
+    return INK_KEPT_FAILURE;
   }
 
   const originalNums = strokes.map((e: any) => e.numInPage as number);
