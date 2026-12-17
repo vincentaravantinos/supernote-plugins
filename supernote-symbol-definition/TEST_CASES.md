@@ -241,8 +241,20 @@ steps:
     expect: The note opens page 1, and the spotlight shows the same two separate
       windows.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-17
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
