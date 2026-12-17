@@ -21,7 +21,6 @@
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
-| [CR-073](CRS/CR-073.md) | CR   | Escalated | Post-release tech-debt cleanup (reapply 40f92bb, duplication audit, drop INTERNET permission) |
 
 ---
 
@@ -29,6 +28,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-073](CRS/CR-073.md) | CR   | Done   | Post-release tech-debt cleanup (reapply 40f92bb, duplication audit, drop INTERNET permission) |
 | [B-100](BUGS/B-100.md)  | Bug  | Fixed  | Find orphans list shows text instead of a deleted term's rough preview |
 | [B-099](BUGS/B-099.md)  | Bug  | Fixed  | Find orphans puts ⚠ on a live reference (term with only its ≝ left, on a page with a real orphan)                  |
 | [CR-056](CRS/CR-056.md) | CR   | Done   | Shorten the manual test run: fold repeated observations, automate logic-only cases |
