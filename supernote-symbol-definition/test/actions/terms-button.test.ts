@@ -4,6 +4,7 @@ import {freshWorld, defineTerm, termLinks} from '../helpers/scenario';
 import {handleTermsButton} from '../../src/index';
 import {getPickerState, setPickerListener, selectSymbol, chooseAction, chooseResult, dismissMessage} from '../../src/logic/pickerBridge';
 import {world} from '../fakes/snPluginLib';
+import {acquireBusy, isBusy, releaseBusy} from '../../src/logic/busy';
 
 const WRITES = /^(insertElements|deleteElements|modifyElements)/;
 let modes: string[] = [];
@@ -65,4 +66,27 @@ test('Cancel writes nothing', async () => {
   selectSymbol(null);
   await done;
   expect(world.calls.filter(c => WRITES.test(c))).toEqual([]);
+});
+
+// TC-065: can't be pressed by hand (the running operation's pop-up takes
+// all touches), so the notice is checked here.
+test('REQ-103: Terms pressed while an operation runs says Busy, then closes on its own', async () => {
+  jest.useFakeTimers({doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask']});
+  try {
+    const running = acquireBusy(); // another operation holds the guard
+    expect(running).not.toBe(false);
+    world.calls = [];
+    await handleTermsButton();
+    expect(getPickerState().mode).toBe('notice');
+    expect(getPickerState().message).toBe('Busy — please wait.');
+    expect(world.calls).toContain('showPluginView');
+    jest.advanceTimersByTime(1500);
+    expect(getPickerState().mode).toBe('idle');
+    expect(world.calls).toContain('closePluginView');
+    expect(isBusy()).toBe(true); // the running operation is left alone
+    expect(world.calls.filter(c => WRITES.test(c))).toEqual([]);
+    releaseBusy(running as number);
+  } finally {
+    jest.useRealTimers();
+  }
 });
