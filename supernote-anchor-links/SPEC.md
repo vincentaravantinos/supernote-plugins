@@ -38,7 +38,7 @@ lassoed.
 - **REQ-070**: Tapping the plugin's pop-ups and messages with the pen
   leaves no ink on the page.
 - **REQ-080**: A selection of handwriting only, with no anchor in it,
-  applies "Make anchor".
+  applies "Create anchor".
 - **REQ-090**: Any selection with no anchor in it applies "Link to
   anchor"; what the tablet can't link is then refused (REQ-450).
 - **REQ-100**: A selection that includes an anchor — its ⚓ marker or
@@ -78,6 +78,8 @@ of its ink to shrink it.
 - **REQ-310**: Strokes of the old anchor left out of the lasso stay on
   the page as ordinary handwriting.
 
+VINCE: what happens with links that currently pointed to that anchor? My expectation is that they still link there and that when tapped, the new area that's spotlighted is the new one
+
 ## Link to an anchor
 
 **Trigger**: "Link to anchor" (REQ-090) on the ink that should become
@@ -101,6 +103,11 @@ anchor.
 - **REQ-450**: If the tablet can't make the lassoed content a link,
   linking is refused with a message saying so; the note is left
   unchanged.
+
+Vincent:
+- if strokes are selected on top of the anchor, 'Link there' simply picks the one anchor that is part of the selection
+- if more than one anchor is selected 'Link there' refuses the action
+- if not operation 'Link to anchor' was tapped prior to tapping 'Link there', the action is refused
 
 ## Follow a link
 
