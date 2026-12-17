@@ -144,11 +144,7 @@ steps:
       ink completely by hand.
     expect: Nothing is left behind — no stray marks at that spot.
 last_result:
-<<<<<<< ours
-  date: 2026-12-16
-=======
   date: 2026-12-17
->>>>>>> theirs
   checks:
     - status: pass
       note: null
