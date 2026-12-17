@@ -29,6 +29,7 @@
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
 | [CR-074](CRS/CR-074.md) | CR   | Done   | Make TC-025's busy check testable (automated test for REQ-103) |
+| [CR-073](CRS/CR-073.md) | CR   | Done   | Post-release tech-debt cleanup (reapply 40f92bb, duplication audit, drop INTERNET permission) |
 | [B-100](BUGS/B-100.md)  | Bug  | Fixed  | Find orphans list shows text instead of a deleted term's rough preview |
 | [B-099](BUGS/B-099.md)  | Bug  | Fixed  | Find orphans puts ⚠ on a live reference (term with only its ≝ left, on a page with a real orphan)                  |
 | [CR-056](CRS/CR-056.md) | CR   | Done   | Shorten the manual test run: fold repeated observations, automate logic-only cases |

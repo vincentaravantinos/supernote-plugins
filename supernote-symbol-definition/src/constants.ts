@@ -1,6 +1,10 @@
+import {versionName} from '../PluginConfig.json';
+
 export const LOG = '[TermDefinition]';
 
-export const BUILD_TAG = 's1r38';
+// In the log lines: which build is running (branch + commit, stamped into
+// PluginConfig.json by scripts/build-branch.sh).
+export const BUILD_TAG = versionName;
 
 // CR-054: the plugin's only lasso-toolbar button (type 2) — define,
 // redefine, assign/detach a definition, recover, find usages (REQ-350).

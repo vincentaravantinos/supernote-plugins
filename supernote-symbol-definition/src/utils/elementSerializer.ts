@@ -67,11 +67,9 @@ export async function captureLassoPreview(
   callerLabel: string,
 ): Promise<string | undefined> {
   try {
-    const strokes = (await Promise.all(inkEls.map(serializeStroke))).filter((s): s is SerializedStroke => s !== null);
-    const inkBbox = strokesBoundingBoxEMR(strokes, pageSize);
-    if (!inkBbox) return undefined;
+    const rect = await strokesScreenRect(inkEls, pageSize, PREVIEW_LASSO_PAD);
+    if (!rect) return undefined;
     const inkNums: number[] = inkEls.map(el => el.numInPage);
-    const rect = emrBboxToScreenRect(inkBbox, pageSize, PREVIEW_LASSO_PAD);
     const lassoRes: any = await PluginCommAPI.lassoElements(rect);
     let path: string | undefined;
     if (lassoRes?.success && lassoRes.result !== false) {
@@ -129,8 +127,6 @@ export async function buildStroke(
   userData: string,
   emrDelta: {x: number; y: number},
   pageSize: PageSize,
-  thicknessOverride?: number,
-  extraScale: number = 1,
 ): Promise<any | null> {
   const res: any = await PluginCommAPI.createElement(ELEMENT_TYPES.STROKE);
   if (!res?.success || !res.result) return null;
@@ -138,10 +134,10 @@ export async function buildStroke(
 
   const pageMaxX = PointUtils.getRealMaxX(pageSize);
   const pageMaxY = PointUtils.getRealMaxY(pageSize);
-  const sx = (data.srcMaxX > 0 ? pageMaxX / data.srcMaxX : 1) * extraScale;
-  const sy = (data.srcMaxY > 0 ? pageMaxY / data.srcMaxY : 1) * extraScale;
+  const sx = data.srcMaxX > 0 ? pageMaxX / data.srcMaxX : 1;
+  const sy = data.srcMaxY > 0 ? pageMaxY / data.srcMaxY : 1;
 
-  el.thickness = thicknessOverride ?? data.thickness;
+  el.thickness = data.thickness;
   el.pageNum = page;
   el.layerNum = data.layerNum;
   el.userData = userData;
@@ -288,6 +284,31 @@ export function emrBboxToScreenRect(
     top:    clamp((bbox.minX - padding) * H / pageMaxX, 0, H),
     bottom: clamp((bbox.maxX + padding) * H / pageMaxX, 0, H),
   };
+}
+
+// Serialized strokes, the unreadable ones dropped.
+export async function serializeStrokes(els: any[]): Promise<SerializedStroke[]> {
+  return (await Promise.all(els.map(el => serializeStroke(el)))).filter((s): s is SerializedStroke => s !== null);
+}
+
+// Screen-px outline of serialized strokes, `padding` EMR units wider on every
+// side. Null if there are no points.
+export function serializedScreenRect(
+  strokes: SerializedStroke[],
+  pageSize: PageSize,
+  padding = 0,
+): {left: number; top: number; right: number; bottom: number} | null {
+  const bbox = strokesBoundingBoxEMR(strokes, pageSize);
+  return bbox ? emrBboxToScreenRect(bbox, pageSize, padding) : null;
+}
+
+// Same, from stroke elements.
+export async function strokesScreenRect(
+  els: any[],
+  pageSize: PageSize,
+  padding = 0,
+): Promise<{left: number; top: number; right: number; bottom: number} | null> {
+  return serializedScreenRect(await serializeStrokes(els), pageSize, padding);
 }
 
 // CR-041/CR-042: a near-invisible dot that widens a reference's underline. The

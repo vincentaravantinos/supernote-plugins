@@ -1,5 +1,4 @@
 import {PluginFileAPI} from 'sn-plugin-lib';
-import {LOG} from '../constants';
 import {ParsedTag} from '../model/types';
 import {parseTag} from '../utils/tags';
 

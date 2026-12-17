@@ -1,12 +1,11 @@
 import {PluginFileAPI, PluginCommAPI, PluginNoteAPI, PointUtils} from 'sn-plugin-lib';
 import {reloadNote} from './reload';
-import {LOG, ELEMENT_TYPES} from '../constants';
+import {LOG} from '../constants';
 import {SerializedStroke, SymbolTable, RefLocation} from '../model/types';
-import {buildDefTag, buildDefmTag, buildRefTag, buildRefPadTag} from '../utils/tags';
-import {parseTag} from '../utils/tags';
+import {buildDefTag, buildDefmTag, buildRefTag, buildRefPadTag, parseTag} from '../utils/tags';
 import {
   serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl,
-  buildRefPaddingDotEl, emrBboxToScreenRect, getPageSizeOrDefault, defMarkFitsRight, deletePreviewPng,
+  buildRefPaddingDotEl, serializedScreenRect, getPageSizeOrDefault, defMarkFitsRight, deletePreviewPng,
 } from '../utils/elementSerializer';
 import {RIGHT_EDGE_REFUSAL} from './refusals';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
@@ -53,8 +52,7 @@ export async function renameAction(
   if (validNew.length === 0) return 'Failed to read new stroke data.';
 
   // REQ-014: no room for the ≝ right of the new ink → refuse before any write.
-  const newBboxOnDef  = strokesBoundingBoxEMR(validNew, defPageSize);
-  const newScreenRect = newBboxOnDef ? emrBboxToScreenRect(newBboxOnDef, defPageSize, 0) : null;
+  const newScreenRect = serializedScreenRect(validNew, defPageSize);
   if (newScreenRect && !defMarkFitsRight(newScreenRect, defPageSize)) return RIGHT_EDGE_REFUSAL;
 
   // The old ink may be gone already (erase-first redefine); only if the ≝ is
