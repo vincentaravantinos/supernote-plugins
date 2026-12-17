@@ -21,6 +21,13 @@ item once the corresponding feature is implemented and confirmed.
 | CR-003 | 1-indexed page/element indices — not applicable, Scribble doesn't use the affected APIs | Done |
 | CR-004 | Faster large-area erase via modifyPageElements — rejected, premise doesn't hold (delete step already batched; real cost is the read/crossing-scan step, untouched by this SDK release) | Rejected |
 
+## Lessons from TermDefinition (parked, 2026-12-17)
+
+- **Quick back-to-back scribbles**: each erase opens and closes the "Working…" view; a quick close/reopen can leave drawing stuck disabled (SDK_DOC.md §7). Not seen yet — check on-device: scribble-erase several times quickly, then keep writing.
+- **Mixed stroke scales**: the crossing test and the lasso rect use the scribble's own EMR scale for every stroke; a stroke carrying a different scale (e.g. pasted) can be missed or boxed wrong. Convert each stroke to page scale once (SDK_DOC.md §3).
+- **No test runner**: the 11 TEST_CASES.md entries have no script. Reuse TermDefinition's `scripts/run-tests.js` (ideally moved to the repo root for every app).
+- **`busy.ts`** exists in four diverged copies (template, three apps); converge on one (generation token, TermDefinition B-039).
+
 ## Delete not persisting on some firmware (blocked on Ratta)
 
 On some devices/firmware (reported on Manta + one other), `deleteLassoElements`
