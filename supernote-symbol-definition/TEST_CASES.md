@@ -668,7 +668,6 @@ traces_to:
   - REQ-063
   - REQ-064
   - REQ-065
-  - REQ-103
   - REQ-104
   - REQ-210
   - REQ-280
@@ -682,8 +681,6 @@ steps:
       - No "Busy — please wait." shows between the two presses.
       - '"Working…" appears at once and names its progress (e.g. "Marking orphan N
         of M on page X of Y").'
-  - do: While "Working…" still shows, press "Terms".
-    expect: '"Busy — please wait." shows, and goes away on its own, without a tap.'
   - do: Look at the list that appears.
     expect:
       - "The list is grouped by term: each group starts with a grey header showing
@@ -1300,4 +1297,26 @@ verification:
     plugin decides once it happens is ours. Both tap outcomes that report
     not landed show the same message (inspection), and the moved-term one is
     tested end to end against the fake tablet.
+```
+
+---
+
+### TC-065 — Busy notice when a button is pressed during an operation
+
+```yaml
+id: TC-065
+title: Pressing a button while an operation runs shows a Busy notice that
+  goes away on its own
+traces_to:
+  - REQ-103
+verification:
+  methods:
+    - {method: test, automated: ["REQ-103: Terms pressed while an operation runs says Busy, then closes on its own"]}
+    - {method: inspection, of: "src/index.ts handleTermsButton, handleInspectOrphansButton, handleRepairButton", checklist: "each of the Terms pop-up's buttons refuses a press while busy with the same showBusyNotice('Busy — please wait.')"}
+  argument: >-
+    Every operation shows the plugin pop-up, which takes all touches, so a
+    second press can't be made by hand on the tablet. What the plugin does
+    with such a press is ours: the automated test shows the notice, its
+    text, that it closes itself and that the running operation is left
+    alone; inspection shows every button refuses through the same notice.
 ```
