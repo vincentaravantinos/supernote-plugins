@@ -7,11 +7,12 @@ for *what* the plugin does, not *how* it does it.
 ## Overview
 
 The plugin lets a Supernote user make a piece of handwriting an
-**anchor**, and turn other handwriting into a **link** to it. Tapping a
+**anchor**, and turn other content — handwriting, or anything else the
+tablet can link — into a **link** to it. Tapping a
 link opens the anchor's page and spotlights the anchor, so the user sees
 exactly which part of the page the link points to, not just the page.
 
-To make a link, the user lassoes the ink that should become the link
+To make a link, the user lassoes what should become the link
 and starts linking, then goes to the anchor, lassoes it and completes
 the link there.
 
@@ -36,9 +37,10 @@ lassoed.
   navigation, no spotlight, no message about it).
 - **REQ-070**: Tapping the plugin's pop-ups and messages with the pen
   leaves no ink on the page.
-- **REQ-080**: Handwriting that includes no anchor applies "Make
-  anchor".
-- **REQ-090**: Such a selection also applies "Link to anchor".
+- **REQ-080**: A selection of handwriting only, with no anchor in it,
+  applies "Make anchor".
+- **REQ-090**: Any selection with no anchor in it — handwriting, text,
+  a picture — applies "Link to anchor".
 - **REQ-100**: A selection that includes an anchor — its ⚓ marker or
   its own ink — applies "Redefine anchor".
 - **REQ-110**: If a link has been started in the same note ("Link to
@@ -47,9 +49,9 @@ lassoed.
 - **REQ-120**: A selection that includes more than one anchor is
   refused, with a message asking the user to lasso one anchor at a
   time.
-- **REQ-130**: A selection that includes anything other than
-  handwriting (a text box, a picture, a shape) is refused, with a
-  message asking the user to lasso handwriting only.
+- **REQ-130**: A selection that includes an anchor and anything other
+  than handwriting (a text box, a picture, a shape) is refused, with a
+  message saying an anchor can only be handwriting.
 
 ## Make an anchor
 
@@ -85,16 +87,20 @@ anchor.
 **Outcome**:
 - **REQ-400**: After "Link to anchor", a message tells the user to go to
   the anchor, lasso it and choose "Link there".
-- **REQ-410**: "Link there" turns the handwriting lassoed for "Link to
+- **REQ-410**: "Link there" turns the content lassoed for "Link to
   anchor" into a link to the lassoed anchor, replacing any link it had
   before.
-- **REQ-420**: The linked ink is underlined.
+- **REQ-420**: The linked content is marked the way the tablet marks
+  its own links (e.g. handwriting is underlined).
 - **REQ-430**: "Link there" completes the most recently started link;
-  handwriting from an earlier, uncompleted "Link to anchor" stays as it
+  content from an earlier, uncompleted "Link to anchor" stays as it
   was.
-- **REQ-440**: If the handwriting lassoed for "Link to anchor" no longer
+- **REQ-440**: If the content lassoed for "Link to anchor" no longer
   exists when "Link there" is chosen, linking is refused with a message
   saying so; the note is left unchanged.
+- **REQ-450**: If the tablet can't make the lassoed content a link,
+  linking is refused with a message saying so; the note is left
+  unchanged.
 
 ## Follow a link
 
