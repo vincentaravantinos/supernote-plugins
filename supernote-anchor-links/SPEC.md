@@ -53,9 +53,9 @@ lassoed.
   than handwriting (a text box, a picture, a shape) is refused, with a
   message saying an anchor can only be handwriting.
 
-## Make an anchor
+## Create an anchor
 
-**Trigger**: "Make anchor" (REQ-080).
+**Trigger**: "Create anchor" (REQ-080).
 
 **Outcome**:
 - **REQ-200**: The lassoed strokes become a new anchor.
@@ -77,8 +77,6 @@ of its ink to shrink it.
   (its ⚓ marker excluded).
 - **REQ-310**: Strokes of the old anchor left out of the lasso stay on
   the page as ordinary handwriting.
-
-VINCE: what happens with links that currently pointed to that anchor? My expectation is that they still link there and that when tapped, the new area that's spotlighted is the new one
 
 ## Link to an anchor
 
@@ -103,11 +101,6 @@ anchor.
 - **REQ-450**: If the tablet can't make the lassoed content a link,
   linking is refused with a message saying so; the note is left
   unchanged.
-
-Vincent:
-- if strokes are selected on top of the anchor, 'Link there' simply picks the one anchor that is part of the selection
-- if more than one anchor is selected 'Link there' refuses the action
-- if not operation 'Link to anchor' was tapped prior to tapping 'Link there', the action is refused
 
 ## Follow a link
 
