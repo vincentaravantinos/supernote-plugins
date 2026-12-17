@@ -124,7 +124,7 @@ export async function onMotionDown(): Promise<void> {
 }
 
 // REQ-035: doesn't suggest tapping again — confirmed not to help (B-070).
-const NOT_LANDED_MESSAGE = "Couldn't confirm arrival — try Repair Terms, or deactivate and reactivate the plugin.";
+const NOT_LANDED_MESSAGE = "Couldn't confirm arrival — try Repair terms, or deactivate and reactivate the plugin.";
 
 // Called from index.js for every finger ACTION_UP: the gesture is complete,
 // so the native element list is stable. A page change since finger-down
@@ -619,45 +619,71 @@ async function runUsages(filePath: string, symbolId: string, view: ViewState): P
 // which inserts a reference or hands over to Find orphans / Repair terms.
 export async function handleTermsButton(): Promise<void> {
   noteButtonPress();
-  cleanupOrphanedPicker();
-  preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
-  const busyToken = acquireBusy();
-  if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
-  // Extended watchdog: the user may browse the picker.
-  const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
-  let resultMessage: string | null = null;
-  let viewShown = false;
-  let next: 'orphans' | 'repair' | null = null;
-
-  try {
-    if (!(await ensureNotePermission())) return;
-
-    const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
-    const pageRes: any     = await PluginCommAPI.getCurrentPageNum();
-    if (!filePathRes?.success || typeof filePathRes.result !== 'string') {
-      resultMessage = 'Cannot get current file path.'; return;
-    }
-    if (!pageRes?.success || typeof pageRes.result !== 'number') {
-      resultMessage = 'Cannot get current page.'; return;
-    }
-    const filePath = filePathRes.result as string;
-    const page     = pageRes.result as number;
-
-    // Busy view first: ensureHealthy can take seconds on a full note (B-029).
-    showBusy();
-    await PluginManager.showPluginView();
-    viewShown = true;
-
+  const next = await runViewButton('handleTermsButton', true, async (filePath, page) => {
     // B-048: duplicate terms aren't checked here — no full scan (REQ-025),
     // and inserting a reference can't corrupt anything; redefine checks.
     const {table: healedTable} = await ensureHealthy(filePath);
 
     console.log(`${LOG} Terms page=${page} build=${BUILD_TAG}`);
     const choice = await openPicker(healedTable.symbols); // REQ-500: opens even with none
-    if (typeof choice === 'string') resultMessage = await insertReferenceAction(filePath, page, healedTable, choice);
-    else if (choice) next = choice.action;
+    if (typeof choice === 'string') return {message: await insertReferenceAction(filePath, page, healedTable, choice)};
+    return {next: choice ? choice.action : null};
+  });
+  // CR-055: busy is released by now, so these don't hit "Busy — please wait."
+  if (next === 'orphans') await handleInspectOrphansButton();
+  else if (next === 'repair') await handleRepairButton();
+}
+
+// ---- shared frame of the view buttons ------------------------------------------
+
+type PickerAction = 'orphans' | 'repair';
+interface ViewButtonResult {
+  message?: string | null;
+  viewClosed?: boolean;       // the body closed the view itself
+  next?: PickerAction | null; // CR-055: hand over to another button, view kept open
+}
+
+// Terms, Find orphans and Repair terms: busy token + watchdog (the user may
+// browse a list), note permission, file path (and page), the busy view, then
+// `body`; afterwards the cleanup and the result message. Returns the
+// hand-over, if any, for the caller to run once busy is released.
+async function runViewButton(
+  name: string,
+  withPage: boolean,
+  body: (filePath: string, page: number) => Promise<ViewButtonResult>,
+): Promise<PickerAction | null> {
+  cleanupOrphanedPicker();
+  preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
+  const busyToken = acquireBusy();
+  if (busyToken === false) { showBusyNotice('Busy — please wait.'); return null; }
+  const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
+  let resultMessage: string | null = null;
+  let viewShown = false;
+  let next: PickerAction | null = null;
+
+  try {
+    if (!(await ensureNotePermission())) return null;
+
+    const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
+    const pageRes: any     = withPage ? await PluginCommAPI.getCurrentPageNum() : {success: true, result: -1};
+    if (!filePathRes?.success || typeof filePathRes.result !== 'string') {
+      resultMessage = 'Cannot get current file path.'; return null;
+    }
+    if (!pageRes?.success || typeof pageRes.result !== 'number') {
+      resultMessage = 'Cannot get current page.'; return null;
+    }
+
+    // Busy view first: the body can take seconds on a full note (B-029).
+    showBusy();
+    await PluginManager.showPluginView();
+    viewShown = true;
+
+    const out = await body(filePathRes.result as string, pageRes.result as number);
+    resultMessage = out.message ?? null;
+    next = out.next ?? null;
+    if (out.viewClosed) viewShown = false;
   } catch (e) {
-    console.error(`${LOG} handleTermsButton error`, e);
+    console.error(`${LOG} ${name} error`, e);
     resultMessage = 'An error occurred.';
   } finally {
     clearTimeout(watchdog);
@@ -672,9 +698,7 @@ export async function handleTermsButton(): Promise<void> {
   }
 
   if (resultMessage) await showResultMessage(resultMessage, viewShown);
-  // CR-055: busy is released above, so these don't hit "Busy — please wait."
-  if (next === 'orphans') await handleInspectOrphansButton();
-  else if (next === 'repair') await handleRepairButton();
+  return next;
 }
 
 // ---- result lists (CR-001) ---------------------------------------------------
@@ -708,75 +732,17 @@ async function showResultList(
 // ---- Find orphans (button in the Terms picker) -------------------------------
 
 export async function handleInspectOrphansButton(): Promise<void> {
-  cleanupOrphanedPicker();
-  preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
-  const busyToken = acquireBusy();
-  if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
-  const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
-  let resultMessage: string | null = null;
-  let viewShown = false;
-
-  try {
-    if (!(await ensureNotePermission())) return;
-
-    const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
-    if (!filePathRes?.success || typeof filePathRes.result !== 'string') {
-      resultMessage = 'Cannot get current file path.'; return;
-    }
-    const filePath = filePathRes.result as string;
-
-    showBusy();
-    await PluginManager.showPluginView();
-    viewShown = true;
-
-    console.log(`${LOG} sidebar "Inspect Orphans" fired build=${BUILD_TAG}`);
-    const out = await showResultList(() => cachedOrphans(filePath), () => gatherOrphans(filePath));
-    resultMessage = out.message;
-    if (out.viewClosed) viewShown = false;
-  } catch (e) {
-    console.error(`${LOG} handleInspectOrphansButton error`, e);
-    resultMessage = 'An error occurred.';
-  } finally {
-    clearTimeout(watchdog);
-    // B-039: see handleTermOperationsButton.
-    if (isCurrent(busyToken)) {
-      releaseBusy(busyToken);
-      setIdle();
-      // B-057: see handleTermOperationsButton.
-      if (viewShown && !resultMessage) {
-        try { await PluginManager.closePluginView(); } catch {}
-      }
-    }
-  }
-
-  if (resultMessage) await showResultMessage(resultMessage, viewShown);
+  await runViewButton('handleInspectOrphansButton', false, async filePath => {
+    console.log(`${LOG} Find orphans build=${BUILD_TAG}`);
+    return showResultList(() => cachedOrphans(filePath), () => gatherOrphans(filePath));
+  });
 }
 
 // ---- Repair terms (button in the Terms picker, CR-038) -----------------------
 
 export async function handleRepairButton(): Promise<void> {
-  cleanupOrphanedPicker();
-  preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
-  const busyToken = acquireBusy();
-  if (busyToken === false) { showBusyNotice('Busy — please wait.'); return; }
-  const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
-  let resultMessage: string | null = null;
-  let viewShown = false;
-
-  try {
-    if (!(await ensureNotePermission())) return;
-
-    const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
-    if (!filePathRes?.success || typeof filePathRes.result !== 'string') {
-      resultMessage = 'Cannot get current file path.'; return;
-    }
-    const filePath = filePathRes.result as string;
-
-    showBusy();
-    await PluginManager.showPluginView();
-    viewShown = true;
-
-    console.log(`${LOG} sidebar "Repair Terms" fired build=${BUILD_TAG}`);
+  await runViewButton('handleRepairButton', false, async filePath => {
+    console.log(`${LOG} Repair terms build=${BUILD_TAG}`);
     // REQ-160/161: the full scan, on demand.
     const {table: repaired} = await ensureHealthy(filePath, {forceFullScan: true});
     // REQ-162 (CR-058): every reference that lost its link gets it back.
@@ -788,22 +754,6 @@ export async function handleRepairButton(): Promise<void> {
     invalidateAllLoadedPages();
     // B-069: one neutral message — `changed` only covers the table, not
     // whether clearing the tap areas above mattered.
-    resultMessage = 'Term and reference tracking has been rechecked and refreshed.';
-  } catch (e) {
-    console.error(`${LOG} handleRepairButton error`, e);
-    resultMessage = 'An error occurred.';
-  } finally {
-    clearTimeout(watchdog);
-    // B-039: see handleTermOperationsButton.
-    if (isCurrent(busyToken)) {
-      releaseBusy(busyToken);
-      setIdle();
-      // B-057: see handleTermOperationsButton.
-      if (viewShown && !resultMessage) {
-        try { await PluginManager.closePluginView(); } catch {}
-      }
-    }
-  }
-
-  if (resultMessage) await showResultMessage(resultMessage, viewShown);
+    return {message: 'Term and reference tracking has been rechecked and refreshed.'};
+  });
 }

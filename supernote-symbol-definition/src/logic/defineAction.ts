@@ -3,8 +3,8 @@ import {reloadNote} from './reload';
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {buildDefTag, buildDefmTag, parseTag} from '../utils/tags';
 import {
-  serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl,
-  emrBboxToScreenRect, getPageSizeOrDefault, capturePreviewPng, defMarkFitsRight,
+  serializeStroke, buildStroke, serializedScreenRect, buildDefMarkEl, buildDefLineEl,
+  getPageSizeOrDefault, capturePreviewPng, defMarkFitsRight,
 } from '../utils/elementSerializer';
 import {RIGHT_EDGE_REFUSAL, INK_NOT_COPIED_REFUSAL, INK_KEPT_FAILURE} from './refusals';
 import {insertCopies} from './insertCopies';
@@ -41,8 +41,7 @@ export async function defineAction(
   if (validStrokes.length < strokes.length) return INK_NOT_COPIED_REFUSAL;
 
   // REQ-014: no room for the ≝ right of the ink → refuse before any write.
-  const emrBbox    = strokesBoundingBoxEMR(validStrokes, pageSize);
-  const screenRect = emrBbox ? emrBboxToScreenRect(emrBbox, pageSize, 0) : null;
+  const screenRect = serializedScreenRect(validStrokes, pageSize);
   if (screenRect && !defMarkFitsRight(screenRect, pageSize)) return RIGHT_EDGE_REFUSAL;
 
   // While the lasso is still active.

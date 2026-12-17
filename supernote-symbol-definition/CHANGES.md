@@ -17,6 +17,10 @@
   one was saved, instead of "Deleted term". Repair terms also finds such a
   rough preview again when a term has lost track of it.
 
+### Changed
+- The plugin no longer asks for internet access. It never used it.
+- Internal cleanup: no change in how the plugin behaves.
+
 ## v1.0.2
 
 ### New
