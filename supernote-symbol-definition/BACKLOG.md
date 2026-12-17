@@ -14,7 +14,6 @@
 | [B-065](BUGS/B-065.md)  | Bug  | Parked  | Two plugin view transitions landing close together (from one tap firing two reactions) can wedge ink permanently |
 | [B-066](BUGS/B-066.md)  | Bug  | Parked  | Tapping a reference after recovery+hand-move navigates to the pre-recovery page, not the recovery page           |
 | [B-095](BUGS/B-095.md)  | Bug  | Parked  | First "Terms" press in a new, empty note shows nothing and blocks the page (TC-054) |
-| [B-102](BUGS/B-102.md)  | Bug  | Pending | Define/redefine/assign delete the original ink without checking the copy landed (data loss) |
 | [B-103](BUGS/B-103.md)  | Bug  | Parked  | Cut-short record file loses every other note's records |
 | [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                                                |
 | [CR-047](CRS/CR-047.md) | CR   | Logged  | Audit write-success-lies / alert-suppression / reloadFile-hang patterns from collapse_expand (see COLLAPSE_EXPAND_FINDINGS.md) |
@@ -28,6 +27,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-102](BUGS/B-102.md)  | Bug  | Fixed  | Define/redefine/assign delete the original ink without checking the copy landed (data loss) |
 | [B-100](BUGS/B-100.md)  | Bug  | Fixed  | Find orphans list shows text instead of a deleted term's rough preview |
 | [B-099](BUGS/B-099.md)  | Bug  | Fixed  | Find orphans puts ⚠ on a live reference (term with only its ≝ left, on a page with a real orphan)                  |
 | [CR-056](CRS/CR-056.md) | CR   | Done   | Shorten the manual test run: fold repeated observations, automate logic-only cases |

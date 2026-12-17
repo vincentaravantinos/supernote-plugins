@@ -1957,3 +1957,33 @@ strokes or nothing selected → none; Repair retakes a rough preview and
 keeps it if still rough). TC-063 checks the retake by hand. The host side is the same
 `generateLassoPreview` call as before (TC-008/009); one manual check of a
 rough capture on-device (≝ caught near the right edge, B-098's case).
+
+---
+
+## 2026-12-16 — B-102 Delete the user's ink only once its copies are confirmed
+
+**Decision**: define, redefine and assign definition write tagged copies
+through one helper, `insertCopies`: it counts each group's tagged elements
+before the insert and re-reads (`getElementsUntil`) until each group has
+gained its copies. Originals are deleted only for groups that landed. A
+stroke that can't be read or copied refuses the whole action before any
+write. When copies don't land, define deletes what did land (its id is
+new, so only copies carry it); redefine and assign leave them, and the
+message says to undo.
+
+**Alternatives rejected**: trust `insertElements`' success (SDK_DOC:
+reported success ≠ written — loses ink on a silent drop); re-insert on a
+short read (SDK_DOC: never re-insert because a re-read looked stale —
+duplicates); remove landed copies in redefine/assign too (old and new ink
+share one tag there, so a copy can't be told apart from the user's
+existing ink without trusting `numInPage`/`uuid` stability, unproven).
+
+**Constraint**: the tablet can't be made to drop a write on demand.
+
+**Verification argument**: the failure paths are JS decisions, covered by
+`test/actions/ink-safety.test.ts` (dropped insert, unbuildable copy,
+unreadable stroke, a reference page's dropped insert);
+`test/structure/ink-safety.test.ts` fails if one of the three actions
+inserts outside `insertCopies` or deletes before it. The normal path's
+host behaviour (read-back sees the copies, no false alarm) is the manual
+define/use/assign/redefine cases (TC-001, 003, 012, 008, 009).

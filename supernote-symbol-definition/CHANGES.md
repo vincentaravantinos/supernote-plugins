@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Fixed
+- Defining, redefining or assigning a definition no longer risks losing
+  your handwriting: the original ink is removed only once its copy is
+  safely on the page. If that can't be confirmed, your ink is kept and a
+  message tells you so.
 - In a copied or renamed note, tapping a reference before pressing any
   plugin button no longer says the term is gone or adds a ⚠. The tap does
   nothing until you press Terms once, which finds the note's terms again.

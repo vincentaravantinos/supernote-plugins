@@ -1331,3 +1331,35 @@ verification:
     not landed show the same message (inspection), and the moved-term one is
     tested end to end against the fake tablet.
 ```
+
+---
+
+### TC-065 — The user's ink is never removed before its copy is on the page
+
+```yaml
+id: TC-065
+title: The user's ink is never removed before its copy is on the page
+traces_to:
+- B-102 (no REQ — write-robustness against the tablet reporting success without writing, not a user-facing behaviour)
+known_limitation: A write that reports success but lands nothing can't be
+  caused on the tablet on demand.
+verification:
+  methods:
+  - method: test
+    manual: TC-001
+  - method: test
+    automated:
+    - test/actions/ink-safety.test.ts — dropped insert keeps the ink on define,
+      redefine and assign, and on a reference page during redefine
+    - test/actions/ink-safety.test.ts — a copy that fails to build, or a stroke
+      that can't be read, refuses with the note unchanged
+    - test/structure/ink-safety.test.ts — every delete of originals follows the
+      shared copy check
+  - method: analysis
+    by: DECISIONS.md 2026-12-16 — B-102 Delete the user's ink only once its
+      copies are confirmed
+  argument: TC-001 (and the redefine/assign cases) show on-device that the
+    read-back finds the copies on the normal path; keeping the ink when they
+    are missing is a JS decision, tested on every path, and the structure
+    check keeps every path going through it.
+```
