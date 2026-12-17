@@ -710,7 +710,6 @@ traces_to:
   - REQ-063
   - REQ-064
   - REQ-065
-  - REQ-103
   - REQ-104
   - REQ-210
   - REQ-280
@@ -724,8 +723,6 @@ steps:
       - No "Busy — please wait." shows between the two presses.
       - '"Working…" appears at once and names its progress (e.g. "Marking orphan N
         of M on page X of Y").'
-  - do: While "Working…" still shows, press "Terms".
-    expect: '"Busy — please wait." shows, and goes away on its own, without a tap.'
   - do: Look at the list that appears.
     expect:
       - "The list is grouped by term: each group starts with a grey header showing
@@ -1346,10 +1343,32 @@ verification:
 
 ---
 
-### TC-065 — The user's ink is never removed before its copy is on the page
+### TC-065 — Busy notice when a button is pressed during an operation
 
 ```yaml
 id: TC-065
+title: Pressing a button while an operation runs shows a Busy notice that
+  goes away on its own
+traces_to:
+  - REQ-103
+verification:
+  methods:
+    - {method: test, automated: ["REQ-103: Terms pressed while an operation runs says Busy, then closes on its own"]}
+    - {method: inspection, of: "src/index.ts handleTermsButton, handleInspectOrphansButton, handleRepairButton", checklist: "each of the Terms pop-up's buttons refuses a press while busy with the same showBusyNotice('Busy — please wait.')"}
+  argument: >-
+    Every operation shows the plugin pop-up, which takes all touches, so a
+    second press can't be made by hand on the tablet. What the plugin does
+    with such a press is ours: the automated test shows the notice, its
+    text, that it closes itself and that the running operation is left
+    alone; inspection shows every button refuses through the same notice.
+```
+
+---
+
+### TC-066 — The user's ink is never removed before its copy is on the page
+
+```yaml
+id: TC-066
 title: The user's ink is never removed before its copy is on the page
 traces_to:
 - B-102 (no REQ — write-robustness against the tablet reporting success without writing, not a user-facing behaviour)
@@ -1370,7 +1389,7 @@ verification:
   - method: analysis
     by: DECISIONS.md 2026-12-16 — B-102 Delete the user's ink only once its
       copies are confirmed
-  argument: TC-001 (and the redefine/assign cases) show on-device that the
+  argument: TC-001 and TC-012 show on-device that the
     read-back finds the copies on the normal path; keeping the ink when they
     are missing is a JS decision, tested on every path, and the structure
     check keeps every path going through it.

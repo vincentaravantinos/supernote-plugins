@@ -4,6 +4,7 @@
 
 | ID                      | Type | Status  | Summary                                                                                                          |
 |-------------------------|------|---------|------------------------------------------------------------------------------------------------------------------|
+| [B-104](BUGS/B-104.md)  | Bug  | Parked  | Tapped reference opens the term's page but shows no spotlight (read failed during the tap)                     |
 | [B-015](BUGS/B-015.md)  | Bug  | Parked  | Orphan report false-positive orphans (streak-limit hypothesis weakened by non-repro, symptom 2 already fixed)    |
 | [B-027](BUGS/B-027.md)  | Bug  | Parked  | Native crash (std::out_of_range SIGABRT) — 8 recurrences, generic native-side defect, mitigated not eliminated   |
 | [B-031](BUGS/B-031.md)  | Bug  | Parked  | Symbol preview sometimes crops a border stroke (native lasso capture, no plugin-side lever)                      |
@@ -28,6 +29,7 @@
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
 | [B-102](BUGS/B-102.md)  | Bug  | Fixed  | Define/redefine/assign delete the original ink without checking the copy landed (data loss) |
+| [CR-074](CRS/CR-074.md) | CR   | Done   | Make TC-025's busy check testable (automated test for REQ-103) |
 | [B-100](BUGS/B-100.md)  | Bug  | Fixed  | Find orphans list shows text instead of a deleted term's rough preview |
 | [B-099](BUGS/B-099.md)  | Bug  | Fixed  | Find orphans puts ⚠ on a live reference (term with only its ≝ left, on a page with a real orphan)                  |
 | [CR-056](CRS/CR-056.md) | CR   | Done   | Shorten the manual test run: fold repeated observations, automate logic-only cases |
