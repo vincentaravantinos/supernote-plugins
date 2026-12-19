@@ -58,3 +58,6 @@ Design: `/mnt/project-files/spot-links/design-review.md` (approved
    tablet's main font and was cut off at the top; ⊙ sits in the same
    Unicode block as TermDefinition's ≝. Box back to 50 px, the second-line
    experiment reverted. SPEC.md rename pending approval.
+13. [x] **Rename to SpotLinks (Vincent, 2026-12-19).** Folder, plugin ID,
+   names, log tag, tags SL_*; SPEC.md "anchor" → "spot", "⚓" → "⊙"
+   (approved); on-screen words follow. Internal identifiers keep "anchor".

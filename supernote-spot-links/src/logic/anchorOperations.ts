@@ -13,9 +13,9 @@ export interface AnchorOpOption {
 }
 
 const LABELS: Record<AnchorOp, string> = {
-  create: 'Create anchor',
-  link: 'Link to anchor',
-  redefine: 'Redefine anchor',
+  create: 'Create spot',
+  link: 'Link to spot',
+  redefine: 'Redefine spot',
   linkThere: 'Link there',
 };
 const option = (op: AnchorOp): AnchorOpOption => ({op, label: LABELS[op]});

@@ -104,7 +104,7 @@ export default function App(): React.JSX.Element | null {
     return (
       <View key="choice" style={styles.backdrop} onLayout={() => reassertPenBlock('choice')}>
         <View style={styles.card}>
-          <Text style={styles.title}>Anchor</Text>
+          <Text style={styles.title}>Spot</Text>
           {choices.map(c => (
             <TouchableOpacity key={c.label} style={styles.confirmBtn} onPress={() => chooseOperation(c.op)}>
               <Text style={styles.confirmText}>{c.label}</Text>

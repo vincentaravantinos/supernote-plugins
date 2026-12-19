@@ -8,7 +8,7 @@ export const BUILD_TAG = versionName;
 
 // The plugin's only button (REQ-010), on the lasso toolbar (type 2).
 export const BTN_ANCHOR_ID   = 301;
-export const BTN_ANCHOR_NAME = 'Anchor';
+export const BTN_ANCHOR_NAME = 'Spot';
 
 export const PERM_FILE_WRITE  = 'plugin.permission.FILE:WRITE';
 export const PERM_FILE_DELETE = 'plugin.permission.FILE:DELETE';

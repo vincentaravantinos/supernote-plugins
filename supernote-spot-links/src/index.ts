@@ -155,7 +155,7 @@ export async function followLink(filePath: string, linkPage: number, hit: {ancho
   try {
     // The native link jumps to its stored page; we jump ourselves if it didn't.
     const landed = await navigateTo(hit.destPage);
-    const found = await findAnchor(filePath, hit.anchorId, landed ? hit.destPage : -1, progress('Looking for the anchor'));
+    const found = await findAnchor(filePath, hit.anchorId, landed ? hit.destPage : -1, progress('Looking for the spot'));
     if (found.status === 'gone') message = MSG.anchorGone;   // REQ-530
     if (found.status === 'found') {
       inst = found.inst;
@@ -221,7 +221,7 @@ async function selectedInstance(filePath: string, page: number, selection: any[]
   const inst = instanceOfSelection(await instancesOnPage(filePath, page, res.result ?? [], id), selection);
   if (!inst) return null;
   if (isOriginalHere(inst)) return {inst, original: true};
-  const found = await findAnchor(filePath, id, -1, progress('Checking the anchor'));
+  const found = await findAnchor(filePath, id, -1, progress('Checking the spot'));
   const original = found.status === 'found' && sameInstance(found.inst, inst);
   return {inst, original};
 }
