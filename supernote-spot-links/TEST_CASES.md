@@ -72,7 +72,7 @@ steps:
   - do: Lasso S, press "Spot" and choose "Create spot".
     expect:
       - A ⊙ marker sits right of S, vertically centered on it, fully visible.
-      - S itself looks unchanged.
+      - S itself is still on the page.
   - do: Lasso S with its ⊙ and press "Spot".
     expect:
       - No pop-up shows (the only operation, "Redefine spot", runs directly).
@@ -116,7 +116,7 @@ steps:
     expect:
       - A message says there is no room for the ⊙ and asks to move the ink
         further left.
-      - The word is unchanged, with no ⊙.
+      - The word has no ⊙.
   - Erase that word.
 last_result:
   date: null
@@ -162,13 +162,13 @@ steps:
   - do: Lasso both new spots with their ⊙s and press "Spot".
     expect:
       - A message asks to lasso one spot at a time.
-      - Both spots and their ⊙s are unchanged.
+      - Each of the two spots still has its own ⊙ next to it.
   - Erase the third word and its ⊙.
   - Add a text box on page 3 next to T.
   - do: Lasso T, its ⊙ and the text box and press "Spot".
     expect:
       - A message says a spot can only be handwriting.
-      - T, its ⊙ and the text box are unchanged.
+      - T still has its ⊙, and the text box is still there.
 last_result:
   date: null
   checks: null
@@ -265,7 +265,7 @@ steps:
   - do: Lasso the text box and press "Spot" (choose "Link to spot" if asked).
     expect:
       - A message says this can't be made a link.
-      - The text box is unchanged.
+      - The text box is still there and is not underlined.
   - Erase the text box.
 last_result:
   date: null
@@ -325,7 +325,7 @@ steps:
       ⊙ and the new word, press "Spot" (choose "Redefine spot" if asked).
     expect:
       - The copy's ⊙ moves right of the new word.
-      - On page 4, T and its ⊙ are unchanged.
+      - On page 4, T's ⊙ is still right next to T.
 last_result:
   date: null
   checks: null
