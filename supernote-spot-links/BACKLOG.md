@@ -4,6 +4,7 @@
 
 | ID                      | Type | Status    | Summary                                                        |
 |-------------------------|------|-----------|----------------------------------------------------------------|
+| [B-007](BUGS/B-007.md) | Bug | Pending | Shrinking a spot deletes nearby ink |
 
 ---
 
