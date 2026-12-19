@@ -4,6 +4,7 @@
 
 | ID                      | Type | Status    | Summary                                                        |
 |-------------------------|------|-----------|----------------------------------------------------------------|
+| [B-005](BUGS/B-005.md) | Bug | Pending | Link to a spot lassoed with extra ink has no spotlight |
 
 ---
 
