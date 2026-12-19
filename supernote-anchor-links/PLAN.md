@@ -49,3 +49,8 @@ Design: `/mnt/project-files/anchor-links/design-review.md` (approved
 10. [x] **Tap the ⚓ (SPEC change approved 2026-12-19).** `tapCache` also
    holds each ⚓'s rect; `onMotionUp` falls back to it when no link is
    hit; `showAnchor` spotlights that ⚓'s own instance in place.
+11. [x] **Second tablet check (2026-12-19).** Missed taps (first link
+   tap, every ⚓ tap): the tap cache kept an empty page read taken while
+   the host was still reloading. `ensurePageLoaded` now re-reads briefly
+   and never keeps an empty read. ⚓ still cut off at the top: put it on
+   the box's second line (experiment).

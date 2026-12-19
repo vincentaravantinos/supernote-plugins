@@ -135,11 +135,16 @@ export async function buildMarkEl(
   const W = pageSize.width - 1;
   const H = pageSize.height - 1;
   const left = Math.min(W - MARK_SIZE, Math.max(0, markLeft(screenRect)));
-  const top  = Math.min(H - MARK_SIZE, Math.max(0, Math.round((screenRect.top + screenRect.bottom) / 2 - MARK_SIZE / 2)));
+  // The ⚓ sits on the box's second line (see textContentFull), so the box
+  // starts higher to keep the glyph level with the ink.
+  const top  = Math.min(H - MARK_SIZE, Math.max(0, Math.round((screenRect.top + screenRect.bottom) / 2 - MARK_SIZE * 0.75)));
 
   el.textBox = {
     fontSize:           MARK_FONT_SIZE,
-    textContentFull:    MARK_GLYPH,
+    // On the tablet the ⚓ overflows the top of its line and is cut off
+    // there (wider box fixed the right side only); an empty first line
+    // gives it room. On-device experiment, 2026-12-19.
+    textContentFull:    '\n' + MARK_GLYPH,
     textRect:           {left, top, right: left + MARK_SIZE, bottom: top + MARK_SIZE},
     textAlign:          0,
     textBold:           0,

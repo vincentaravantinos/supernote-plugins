@@ -36,3 +36,19 @@ test('tapping a ⚓ spotlights its anchor without leaving the page (REQ-510/520)
   await done;
   expect(world.currentPage).toBe(2);
 });
+
+test('an empty read right after arriving on the page is not kept (SDK_DOC.md §3)', async () => {
+  const id = await makeAnchor(1);
+  world.currentPage = 1;
+  world.writtenSinceRead.add(1);
+  world.emptyNextReads = 2;                        // the host is still reloading
+  expect(await tapMark(1, marks(1, id)[0])).not.toBeNull();
+});
+
+test('a page that reads empty is read again on the next tap', async () => {
+  const id = await makeAnchor(2);
+  world.currentPage = 1;
+  await ensurePageLoaded(world.currentFile, 1);   // really empty: nothing kept
+  await copyPaste(2, 1, id);                       // the tablet's own paste: no plugin write
+  expect(await tapMark(1, marks(1, id)[0])).not.toBeNull();
+});

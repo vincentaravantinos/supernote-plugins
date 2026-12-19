@@ -5,7 +5,7 @@
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {parseTag} from '../utils/tags';
 import {strokesScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
-import {getElements} from './resolve';
+import {getElementsUntil} from './resolve';
 
 export interface LinkHit {
   anchorId: string;
@@ -44,9 +44,13 @@ export function invalidateAll(): void { _cache.clear(); _marks.clear(); }
 
 export async function ensurePageLoaded(filePath: string, page: number): Promise<void> {
   if (_cache.has(page)) return;
-  const res: any = await getElements(filePath, page);
-  if (!res?.success) {
-    console.warn(`${LOG} tapCache: read failed page=${page} — will retry on next tap`, res);
+  // Right after a page change or a reload the host can report success with
+  // an empty page (SDK_DOC.md §3; seen on-device after following a link):
+  // re-read briefly, and never keep an empty read — a page with an anchor
+  // or a link is never empty.
+  const res: any = await getElementsUntil(filePath, page, all => all.length > 0, 4, 200);
+  if (!res?.success || (res.result ?? []).length === 0) {
+    if (!res?.success) console.warn(`${LOG} tapCache: read failed page=${page} — will retry on next tap`, res);
     return;
   }
   const els: any[] = res.result ?? [];
