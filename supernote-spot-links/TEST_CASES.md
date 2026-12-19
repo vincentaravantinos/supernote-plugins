@@ -149,6 +149,35 @@ last_result:
   checks: null
 ```
 
+### TC-019 — Any content can be a spot
+
+```yaml
+id: TC-019
+title: A text box, a picture, a shape and handwriting together make one spot
+traces_to: [REQ-080, REQ-200, REQ-210, REQ-300, REQ-310, REQ-510]
+outline: |
+  From a page holding handwriting, a text box, a picture and a shape,
+  none of them a spot: lassoing only the text box offers "Create spot"
+  directly (no "Link to spot"); lassoing all four creates one spot whose
+  ⊙ sits right of the whole group. Tapping the ⊙ spotlights all four.
+  Redefining with only the picture and the ⊙ shrinks the spot to the
+  picture; the others stay on the page unchanged and no longer light up.
+```
+
+### TC-020 — Spotting a link keeps it working
+
+```yaml
+id: TC-020
+title: Linked handwriting made a spot still goes where it went
+traces_to: [REQ-090, REQ-230]
+outline: |
+  From a word that is already a link (a SpotLinks link, and a link made
+  with the tablet's own link tool): lassoing it offers "Create spot" and
+  "Link to spot"; after "Create spot" it is still underlined and tapping
+  it still goes to its old destination. Same after a redefine that
+  keeps it in the spot.
+```
+
 ### TC-002 — Refused selections
 
 ```yaml
