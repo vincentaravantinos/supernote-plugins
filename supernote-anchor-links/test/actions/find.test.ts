@@ -15,7 +15,7 @@ test('found on its page', async () => {
   expect(f.status === 'found' && f.inst.page).toBe(1);
 });
 
-test('cut and pasted to another page: found there, ⚓ to heal (REQ-500)', async () => {
+test('cut and pasted to another page: found there, ⊙ to heal (REQ-500)', async () => {
   const id = await makeAnchor(1);
   await cutPaste(1, 3, id);
   const f: any = await findAnchor(world.currentFile, id, 1);

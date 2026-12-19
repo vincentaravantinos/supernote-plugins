@@ -1,9 +1,9 @@
 // Finding anchors in the note. Nothing is stored outside the note: an
-// anchor is its tagged strokes (AL_A:<id>) and its ⚓ (AL_M:<id>:<page>:<nums>).
+// anchor is its tagged strokes (AL_A:<id>) and its ⊙ (AL_M:<id>:<page>:<nums>).
 //
 // A device copy-paste duplicates the tags (CORNER_CASES: "Copy-pasting tagged
 // content by hand"), so several *instances* can share one id. The original
-// is the one whose strokes still carry the numbers the ⚓ recorded: a pasted
+// is the one whose strokes still carry the numbers the ⊙ recorded: a pasted
 // copy gets new numInPage values, the original keeps its own across saves and
 // restarts (PLAN.md step 2 spike, 2026-12-19; uuids change on every read and
 // can't be used). REQ-540/550.
@@ -17,8 +17,8 @@ export interface Instance {
   id: string;
   page: number;
   strokes: any[];          // the anchor's own strokes on this page
-  mark: any | null;        // its ⚓ TEXT element, if any
-  recorded: {page: number; nums: number[]} | null; // what the ⚓ says
+  mark: any | null;        // its ⊙ TEXT element, if any
+  recorded: {page: number; nums: number[]} | null; // what the ⊙ says
 }
 
 const sameSet = (a: number[], b: number[]) =>
@@ -26,7 +26,7 @@ const sameSet = (a: number[], b: number[]) =>
 
 const nums = (els: any[]) => els.map(e => e.numInPage as number);
 
-// The anchor ids an element belongs to (stroke or ⚓), or null.
+// The anchor ids an element belongs to (stroke or ⊙), or null.
 export function anchorIdOf(el: any): string | null {
   const t = parseTag(el?.userData);
   if (t.kind === 'anchor' && el?.type === ELEMENT_TYPES.STROKE) return t.id;
@@ -36,8 +36,8 @@ export function anchorIdOf(el: any): string | null {
 
 export const isAnchorElement = (el: any) => anchorIdOf(el) !== null;
 
-// How many anchor instances a selection touches: per id, one per ⚓ selected
-// (a pasted copy brings its own ⚓), at least one. REQ-120.
+// How many anchor instances a selection touches: per id, one per ⊙ selected
+// (a pasted copy brings its own ⊙), at least one. REQ-120.
 export function instanceCount(selection: any[]): number {
   const marks = new Map<string, number>();
   for (const el of selection) {
@@ -57,9 +57,9 @@ function markRecord(mark: any): {page: number; nums: number[]} | null {
 }
 
 // Splits one page's elements into anchor instances (all ids, or only `onlyId`).
-// With several ⚓ of one id on the page, the ⚓ whose recorded numbers are all
+// With several ⊙ of one id on the page, the ⊙ whose recorded numbers are all
 // present takes those strokes; every other stroke goes to the nearest of
-// the other ⚓s.
+// the other ⊙s.
 export async function instancesOnPage(filePath: string, page: number, els: any[], onlyId?: string): Promise<Instance[]> {
   const strokesById = new Map<string, any[]>();
   const marksById = new Map<string, any[]>();
@@ -90,7 +90,7 @@ export async function instancesOnPage(filePath: string, page: number, els: any[]
       groups.set(owner, strokes.filter(s => r.nums.includes(s.numInPage)));
       rest = strokes.filter(s => !r.nums.includes(s.numInPage));
     }
-    // Strokes beyond the original's own belong to the copies' ⚓s.
+    // Strokes beyond the original's own belong to the copies' ⊙s.
     const others = owner ? marks.filter(m => m !== owner) : marks;
     const pageSize = await getPageSizeOrDefault(filePath, page);
     for (const s of rest) {
@@ -120,7 +120,7 @@ export function isOriginalHere(inst: Instance): boolean {
 }
 
 export type FindResult =
-  | {status: 'found'; inst: Instance; heal: boolean}  // heal: its ⚓ no longer matches (moved)
+  | {status: 'found'; inst: Instance; heal: boolean}  // heal: its ⊙ no longer matches (moved)
   | {status: 'gone'}
   | {status: 'inconclusive'};
 
@@ -153,7 +153,7 @@ export async function findAnchor(
     all.push(...insts);
   }
   // Moved (cut and pasted, or pages added before it): numbers or page no
-  // longer match the ⚓. One whose numbers still match wins.
+  // longer match the ⊙. One whose numbers still match wins.
   const byNums = all.filter(i => i.recorded && sameSet(i.recorded.nums, nums(i.strokes)));
   if (byNums.length === 1) return {status: 'found', inst: byNums[0], heal: true};
   if (all.length === 1) return {status: 'found', inst: all[0], heal: true};

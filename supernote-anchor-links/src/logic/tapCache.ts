@@ -17,7 +17,7 @@ export interface LinkHit {
 
 export interface MarkHit {
   anchorId: string;
-  markNum: number;         // the ⚓'s numInPage
+  markNum: number;         // the ⊙'s numInPage
   left: number; top: number; right: number; bottom: number;
 }
 
@@ -31,7 +31,7 @@ export function hitTest(page: number, x: number, y: number): LinkHit | null {
   return null;
 }
 
-// A tap on an anchor's ⚓ (Follow a link or show an anchor).
+// A tap on an anchor's ⊙ (Follow a link or show an anchor).
 export function hitTestMark(page: number, x: number, y: number): MarkHit | null {
   for (const e of _marks.get(page) ?? []) {
     if (x >= e.left && x <= e.right && y >= e.top && y <= e.bottom) return e;

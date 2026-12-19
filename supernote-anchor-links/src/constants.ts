@@ -25,7 +25,7 @@ export const ELEMENT_TYPES = {
 
 // ---- userData tags ----------------------------------------------------------
 // AL_A:<id>                     → every stroke of an anchor's ink
-// AL_M:<id>:<page>:<n1,n2,…>    → the ⚓ next to it; page + numInPage of the
+// AL_M:<id>:<page>:<n1,n2,…>    → the ⊙ next to it; page + numInPage of the
 //                                 anchor's strokes when written, which tells
 //                                 the original from a pasted copy (the copy
 //                                 carries the same tags but gets new numbers;
@@ -37,11 +37,13 @@ export const TAG_MARK   = 'AL_M:';
 export const TAG_LINK   = 'AL_L:';
 export const TAG_PAD    = 'AL_P:'; // + a unique token: the dot that widens a link's underline
 
-// ⚓ TEXT element right of an anchor (REQ-210). Same size/offset as
+// ⊙ TEXT element right of an anchor (REQ-210). Same size/offset as
 // TermDefinition's ≝, tuned on-device there.
-export const MARK_GLYPH     = '⚓';
+// Must be in the tablet's main font (like TermDefinition's ≝, same Unicode
+// block): ⊙ came from a fallback font and was cut off at the top.
+export const MARK_GLYPH     = '⊙';
 export const MARK_FONT_SIZE = 40;
-export const MARK_SIZE      = 100; // px — at 50 the tablet clipped the ⚓ to its bottom-left quarter
+export const MARK_SIZE      = 50; // px
 export const MARK_OFFSET_X  = 56; // px
 
 // B-091 (TermDefinition): how long a finger tap waits for one of our buttons

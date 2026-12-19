@@ -53,7 +53,7 @@ export function toOverlayRect(px: {left: number; top: number; right: number; bot
   };
 }
 
-// REQ-510: one window over the anchor's current ink and its ⚓ (a TEXT
+// REQ-510: one window over the anchor's current ink and its ⊙ (a TEXT
 // element: its position is textBox.textRect, screen px).
 async function anchorRect(filePath: string, inst: Instance): Promise<HighlightRect | null> {
   const pageSize = await getPageSizeOrDefault(filePath, inst.page);

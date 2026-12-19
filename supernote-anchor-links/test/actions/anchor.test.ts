@@ -13,7 +13,7 @@ const inst = async (page: number, id: string) => (await instancesOnPage(world.cu
 
 beforeEach(() => freshWorld());
 
-test('create: strokes tagged in place, ⚓ records their numbers (REQ-200/210)', async () => {
+test('create: strokes tagged in place, ⊙ records their numbers (REQ-200/210)', async () => {
   const a = writeInk(1, 3000, 3000), b = writeInk(1, 3000, 4500);
   const before = [pts(a), pts(b)].sort();
   world.currentPage = 1;
@@ -30,14 +30,14 @@ test('create: strokes tagged in place, ⚓ records their numbers (REQ-200/210)',
   expect(isOriginalHere(await inst(1, r.id))).toBe(true);
 });
 
-test('⚓ sits right of the ink, vertically centred (REQ-210)', async () => {
+test('⊙ sits right of the ink, vertically centred (REQ-210)', async () => {
   const id = await makeAnchor(1);
   const r = marks(1, id)[0].textBox.textRect;
   // screen x = 1403 − emrY·1403/11864: ink spans EMR y 3000..6100 → x ≈ 682..1048
   expect(r.left).toBeGreaterThan(1048);
 });
 
-test('no room for the ⚓ → refused, note unchanged (REQ-220)', async () => {
+test('no room for the ⊙ → refused, note unchanged (REQ-220)', async () => {
   const ink = writeInk(1, 3000, 100);
   const snap = JSON.stringify(els(1).map(e => [e.numInPage, e.userData]));
   world.currentPage = 1;
@@ -45,7 +45,7 @@ test('no room for the ⚓ → refused, note unchanged (REQ-220)', async () => {
   expect(JSON.stringify(els(1).map(e => [e.numInPage, e.userData]))).toBe(snap);
 });
 
-test('redefine grows the anchor; ⚓ follows; id kept (REQ-300, REQ-210)', async () => {
+test('redefine grows the anchor; ⊙ follows; id kept (REQ-300, REQ-210)', async () => {
   const id = await makeAnchor(1);
   const extra = writeInk(1, 3000, 6500);
   const old = await inst(1, id);

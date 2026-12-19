@@ -74,7 +74,7 @@ test('following a link to a moved anchor goes to its page and repoints the link 
   expect(world.currentPage).toBe(3);
   expect(linkTo(2)).toEqual([{id, dest: 3, nums: [src.numInPage]}]);
   const t: any = parseTag(marks(3, id)[0].userData);
-  expect(t.page).toBe(3); // ⚓ healed
+  expect(t.page).toBe(3); // ⊙ healed
 });
 
 test('following a link whose anchor is gone says so (REQ-530)', async () => {

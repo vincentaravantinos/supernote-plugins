@@ -1,5 +1,5 @@
 // Create and redefine an anchor (REQ-200–220, REQ-300–310). Both rewrite the
-// lassoed strokes as tagged copies in place, then put the ⚓ right of them.
+// lassoed strokes as tagged copies in place, then put the ⊙ right of them.
 // Write order from TermDefinition: copies first, verified, originals deleted
 // only once every copy landed (B-102); the ink never moves (B-096); save
 // before writing and between a delete and an insert (B-079).
@@ -75,7 +75,7 @@ export async function writeAnchor(
     return fail(MSG.inkKept);
   }
 
-  // Originals: the lassoed strokes, the old anchor's left-out strokes, its ⚓,
+  // Originals: the lassoed strokes, the old anchor's left-out strokes, its ⊙,
   // and any link that covered one of them (it would point at nothing).
   const gone = new Set<number>([...chosenNums, ...leftOut.map(s => s.numInPage as number)]);
   const staleLinks = before.filter(e => e?.type === ELEMENT_TYPES.LINK && (e.link?.controlTrailNums ?? []).some((n: number) => gone.has(n)));
@@ -83,13 +83,13 @@ export async function writeAnchor(
   await PluginFileAPI.deleteElements(filePath, page, toDelete);
   await PluginNoteAPI.saveCurrentNote();
 
-  // The ⚓ records the new strokes' numbers (anchors.ts).
+  // The ⊙ records the new strokes' numbers (anchors.ts).
   const after: any = await getElementsUntil(filePath, page, els => els.filter(e => isOwn(e) && !beforeNums.has(e.numInPage)).length >= anchorData.length);
   const newNums = after?.success ? (after.result ?? []).filter((e: any) => isOwn(e) && !beforeNums.has(e.numInPage)).map((e: any) => e.numInPage) : [];
   const mark = await buildMarkEl(buildMarkTag(id, page, newNums), rect, page, pageSize);
   if (mark) {
     const res: any = await PluginFileAPI.insertElements(filePath, page, [mark]);
-    if (!res?.success) console.error(`${LOG} writeAnchor: ⚓ insert failed id=${id} page=${page}`, res);
+    if (!res?.success) console.error(`${LOG} writeAnchor: ⊙ insert failed id=${id} page=${page}`, res);
   }
   invalidatePage(page);
   await reloadNote();
@@ -108,7 +108,7 @@ export function redefineAnchor(filePath: string, page: number, selection: any[],
   return writeAnchor(filePath, page, isOriginal ? inst.id : makeAnchorId(), selection, inst);
 }
 
-// A moved anchor's ⚓ still records its old page/numbers: rewrite it with
+// A moved anchor's ⊙ still records its old page/numbers: rewrite it with
 // the current ones, so the next lookup finds it at once.
 export async function healMark(filePath: string, inst: Instance): Promise<void> {
   const nums = inst.strokes.map(s => s.numInPage as number);

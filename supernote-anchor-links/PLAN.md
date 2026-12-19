@@ -54,3 +54,7 @@ Design: `/mnt/project-files/anchor-links/design-review.md` (approved
    the host was still reloading. `ensurePageLoaded` now re-reads briefly
    and never keeps an empty read. ⚓ still cut off at the top: put it on
    the box's second line (experiment).
+12. [x] **Marker ⊙ instead of ⚓ (Vincent, 2026-12-19).** ⚓ is not in the
+   tablet's main font and was cut off at the top; ⊙ sits in the same
+   Unicode block as TermDefinition's ≝. Box back to 50 px, the second-line
+   experiment reverted. SPEC.md rename pending approval.

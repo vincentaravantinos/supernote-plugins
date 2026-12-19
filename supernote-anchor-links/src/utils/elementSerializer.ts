@@ -109,19 +109,19 @@ export async function buildPaddingDotEl(
   return buildStroke(dot, page, tag, {x: 0, y: 0}, pageSize);
 }
 
-// Where the ⚓ goes for an anchor whose ink spans screenRect: right of the
+// Where the ⊙ goes for an anchor whose ink spans screenRect: right of the
 // ink, vertically centred (REQ-210) — before any clamp to the page.
 function markLeft(screenRect: {right: number}): number {
   return screenRect.right - MARK_SIZE / 2 + MARK_OFFSET_X;
 }
 
-// REQ-220: false when the ⚓ can't sit right of the ink without being
+// REQ-220: false when the ⊙ can't sit right of the ink without being
 // clamped back toward (or over) it.
 export function markFitsRight(screenRect: {right: number}, pageSize: PageSize): boolean {
   return markLeft(screenRect) + MARK_SIZE <= pageSize.width - 1;
 }
 
-// The ⚓ TEXT element. `userData` = buildMarkTag(…).
+// The ⊙ TEXT element. `userData` = buildMarkTag(…).
 export async function buildMarkEl(
   userData: string,
   screenRect: {left: number; top: number; right: number; bottom: number},
@@ -135,16 +135,11 @@ export async function buildMarkEl(
   const W = pageSize.width - 1;
   const H = pageSize.height - 1;
   const left = Math.min(W - MARK_SIZE, Math.max(0, markLeft(screenRect)));
-  // The ⚓ sits on the box's second line (see textContentFull), so the box
-  // starts higher to keep the glyph level with the ink.
-  const top  = Math.min(H - MARK_SIZE, Math.max(0, Math.round((screenRect.top + screenRect.bottom) / 2 - MARK_SIZE * 0.75)));
+  const top  = Math.min(H - MARK_SIZE, Math.max(0, Math.round((screenRect.top + screenRect.bottom) / 2 - MARK_SIZE / 2)));
 
   el.textBox = {
     fontSize:           MARK_FONT_SIZE,
-    // On the tablet the ⚓ overflows the top of its line and is cut off
-    // there (wider box fixed the right side only); an empty first line
-    // gives it room. On-device experiment, 2026-12-19.
-    textContentFull:    '\n' + MARK_GLYPH,
+    textContentFull:    MARK_GLYPH,
     textRect:           {left, top, right: left + MARK_SIZE, bottom: top + MARK_SIZE},
     textAlign:          0,
     textBold:           0,

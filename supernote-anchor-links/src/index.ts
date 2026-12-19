@@ -133,7 +133,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
 
   if (markHit) {
     _tapInFlight = true;
-    console.log(`${LOG} onMotionUp: ⚓ of ${markHit.anchorId}`);
+    console.log(`${LOG} onMotionUp: ⊙ of ${markHit.anchorId}`);
     showAnchor(filePath, page, markHit).finally(() => { _tapInFlight = false; });
     return;
   }
@@ -181,7 +181,7 @@ export async function followLink(filePath: string, linkPage: number, hit: {ancho
   try { await PluginManager.closePluginView(); } catch {}
 }
 
-// A tapped ⚓: spotlight its own anchor on this page (REQ-510/520).
+// A tapped ⊙: spotlight its own anchor on this page (REQ-510/520).
 export async function showAnchor(filePath: string, page: number, hit: MarkHit): Promise<void> {
   const token = acquireBusy();
   if (token === false) return;

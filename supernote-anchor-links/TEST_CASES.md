@@ -43,7 +43,7 @@ id: TC-004
 title: Create an anchor
 traces_to: [REQ-200, REQ-210]
 outline: |
-  Lasso handwriting, create an anchor. Observe the ⚓ marker right of the
+  Lasso handwriting, create an anchor. Observe the ⊙ marker right of the
   ink, vertically centered, and that the ink now behaves as an anchor
   (offers Redefine when lassoed).
 ```
@@ -63,7 +63,7 @@ id: TC-006
 title: Redefine an anchor (grow and shrink)
 traces_to: [REQ-210, REQ-300, REQ-310]
 outline: |
-  Lasso an anchor with extra ink, redefine: the ⚓ moves next to the new
+  Lasso an anchor with extra ink, redefine: the ⊙ moves next to the new
   ink. Then lasso only part of it, redefine: the left-out strokes stay on
   the page as plain handwriting (they create an anchor when lassoed alone).
 ```
@@ -112,7 +112,7 @@ id: TC-011
 title: Links follow the anchor
 traces_to: [REQ-500, REQ-510]
 outline: |
-  Cut and paste the anchor (ink and ⚓) to another page; insert a page
+  Cut and paste the anchor (ink and ⊙) to another page; insert a page
   before it; redefine it. After each, tap the link: the anchor's current
   page opens and the spotlight shows its current ink.
   Flag: same observation as TC-010 reached through several causes; keep
@@ -124,7 +124,7 @@ id: TC-012
 title: Deleted anchor
 traces_to: [REQ-530]
 outline: |
-  Erase an anchor with its ⚓, tap its link: a message says the anchor no
+  Erase an anchor with its ⊙, tap its link: a message says the anchor no
   longer exists.
 ```
 
@@ -133,7 +133,7 @@ id: TC-013
 title: Copy-pasted anchor
 traces_to: [REQ-540, REQ-550]
 outline: |
-  Copy-paste an anchor (ink and ⚓) with the tablet's own copy/paste. Tap
+  Copy-paste an anchor (ink and ⊙) with the tablet's own copy/paste. Tap
   an old link: it goes to the original. Link something to the copy and
   redefine the copy: each acts on the copy only.
 ```
@@ -179,10 +179,10 @@ outline: |
 
 ```yaml
 id: TC-018
-title: Tap the ⚓ to see the anchor
+title: Tap the ⊙ to see the anchor
 traces_to: [REQ-510, REQ-520]
 outline: |
-  Finger-tap an anchor's ⚓ marker: the spotlight shows that anchor's ink
+  Finger-tap an anchor's ⊙ marker: the spotlight shows that anchor's ink
   on the same page at once; a tap dismisses it and leaves no ink. On a
-  pasted copy's ⚓, the copy's ink is the one shown.
+  pasted copy's ⊙, the copy's ink is the one shown.
 ```
