@@ -20,7 +20,7 @@ export async function ensureNotePermission(): Promise<boolean> {
       if (await isGranted(name)) continue;
       const granted: any = await PluginManager.requestPermission(
         name,
-        'Needed to read, define, reference, and rename terms in this note.',
+        'Needed to read, mark and link spots in this note.',
       );
       if (granted !== 1 && granted !== 2) return false;
     } catch (e) {

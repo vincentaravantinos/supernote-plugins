@@ -5,40 +5,25 @@
 # Lines starting with "##" are printed as section headers; "#" lines are
 # comments. Cases missing here run last, in TEST_CASES.md order.
 
-## 1. Core loop — the test note: terms A and B, references on pages 2-5.
-TC-001
-TC-064
-TC-003
-TC-004
-TC-012
-TC-016
-TC-028
-TC-008
-TC-009
-TC-061
-TC-033
-TC-007
-
-## 2. Refusals — same note.
-TC-010
+## 1. Spots — the test note: spot S on page 1, spot T on page 3.
 TC-017
+TC-001
+TC-004
+TC-018
+TC-005
+TC-006
 TC-002
 
-## 3. A term moved to another page — same note.
-TC-022
+## 2. Links — word L on page 2 links to S.
+TC-007
+TC-010
+TC-008
+TC-009
+TC-011
+TC-013
+TC-012
 
-## 4. Orphans — same note: erase A and B.
-TC-020
-TC-025
-TC-023
-TC-027
-
-## 5. Environment — restart, copied note, new note, permissions.
-TC-032
-TC-035
-TC-054
-TC-039
-TC-052
-
-## 6. Not triggerable on purpose — record what you noticed during the run.
-TC-021
+## 3. Robustness
+TC-003
+TC-015
+TC-016

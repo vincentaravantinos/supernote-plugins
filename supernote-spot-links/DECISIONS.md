@@ -44,10 +44,21 @@ the plugin sees either stays ambiguous: the first copy found wins.
 **Constraint**: spike — `numInPage` survives restart, isn't renumbered
 when other strokes are cut, and a paste gets new numbers.
 
-## 2026-12-19 — Verification argument: the Anchor button
+## 2026-12-19 — Verification argument: the Spot button
 
-Every lasso action goes through the one Anchor button, and the choice
+Every lasso action goes through the one Spot button, and the choice
 pop-up lists only `classify()`'s output — enforced by
 `test/structure/anchor-button.test.ts`. So what each selection offers
 (REQ-020–130) is covered by `test/unit/classify.test.ts`; the button
 and the pop-up itself (render, pen taps) are manual once (TC-001, TC-003).
+
+## 2026-12-19 — CR-001 marker ⊙, a text glyph from the tablet's main font
+
+**Decision**: the marker is the text glyph ⊙ in a 50 px box, the same
+setup as TermDefinition's ≝.
+
+**Alternatives rejected**: ⚓ — not in the tablet's main font; the
+fallback glyph overflows its line and the tablet cuts its top off,
+whatever the box size (two on-device tries); ⚓ drawn as plugin strokes —
+more code for a picture Vincent was ready to change; ※ and § (Vincent
+picked ⊙: "target", and it sits in the same Unicode block as ≝).

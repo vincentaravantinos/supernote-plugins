@@ -13,7 +13,7 @@ jest.setTimeout(20000);
 beforeEach(() => { freshWorld(); clearPendingLink(); });
 const until = async (ok: () => boolean) => { for (let i = 0; i < 200 && !ok(); i++) await new Promise(r => setTimeout(r, 10)); };
 
-test('pressing Anchor during another operation shows the Busy notice, which goes by itself (REQ-620)', async () => {
+test('pressing Spot during another operation shows the Busy notice, which goes by itself (REQ-620)', async () => {
   jest.useFakeTimers();
   const t = acquireBusy() as number;
   await handleAnchorButton();

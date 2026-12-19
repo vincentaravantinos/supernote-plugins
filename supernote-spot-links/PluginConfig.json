@@ -1,6 +1,6 @@
 {
   "name": "SpotLinks",
-  "desc": "Turn handwriting into anchors and link other ink to them; following a link opens the anchor and spotlights it",
+  "desc": "Mark a spot in your handwriting and link other ink to it; tapping a link opens the spot and spotlights it",
   "iconPath": "assets/icon.png",
   "versionName": "0.1.0",
   "versionCode": "1",
