@@ -1,0 +1,37 @@
+# PLAN — CR-001 first version
+
+Design: `/mnt/project-files/anchor-links/design-review.md` (approved
+2026-12-19). One step at a time; mark each done.
+
+1. [x] **Copy and rename.** Copy symbol-definition's code and build
+   files (not its tracking files, BUGS/, CRS/, test-logs/) into this
+   folder. Rename TermDefinition / term_definition / termdefinition →
+   AnchorLinks / anchor_links / anchorlinks (package.json, app.json,
+   PluginConfig.json incl. desc, android package dir, constants LOG).
+   `npm install`, `npm test` green (still TermDefinition's tests).
+2. [ ] **Spike (diagnostic, removed in step 8).** `index.js` registers
+   only a temporary "Spike IDs" lasso button that logs, per lassoed
+   stroke, `uuid`, `numInPage`, `userData`, and every stroke uuid on the
+   page. On the tablet: write a word, lasso → log; copy-paste it, lasso
+   both → log; cut-paste it, lasso → log; save, restart, lasso → log.
+   Decides REQ-540/550's mechanism (uuids stable + new on paste?).
+3. [ ] **Trim.** Delete what SPEC.md doesn't need: symbolTable, picker,
+   previews, result lists, orphans, recover, rename/assign/usages,
+   repair, fileStorage + native SDFileStorage module, Terms toolbar
+   button, their tests.
+4. [ ] **Tags + classify.** `tags.ts`: ANCHOR:<id>, ANCHORMARK:<id>
+   (+ uuids if step 2 holds), LINK:<anchorId>. `anchorOperations.classify`
+   (REQ-020–130) with unit tests and the one-button structure check,
+   failing first.
+5. [ ] **Create / Redefine anchor.** From `defineAction`/`renameAction`:
+   serialize → insert tagged → verify → delete (B-102), ink never moves
+   (B-096), ⚓ marker as plugin strokes, right-edge refusal (REQ-220).
+6. [ ] **Link to anchor / Link there.** In-memory pending link; one-link
+   writer from `refLinks` (delete old link first, verify, one per call);
+   refusals REQ-440/450 (non-stroke content refused for now).
+7. [ ] **Follow a link.** Tap path from TermDefinition (hit-test on link
+   rect, arrival poll, own jump, fix tapped link's destPage); anchor
+   lookup destPage-first then full scan with progress (REQ-610);
+   duplicates per step 2; spotlight from `highlightManager`; "no longer
+   exists" message.
+8. [ ] **Remove the spike**, README.md stub, test cases (Feature step 7).
