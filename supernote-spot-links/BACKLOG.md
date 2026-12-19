@@ -5,6 +5,7 @@
 | ID                      | Type | Status    | Summary                                                        |
 |-------------------------|------|-----------|----------------------------------------------------------------|
 | [B-003](BUGS/B-003.md)  | Bug  | Pending   | Lassoing two spots and pressing Spot shows nothing (no refusal) |
+| [B-004](BUGS/B-004.md)  | Bug  | Pending   | Relinking a link is refused                                    |
 
 ---
 

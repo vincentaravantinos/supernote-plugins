@@ -25,8 +25,11 @@ export function clearPendingLink(): void { _pending = null; }
 // than linking an existing text box (design review, 2026-12-17).
 export async function startLink(filePath: string, page: number, selection: any[]): Promise<string> {
   try { await PluginCommAPI.setLassoBoxState(2); } catch {}
-  if (selection.some(el => el?.type !== ELEMENT_TYPES.STROKE)) return MSG.cantLink;            // REQ-450
-  _pending = {filePath, page, nums: selection.map(el => el.numInPage as number)};
+  // A lasso of linked ink also returns its link (B-004): relinking replaces
+  // it (REQ-410), so it is neither refused nor part of the new link.
+  const content = selection.filter(el => el?.type !== ELEMENT_TYPES.LINK);
+  if (content.some(el => el?.type !== ELEMENT_TYPES.STROKE)) return MSG.cantLink;              // REQ-450
+  _pending = {filePath, page, nums: content.map(el => el.numInPage as number)};
   console.log(`${LOG} startLink: page=${page} strokes=${_pending.nums.join(',')}`);
   return MSG.linkGuidance;                                                                    // REQ-400
 }
