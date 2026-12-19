@@ -15,7 +15,14 @@ export interface LinkHit {
   left: number; top: number; right: number; bottom: number;
 }
 
+export interface MarkHit {
+  anchorId: string;
+  markNum: number;         // the ⚓'s numInPage
+  left: number; top: number; right: number; bottom: number;
+}
+
 const _cache = new Map<number, LinkHit[]>();
+const _marks = new Map<number, MarkHit[]>();
 
 export function hitTest(page: number, x: number, y: number): LinkHit | null {
   for (const e of _cache.get(page) ?? []) {
@@ -24,8 +31,16 @@ export function hitTest(page: number, x: number, y: number): LinkHit | null {
   return null;
 }
 
-export function invalidatePage(page: number): void { _cache.delete(page); }
-export function invalidateAll(): void { _cache.clear(); }
+// A tap on an anchor's ⚓ (Follow a link or show an anchor).
+export function hitTestMark(page: number, x: number, y: number): MarkHit | null {
+  for (const e of _marks.get(page) ?? []) {
+    if (x >= e.left && x <= e.right && y >= e.top && y <= e.bottom) return e;
+  }
+  return null;
+}
+
+export function invalidatePage(page: number): void { _cache.delete(page); _marks.delete(page); }
+export function invalidateAll(): void { _cache.clear(); _marks.clear(); }
 
 export async function ensurePageLoaded(filePath: string, page: number): Promise<void> {
   if (_cache.has(page)) return;
@@ -47,6 +62,14 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     if (!box) continue;
     entries.push({anchorId: t.id, destPage: el.link?.destPage ?? -1, linkNum: el.numInPage, strokeNums, ...box});
   }
+  const markEntries: MarkHit[] = [];
+  for (const el of els) {
+    const t = parseTag(el?.userData);
+    const r = el?.textBox?.textRect;
+    if (el?.type !== ELEMENT_TYPES.TEXT || t.kind !== 'mark' || !r) continue;
+    markEntries.push({anchorId: t.id, markNum: el.numInPage, left: r.left, top: r.top, right: r.right, bottom: r.bottom});
+  }
+  _marks.set(page, markEntries);
   // [diag] missed first tap after "Link there" (step 5 check, 2026-12-19). Remove once understood.
   const linkEls = els.filter(el => el?.type === ELEMENT_TYPES.LINK);
   console.log(`${LOG} [diag] tapCache load page=${page} els=${els.length} links=${linkEls.length} `

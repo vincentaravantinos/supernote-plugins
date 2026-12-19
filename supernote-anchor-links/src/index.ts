@@ -3,7 +3,7 @@ import {BUILD_TAG, LOG, PERM_FILE_READ, TAP_BUTTON_WINDOW_MS} from './constants'
 import {acquireBusy, isBusy, isCurrent, releaseBusy} from './logic/busy';
 import {showBusy, setIdle, showMessage, showNotice, getPickerState, cancelPending, isAwaitingInput, updateBusyText, openChoice} from './logic/pickerBridge';
 import {navigateTo, spotlightAnchor, preemptPending, jumpToPageAndWait} from './logic/highlightManager';
-import {hitTest, ensurePageLoaded, invalidatePage, invalidateAll, cachedEntries} from './logic/tapCache';
+import {hitTest, hitTestMark, MarkHit, ensurePageLoaded, invalidatePage, invalidateAll, cachedEntries} from './logic/tapCache';
 import {ensureNotePermission, hasPermissions} from './logic/permissions';
 import {classify, AnchorOp} from './logic/anchorOperations';
 import {anchorIdOf, findAnchor, instanceOfSelection, instancesOnPage, isOriginalHere, sameInstance, Instance} from './logic/anchors';
@@ -127,8 +127,17 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
 
   await ensurePageLoaded(filePath, page);
   const hit = hitTest(page, x, y);
-  if (!hit) { console.log(`${LOG} [diag] tap miss page=${page} at (${Math.round(x)},${Math.round(y)}) entries=${cachedEntries(page)}`); return; }
+  const markHit = hit ? null : hitTestMark(page, x, y);
+  if (!hit && !markHit) { console.log(`${LOG} [diag] tap miss page=${page} at (${Math.round(x)},${Math.round(y)}) entries=${cachedEntries(page)}`); return; }
   if (await buttonPressedAfter(liftAt)) return;             // REQ-060
+
+  if (markHit) {
+    _tapInFlight = true;
+    console.log(`${LOG} onMotionUp: ⚓ of ${markHit.anchorId}`);
+    showAnchor(filePath, page, markHit).finally(() => { _tapInFlight = false; });
+    return;
+  }
+  if (!hit) return;
 
   _tapInFlight = true;
   console.log(`${LOG} onMotionUp: link to ${hit.anchorId} → page ${hit.destPage}`);
@@ -168,6 +177,29 @@ export async function followLink(filePath: string, linkPage: number, hit: {ancho
   }
   if (message) { await showResultMessage(message, true); return; }
   if (inst && (await spotlightAnchor(filePath, inst))) return; // REQ-510/520
+  setIdle();
+  try { await PluginManager.closePluginView(); } catch {}
+}
+
+// A tapped ⚓: spotlight its own anchor on this page (REQ-510/520).
+export async function showAnchor(filePath: string, page: number, hit: MarkHit): Promise<void> {
+  const token = acquireBusy();
+  if (token === false) return;
+  let inst: Instance | null = null;
+  try {
+    const res: any = await getElements(filePath, page);
+    if (res?.success) {
+      const insts = await instancesOnPage(filePath, page, res.result ?? [], hit.anchorId);
+      inst = insts.find(i => i.mark?.numInPage === hit.markNum) ?? null;
+    }
+  } catch (e) {
+    console.error(`${LOG} showAnchor error`, e);
+  } finally {
+    releaseBusy(token);
+  }
+  if (!inst) return;
+  try { await PluginManager.showPluginView(); } catch {}
+  if (await spotlightAnchor(filePath, inst)) return;
   setIdle();
   try { await PluginManager.closePluginView(); } catch {}
 }

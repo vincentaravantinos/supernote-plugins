@@ -16,6 +16,9 @@ To make a link, the user lassoes what should become the link
 and starts linking, then goes to the anchor, lassoes it and completes
 the link there.
 
+Tapping an anchor's ⚓ marker spotlights that anchor too, so the user can
+check what it covers.
+
 ## The Anchor button
 
 **Trigger**: user lassoes something and presses **Anchor** — the
@@ -102,9 +105,9 @@ anchor.
   linking is refused with a message saying so; the note is left
   unchanged.
 
-## Follow a link
+## Follow a link or show an anchor
 
-**Trigger**: the user finger-taps a link.
+**Trigger**: the user finger-taps a link, or an anchor's ⚓ marker.
 
 **Outcome**:
 - **REQ-500**: The note opens the page currently holding the anchor,

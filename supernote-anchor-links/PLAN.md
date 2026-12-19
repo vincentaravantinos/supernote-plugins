@@ -46,3 +46,6 @@ Design: `/mnt/project-files/anchor-links/design-review.md` (approved
    ported from TermDefinition (`buildPaddingDotEl`, tag `AL_P:`), reused
    on relink; temporary `[diag]` logs in `tapCache`/`onMotionUp` for the
    missed first tap — remove before commit to main.
+10. [x] **Tap the ⚓ (SPEC change approved 2026-12-19).** `tapCache` also
+   holds each ⚓'s rect; `onMotionUp` falls back to it when no link is
+   hit; `showAnchor` spotlights that ⚓'s own instance in place.

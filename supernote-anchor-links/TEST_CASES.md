@@ -176,3 +176,13 @@ outline: |
   With the plugin's permission revoked, run an operation: the plugin asks
   for it. Decline: the operation is cancelled and the plugin still works.
 ```
+
+```yaml
+id: TC-018
+title: Tap the ⚓ to see the anchor
+traces_to: [REQ-510, REQ-520]
+outline: |
+  Finger-tap an anchor's ⚓ marker: the spotlight shows that anchor's ink
+  on the same page at once; a tap dismisses it and leaves no ink. On a
+  pasted copy's ⚓, the copy's ink is the one shown.
+```
