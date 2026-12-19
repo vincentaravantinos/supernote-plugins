@@ -39,15 +39,8 @@ export function hitTestMark(page: number, x: number, y: number): MarkHit | null 
   return null;
 }
 
-export function invalidatePage(page: number): void { console.log(`${LOG} [B-005] tapCache invalidate page=${page}`); _cache.delete(page); _marks.delete(page); }
-export function invalidateAll(): void { console.log(`${LOG} [B-005] tapCache invalidateAll`); _cache.clear(); _marks.clear(); }
-
-// [B-005] diagnostic: what the cache holds for a page.
-export function describePage(page: number): string {
-  const l = _cache.get(page);
-  if (!l) return 'cache=none';
-  return `links=[${l.map(e => `${e.anchorId}#${e.linkNum}(${e.left},${e.top},${e.right},${e.bottom})`).join(' ')}] marks=${(_marks.get(page) ?? []).length}`;
-}
+export function invalidatePage(page: number): void { _cache.delete(page); _marks.delete(page); }
+export function invalidateAll(): void { _cache.clear(); _marks.clear(); }
 
 export async function ensurePageLoaded(filePath: string, page: number): Promise<void> {
   if (_cache.has(page)) return;
@@ -57,7 +50,6 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
   // or a link is never empty.
   const res: any = await getElementsUntil(filePath, page, all => all.length > 0, 4, 200);
   if (!res?.success || (res.result ?? []).length === 0) {
-    console.log(`${LOG} [B-005] tapCache fill skipped page=${page} success=${res?.success} n=${(res?.result ?? []).length}`);
     if (!res?.success) console.warn(`${LOG} tapCache: read failed page=${page} — will retry on next tap`, res);
     return;
   }
@@ -83,7 +75,5 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
   }
   _marks.set(page, markEntries);
   _cache.set(page, entries);
-  const rawLinks = els.filter(e => e?.type === ELEMENT_TYPES.LINK).map(e => `${parseTag(e.userData).kind}:${e.numInPage}:[${(e.link?.controlTrailNums ?? []).join(',')}]`);
-  console.log(`${LOG} [B-005] tapCache fill page=${page} els=${els.length} rawLinks=${rawLinks.join(' ')} cached=${entries.length} ${describePage(page)}`);
 }
 

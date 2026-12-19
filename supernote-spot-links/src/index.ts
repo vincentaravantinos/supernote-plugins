@@ -3,7 +3,7 @@ import {BUILD_TAG, LOG, PERM_FILE_READ, TAP_BUTTON_WINDOW_MS} from './constants'
 import {acquireBusy, isBusy, isCurrent, releaseBusy} from './logic/busy';
 import {showBusy, setIdle, showMessage, showNotice, getPickerState, cancelPending, isAwaitingInput, updateBusyText, openChoice} from './logic/pickerBridge';
 import {navigateTo, spotlightAnchor, preemptPending, jumpToPageAndWait} from './logic/highlightManager';
-import {hitTest, hitTestMark, MarkHit, ensurePageLoaded, invalidatePage, invalidateAll, describePage} from './logic/tapCache';
+import {hitTest, hitTestMark, MarkHit, ensurePageLoaded, invalidatePage, invalidateAll} from './logic/tapCache';
 import {ensureNotePermission, hasPermissions} from './logic/permissions';
 import {classify, AnchorOp} from './logic/anchorOperations';
 import {anchorIdOf, findAnchor, instanceOfSelection, instancesOnPage, isOriginalHere, sameInstance, Instance} from './logic/anchors';
@@ -98,8 +98,8 @@ export async function onMotionDown(): Promise<void> {
 // Every finger lift. Guards ported from TermDefinition's reference tap.
 export async function onMotionUp(x: number, y: number): Promise<void> {
   const liftAt = Date.now();
-  if (_tapInFlight) { console.log(`${LOG} [B-005] A tapInFlight x=${x} y=${y}`); return; }
-  if (!(await _downOnPage)) { console.log(`${LOG} [B-005] B downNotOnPage x=${x} y=${y}`); return; }                         // B-091: a tablet panel/menu
+  if (_tapInFlight) return;
+  if (!(await _downOnPage)) return;                         // B-091: a tablet panel/menu
   if (!(await hasPermissions([PERM_FILE_READ]))) return;
 
   const [pageRes, pathRes]: any[] = await Promise.all([
@@ -109,7 +109,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   const page: number = pageRes?.success ? pageRes.result : -1;
   const filePath: string = pathRes?.success ? pathRes.result : '';
   if (!filePath || page < 0) return;
-  if (page !== _motionPage || filePath !== _motionFile) { console.log(`${LOG} [B-005] C page changed page=${page} motionPage=${_motionPage}`); return; }
+  if (page !== _motionPage || filePath !== _motionFile) return;
 
   // B-088: a page insert/delete renumbers pages with no page change seen.
   const countRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
@@ -121,14 +121,14 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   // B-027: getElements during a page transition crashes the host; re-check
   // right before the read.
   const recheckRes: any = await PluginCommAPI.getCurrentPageNum();
-  if (!recheckRes?.success || recheckRes.result !== page) { console.log(`${LOG} [B-005] D page moved during tap page=${page}`); return; }
+  if (!recheckRes?.success || recheckRes.result !== page) return;
   // B-064: a pop-up is waiting for its own tap.
-  if (isAwaitingInput()) { console.log(`${LOG} [B-005] E awaiting input`); return; }
+  if (isAwaitingInput()) return;
 
   await ensurePageLoaded(filePath, page);
   const hit = hitTest(page, x, y);
   const markHit = hit ? null : hitTestMark(page, x, y);
-  if (!hit && !markHit) { console.log(`${LOG} [B-005] F miss page=${page} x=${Math.round(x)} y=${Math.round(y)} ${describePage(page)}`); return; }
+  if (!hit && !markHit) return;
   if (await buttonPressedAfter(liftAt)) return;             // REQ-060
 
   if (markHit) {
