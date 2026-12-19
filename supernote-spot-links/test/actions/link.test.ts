@@ -43,6 +43,20 @@ test('relinking replaces the old link; only the latest started link is completed
   expect(linkTo(2)).toEqual([{id: a2, dest: 3, nums: [inkB.numInPage, ...dots(2)].sort()}]);
 });
 
+test('relinking from a lasso of linked ink (strokes, dot and the link itself) replaces the link (REQ-410)', async () => {
+  const a1 = await makeAnchor(1);
+  const a2 = await makeAnchor(3);
+  const ink = writeInk(2, 3000, 3000);
+  await startLink(world.currentFile, 2, [ink]);
+  await linkThere(world.currentFile, a1, 1);
+  const lasso = els(2).filter(e => e.numInPage === ink.numInPage || dots(2).includes(e.numInPage) || e.type === 600);
+  expect(lasso.some(e => e.type === 600)).toBe(true);
+  expect(await startLink(world.currentFile, 2, lasso)).toBe(MSG.linkGuidance);
+  await linkThere(world.currentFile, a2, 3);
+  expect(dots(2)).toHaveLength(1);
+  expect(linkTo(2)).toEqual([{id: a2, dest: 3, nums: [ink.numInPage, ...dots(2)].sort()}]);
+});
+
 test('link ink erased meanwhile → refused, nothing written (REQ-440)', async () => {
   const id = await makeAnchor(1);
   const src = writeInk(2, 3000, 3000);
