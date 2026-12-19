@@ -1,0 +1,90 @@
+// REQ-400–450 and following a link (REQ-500/530). Reference: the link
+// elements on the fake page, the way the host stores them.
+import {world} from '../fakes/snPluginLib';
+import {freshWorld, writeInk, makeAnchor, cutPaste, links, els, marks} from '../helpers/scenario';
+import {startLink, linkThere, linkStartedIn, clearPendingLink} from '../../src/logic/linkActions';
+import {followLink} from '../../src/index';
+import {parseTag} from '../../src/utils/tags';
+import {MSG} from '../../src/logic/refusals';
+
+jest.setTimeout(20000);
+beforeEach(() => { freshWorld(); clearPendingLink(); });
+
+// The underline dot each link also covers (REQ-420).
+const dots = (page: number) => els(page).filter(e => (parseTag(e.userData) as any).kind === 'pad').map(e => e.numInPage);
+const linkTo = (page: number) => links(page).map(l => ({id: (parseTag(l.userData) as any).id, dest: l.link.destPage, nums: [...l.link.controlTrailNums].sort()}));
+
+test('Link to anchor, then Link there: a link on the user\'s own strokes (REQ-400/410)', async () => {
+  const id = await makeAnchor(1);
+  const src = writeInk(2, 3000, 3000);
+  const srcPoints = JSON.stringify(src.stroke.points._data);
+  expect(await startLink(world.currentFile, 2, [src])).toBe(MSG.linkGuidance);
+  expect(linkStartedIn(world.currentFile)).toBe(true);
+  expect(linkStartedIn('/other.note')).toBe(false);
+  world.currentPage = 1;
+  expect(await linkThere(world.currentFile, id, 1)).toBeNull();
+  expect(dots(2)).toHaveLength(1);
+  expect(linkTo(2)).toEqual([{id, dest: 1, nums: [src.numInPage, ...dots(2)].sort()}]);
+  expect(JSON.stringify(els(2).find(e => e.numInPage === src.numInPage).stroke.points._data)).toBe(srcPoints);
+  expect(linkStartedIn(world.currentFile)).toBe(false);
+});
+
+test('relinking replaces the old link; only the latest started link is completed (REQ-410/430)', async () => {
+  const a1 = await makeAnchor(1);
+  const a2 = await makeAnchor(3);
+  const inkA = writeInk(2, 3000, 3000), inkB = writeInk(2, 6000, 3000);
+  await startLink(world.currentFile, 2, [inkA]);
+  await startLink(world.currentFile, 2, [inkB]);
+  await linkThere(world.currentFile, a1, 1);
+  expect(linkTo(2)).toEqual([{id: a1, dest: 1, nums: [inkB.numInPage, ...dots(2)].sort()}]);
+  await startLink(world.currentFile, 2, [inkB]);
+  await linkThere(world.currentFile, a2, 3);
+  expect(dots(2)).toHaveLength(1); // the dot is reused, not added again
+  expect(linkTo(2)).toEqual([{id: a2, dest: 3, nums: [inkB.numInPage, ...dots(2)].sort()}]);
+});
+
+test('link ink erased meanwhile → refused, nothing written (REQ-440)', async () => {
+  const id = await makeAnchor(1);
+  const src = writeInk(2, 3000, 3000);
+  await startLink(world.currentFile, 2, [src]);
+  world.note().pages[2] = [];
+  expect(await linkThere(world.currentFile, id, 1)).toBe(MSG.linkInkGone);
+  expect(links(2)).toHaveLength(0);
+});
+
+test('something other than handwriting can\'t be linked (REQ-450)', async () => {
+  expect(await startLink(world.currentFile, 2, [{type: 200, numInPage: 5}])).toBe(MSG.cantLink);
+  expect(linkStartedIn(world.currentFile)).toBe(false);
+});
+
+test('following a link to a moved anchor goes to its page and repoints the link (REQ-500)', async () => {
+  const id = await makeAnchor(1);
+  const src = writeInk(2, 3000, 3000);
+  await startLink(world.currentFile, 2, [src]);
+  await linkThere(world.currentFile, id, 1);
+  await cutPaste(1, 3, id);
+  world.currentPage = 2;
+  world.hostJump = {page: 1, at: 0}; // the native link still goes to page 1
+  const {getPickerState, dismissHighlight} = require('../../src/logic/pickerBridge');
+  const done = followLink(world.currentFile, 2, {anchorId: id, destPage: 1, strokeNums: [src.numInPage]});
+  for (let i = 0; i < 100 && getPickerState().mode !== 'highlight'; i++) await new Promise(r => setTimeout(r, 20));
+  expect(getPickerState().mode).toBe('highlight'); // REQ-510
+  dismissHighlight();
+  await done;
+  expect(world.currentPage).toBe(3);
+  expect(linkTo(2)).toEqual([{id, dest: 3, nums: [src.numInPage]}]);
+  const t: any = parseTag(marks(3, id)[0].userData);
+  expect(t.page).toBe(3); // ⊙ healed
+});
+
+test('following a link whose anchor is gone says so (REQ-530)', async () => {
+  const {getPickerState, dismissMessage} = require('../../src/logic/pickerBridge');
+  const id = await makeAnchor(1);
+  world.note().pages[1] = [];
+  world.currentPage = 2;
+  const done = followLink(world.currentFile, 2, {anchorId: id, destPage: 1, strokeNums: [1]});
+  for (let i = 0; i < 50 && getPickerState().mode !== 'message'; i++) await new Promise(r => setTimeout(r, 20));
+  expect(getPickerState().message).toBe(MSG.anchorGone);
+  dismissMessage();
+  await done;
+});

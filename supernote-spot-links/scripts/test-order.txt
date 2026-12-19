@@ -1,0 +1,29 @@
+# Run order for scripts/run-tests.js — the same order as TEST_CASES.md.
+# The whole run uses one test note, set up in group 1 and reused by every
+# later case (TEST_CASES.md intro). Each case starts from the state the
+# previous one left, so keep this order.
+# Lines starting with "##" are printed as section headers; "#" lines are
+# comments. Cases missing here run last, in TEST_CASES.md order.
+
+## 1. Spots — the test note: spot S on page 1, spot T on page 3.
+TC-017
+TC-001
+TC-004
+TC-018
+TC-005
+TC-006
+TC-002
+
+## 2. Links — word L on page 2 links to S.
+TC-007
+TC-010
+TC-008
+TC-009
+TC-011
+TC-013
+TC-012
+
+## 3. Robustness
+TC-003
+TC-015
+TC-016

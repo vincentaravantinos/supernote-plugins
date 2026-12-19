@@ -30,6 +30,10 @@ confirmed here.
   stale position/`numInPage`/`uuid` — re-resolve from `getElements` by
   your own `userData` id. `PEN_UP`'s `numInPage` is a session counter —
   match by uuid.
+- **`uuid` is not an identity.** Every lasso read hands out new uuids,
+  even for strokes nobody touched. To recognise a stroke later, use its
+  `numInPage` (survives a restart; a pasted copy gets new ones) or your
+  own `userData`.
 - **`insertElements` doesn't round-trip** a read-back element — a
   delete+reinsert shifts it.
 - **Integers only, real minimums.** A non-integer rect coordinate or a GEO
