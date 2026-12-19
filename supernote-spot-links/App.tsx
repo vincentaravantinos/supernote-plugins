@@ -8,7 +8,7 @@ import React, {useState, useEffect} from 'react';
 import {Dimensions, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {getPickerState, setPickerListener, reassertPenBlock, dismissMessage, dismissHighlight, chooseOperation, HighlightRect} from './src/logic/pickerBridge';
 
-const TITLE = 'Anchor Links';
+const TITLE = 'Spot Links';
 
 // REQ-510: the spotlight dims everything but the anchor's window. A View
 // can't have a cutout, so the screen is cut into a grid along the windows'

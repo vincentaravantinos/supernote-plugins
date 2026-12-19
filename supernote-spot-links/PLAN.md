@@ -1,12 +1,12 @@
 # PLAN — CR-001 first version
 
-Design: `/mnt/project-files/anchor-links/design-review.md` (approved
+Design: `/mnt/project-files/spot-links/design-review.md` (approved
 2026-12-19). One step at a time; mark each done.
 
 1. [x] **Copy and rename.** Copy symbol-definition's code and build
    files (not its tracking files, BUGS/, CRS/, test-logs/) into this
    folder. Rename TermDefinition / term_definition / termdefinition →
-   AnchorLinks / anchor_links / anchorlinks (package.json, app.json,
+   SpotLinks / spot_links / spotlinks (package.json, app.json,
    PluginConfig.json incl. desc, android package dir, constants LOG).
    `npm install`, `npm test` green (still TermDefinition's tests).
 2. [x] **Spike (diagnostic, removed in step 8).** `index.js` registers
@@ -43,7 +43,7 @@ Design: `/mnt/project-files/anchor-links/design-review.md` (approved
 8. [ ] **Remove the spike**, README.md stub, test cases (Feature step 7).
 9. [x] **Fixes from the first tablet check (2026-12-19).** ⚓ text box
    50 → 100 px (glyph was clipped); anchor app icon; underline dot
-   ported from TermDefinition (`buildPaddingDotEl`, tag `AL_P:`), reused
+   ported from TermDefinition (`buildPaddingDotEl`, tag `SL_P:`), reused
    on relink; temporary `[diag]` logs in `tapCache`/`onMotionUp` for the
    missed first tap — remove before commit to main.
 10. [x] **Tap the ⚓ (SPEC change approved 2026-12-19).** `tapCache` also

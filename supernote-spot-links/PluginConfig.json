@@ -1,11 +1,11 @@
 {
-  "name": "AnchorLinks",
+  "name": "SpotLinks",
   "desc": "Turn handwriting into anchors and link other ink to them; following a link opens the anchor and spotlights it",
   "iconPath": "assets/icon.png",
   "versionName": "0.1.0",
   "versionCode": "1",
-  "pluginID": "com.supernote.plugin.anchorlinks",
-  "pluginKey": "AnchorLinks",
+  "pluginID": "com.supernote.plugin.spotlinks",
+  "pluginKey": "SpotLinks",
   "jsMainPath": "index",
   "supportTypes": [
     "NOTE"

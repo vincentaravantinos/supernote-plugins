@@ -1,5 +1,5 @@
 // Finding anchors in the note. Nothing is stored outside the note: an
-// anchor is its tagged strokes (AL_A:<id>) and its ⊙ (AL_M:<id>:<page>:<nums>).
+// anchor is its tagged strokes (SL_A:<id>) and its ⊙ (SL_M:<id>:<page>:<nums>).
 //
 // A device copy-paste duplicates the tags (CORNER_CASES: "Copy-pasting tagged
 // content by hand"), so several *instances* can share one id. The original

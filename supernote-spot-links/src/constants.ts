@@ -1,6 +1,6 @@
 import {versionName} from '../PluginConfig.json';
 
-export const LOG = '[AnchorLinks]';
+export const LOG = '[SpotLinks]';
 
 // In the log lines: which build is running (branch + commit, stamped into
 // PluginConfig.json by scripts/build-branch.sh).
@@ -24,18 +24,18 @@ export const ELEMENT_TYPES = {
 };
 
 // ---- userData tags ----------------------------------------------------------
-// AL_A:<id>                     → every stroke of an anchor's ink
-// AL_M:<id>:<page>:<n1,n2,…>    → the ⊙ next to it; page + numInPage of the
+// SL_A:<id>                     → every stroke of an anchor's ink
+// SL_M:<id>:<page>:<n1,n2,…>    → the ⊙ next to it; page + numInPage of the
 //                                 anchor's strokes when written, which tells
 //                                 the original from a pasted copy (the copy
 //                                 carries the same tags but gets new numbers;
 //                                 uuids change on every read — SDK_DOC §1)
-// AL_L:<id>                     → a link element going to anchor <id>
-// AL_P:<token>                  → the near-invisible dot a link also covers
-export const TAG_ANCHOR = 'AL_A:';
-export const TAG_MARK   = 'AL_M:';
-export const TAG_LINK   = 'AL_L:';
-export const TAG_PAD    = 'AL_P:'; // + a unique token: the dot that widens a link's underline
+// SL_L:<id>                     → a link element going to anchor <id>
+// SL_P:<token>                  → the near-invisible dot a link also covers
+export const TAG_ANCHOR = 'SL_A:';
+export const TAG_MARK   = 'SL_M:';
+export const TAG_LINK   = 'SL_L:';
+export const TAG_PAD    = 'SL_P:'; // + a unique token: the dot that widens a link's underline
 
 // ⊙ TEXT element right of an anchor (REQ-210). Same size/offset as
 // TermDefinition's ≝, tuned on-device there.

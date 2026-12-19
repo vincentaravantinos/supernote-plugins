@@ -186,9 +186,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.anchorlinks"
+    namespace "com.spotlinks"
     defaultConfig {
-        applicationId "com.anchorlinks"
+        applicationId "com.spotlinks"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

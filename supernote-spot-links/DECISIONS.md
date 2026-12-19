@@ -2,9 +2,9 @@
 
 ## 2026-12-19 — CR-001 nothing stored outside the note
 
-**Decision**: an anchor is its tagged strokes (`AL_A:<id>`) and its ⚓
-(`AL_M:<id>:<page>:<nums>`); a link is a native stroke link tagged
-`AL_L:<id>`. No per-note record file, no previews.
+**Decision**: an anchor is its tagged strokes (`SL_A:<id>`) and its ⚓
+(`SL_M:<id>:<page>:<nums>`); a link is a native stroke link tagged
+`SL_L:<id>`. No per-note record file, no previews.
 
 **Alternatives rejected**: TermDefinition's per-note record (symbol
 table keyed by file path) — the source of its renamed/copied-note bugs;

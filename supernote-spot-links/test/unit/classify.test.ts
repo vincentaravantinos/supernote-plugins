@@ -3,7 +3,7 @@ import {classify} from '../../src/logic/anchorOperations';
 import {MSG} from '../../src/logic/refusals';
 
 const stroke = (userData = '') => ({type: 0, userData, numInPage: Math.random()});
-const mark = (id: string) => ({type: 500, userData: `AL_M:${id}:0:1,2`, numInPage: Math.random()});
+const mark = (id: string) => ({type: 500, userData: `SL_M:${id}:0:1,2`, numInPage: Math.random()});
 const text = () => ({type: 500, userData: '', numInPage: 99});
 const ops = (c: any) => c.kind === 'ops' ? c.ops.map((o: any) => o.op) : c.message;
 
@@ -15,19 +15,19 @@ test('non-handwriting without an anchor: only Link to anchor (REQ-090, refused l
   expect(ops(classify([stroke(), text()], false))).toEqual(['link']);
 });
 test('an anchor, no link started: Redefine only, runs directly (REQ-100, REQ-020)', () => {
-  expect(ops(classify([stroke('AL_A:a1'), mark('a1')], false))).toEqual(['redefine']);
-  expect(ops(classify([stroke('AL_A:a1'), stroke()], false))).toEqual(['redefine']);
+  expect(ops(classify([stroke('SL_A:a1'), mark('a1')], false))).toEqual(['redefine']);
+  expect(ops(classify([stroke('SL_A:a1'), stroke()], false))).toEqual(['redefine']);
   expect(ops(classify([mark('a1')], false))).toEqual(['redefine']);
 });
 test('an anchor with a link started: Redefine and Link there (REQ-110)', () => {
-  expect(ops(classify([stroke('AL_A:a1'), stroke()], true))).toEqual(['redefine', 'linkThere']);
+  expect(ops(classify([stroke('SL_A:a1'), stroke()], true))).toEqual(['redefine', 'linkThere']);
 });
 test('two anchors refused (REQ-120) — also an original and its pasted copy', () => {
-  expect(ops(classify([stroke('AL_A:a1'), stroke('AL_A:a2')], true))).toBe(MSG.oneAnchor);
-  expect(ops(classify([stroke('AL_A:a1'), mark('a1'), stroke('AL_A:a1'), mark('a1')], false))).toBe(MSG.oneAnchor);
+  expect(ops(classify([stroke('SL_A:a1'), stroke('SL_A:a2')], true))).toBe(MSG.oneAnchor);
+  expect(ops(classify([stroke('SL_A:a1'), mark('a1'), stroke('SL_A:a1'), mark('a1')], false))).toBe(MSG.oneAnchor);
 });
 test('anchor with non-handwriting refused (REQ-130)', () => {
-  expect(ops(classify([stroke('AL_A:a1'), text()], false))).toBe(MSG.anchorInkOnly);
+  expect(ops(classify([stroke('SL_A:a1'), text()], false))).toBe(MSG.anchorInkOnly);
 });
 test('empty selection', () => {
   expect(ops(classify([], false))).toBe(MSG.noSelection);
