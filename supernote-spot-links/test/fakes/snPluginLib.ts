@@ -275,6 +275,13 @@ export const PluginCommAPI = {
       if (e.type === 700) return (e.geometry?.points ?? []).every((q: any) => inside(q.x, q.y, 1));
       return false;
     });
+    // MODELLED (B-004 logcat: lassolinknum=1, elements=3): a link whose
+    // strokes are all selected comes back with them.
+    const picked = new Set(sel.filter((e: any) => e.type === 0).map((e: any) => e.numInPage));
+    sel.push(...world.note().pages[world.currentPage].filter((e: any) => {
+      const c = e.type === 600 ? (e.link?.controlTrailNums ?? []) : [];
+      return c.length > 0 && c.every((n: number) => picked.has(n));
+    }));
     if (sel.length === 0) return ok(false);
     world.lasso = sel.map(clone);
     return ok(true);
