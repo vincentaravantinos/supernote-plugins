@@ -2,11 +2,9 @@ import {PixelRatio} from 'react-native';
 import {reloadNote} from './reload';
 import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
 import {LOG} from '../constants';
-import {PageSize} from '../model/types';
 import {strokesScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
-import {resolveSymbolElementsOnPage, resolveSymbolElementsOnPageChecked} from './resolve';
 import {showHighlight, cancelPending, setIdle, HighlightRect} from './pickerBridge';
-import type {ScreenRect} from './resultLists';
+import type {Instance} from './anchors';
 
 // ---- tight poll (no setTimeout) -------------------------------------------
 
@@ -41,28 +39,7 @@ async function pollForPage(targetPage: number, maxPolls = 5): Promise<boolean> {
   return false;
 }
 
-// ---- highlight screen-rect computation (CR-018; CR-025: up to 2 rects) ------
-
-type Rect = {left: number; top: number; width: number; height: number};
-
-type RectResult = {status: 'found'; rect: Rect} | {status: 'missing'} | {status: 'inconclusive'};
-
-// Overlay rect of a term's strokes of the given kinds. 'inconclusive' = the
-// read failed, not "not found" (B-052).
-async function computeRectForKinds(
-  filePath: string,
-  page: number,
-  symbolId: string,
-  kinds: Array<'def' | 'defm' | 'defcontent'>,
-  pageSize: PageSize,
-): Promise<RectResult> {
-  const {success, elements: tagged} = await resolveSymbolElementsOnPageChecked(filePath, page, symbolId, kinds as any);
-  if (!success) return {status: 'inconclusive'};
-  if (tagged.length === 0) return {status: 'missing'};
-  const PAD = 400; // EMR units
-  const rect = await strokesScreenRect(tagged.map(te => te.el), pageSize, PAD);
-  return rect ? {status: 'found', rect: toOverlayRect(rect)} : {status: 'missing'};
-}
+// ---- spotlight rects --------------------------------------------------------
 
 // Screen px → overlay units: a React Native View is laid out in
 // density-independent pixels (PixelRatio.get(), ~1.41), not page px.
@@ -76,59 +53,15 @@ export function toOverlayRect(px: {left: number; top: number; right: number; bot
   };
 }
 
-// The term spotlight's 400-EMR margin, in screen px (400 × 1404/11864).
-const ENTRY_PAD_PX = 47;
-
-// The ≝ is a TEXT element: its position is textBox.textRect (screen px), not
-// stroke points.
-async function computeMarkerRect(filePath: string, page: number, symbolId: string): Promise<Rect | null> {
-  const tagged = await resolveSymbolElementsOnPage(filePath, page, symbolId, ['defmark']);
-  const r = tagged[0]?.el?.textBox?.textRect;
-  if (!r) return null;
-  const dp = PixelRatio.get();
-  return {
-    left: r.left / dp,
-    top: r.top / dp,
-    width: (r.right - r.left) / dp,
-    height: (r.bottom - r.top) / dp,
-  };
-}
-
-function unionRect(a: Rect, b: Rect): Rect {
-  const left = Math.min(a.left, b.left);
-  const top = Math.min(a.top, b.top);
-  const right = Math.max(a.left + a.width, b.left + b.width);
-  const bottom = Math.max(a.top + a.height, b.top + b.height);
-  return {left, top, width: right - left, height: bottom - top};
-}
-
-type SpotlightResult = {status: 'found'; rects: Rect[]} | {status: 'missing'} | {status: 'inconclusive'};
-
-// The term's own ink is required; its definition is optional, so a failed or
-// empty read of it just means one window (REQ-108/110). Both windows include
-// the ≝, tying them to the term.
-async function computeSpotlightRects(
-  filePath: string,
-  page: number,
-  symbolId: string,
-): Promise<SpotlightResult> {
-  const pageSize = await getPageSizeOrDefault(filePath, page);
-  const nameResult = await computeRectForKinds(filePath, page, symbolId, ['def', 'defm'], pageSize);
-  if (nameResult.status === 'inconclusive') {
-    console.warn(`${LOG} [B-070] computeSpotlightRects: inconclusive (read failed) for ${symbolId} on page ${page}`);
-    return {status: 'inconclusive'};
-  }
-  if (nameResult.status === 'missing') {
-    console.warn(`${LOG} computeSpotlightRects: no def strokes for ${symbolId} on page ${page}`);
-    return {status: 'missing'};
-  }
-  const markerRect = await computeMarkerRect(filePath, page, symbolId);
-  const nameRectFull = markerRect ? unionRect(nameResult.rect, markerRect) : nameResult.rect;
-
-  const contentResult = await computeRectForKinds(filePath, page, symbolId, ['defcontent'], pageSize);
-  if (contentResult.status !== 'found') return {status: 'found', rects: [nameRectFull]};
-  const contentRectFull = markerRect ? unionRect(contentResult.rect, markerRect) : contentResult.rect;
-  return {status: 'found', rects: [nameRectFull, contentRectFull]};
+// REQ-510: one window over the anchor's current ink and its ⚓ (a TEXT
+// element: its position is textBox.textRect, screen px).
+async function anchorRect(filePath: string, inst: Instance): Promise<HighlightRect | null> {
+  const pageSize = await getPageSizeOrDefault(filePath, inst.page);
+  const ink = await strokesScreenRect(inst.strokes, pageSize, 400); // 400 EMR margin
+  if (!ink) return null;
+  const m = inst.mark?.textBox?.textRect;
+  const box = m ? {left: Math.min(ink.left, m.left), top: Math.min(ink.top, m.top), right: Math.max(ink.right, m.right), bottom: Math.max(ink.bottom, m.bottom)} : ink;
+  return toOverlayRect(box);
 }
 
 // ---- navigate + show (CR-018: the highlight is a plugin-view overlay, never
@@ -139,60 +72,34 @@ let _hlGeneration = 0;
 // Navigate to defPage; returns whether it landed (B-052). Callers release
 // their busy token right after: if the view is torn down while the spotlight
 // shows (screen sleep, B-039), the next button press must not see "Busy".
-export async function navigateToDefinition(defPage: number): Promise<boolean> {
-  console.log(`${LOG} navigateToDefinition: defPage=${defPage}`);
+export async function navigateTo(defPage: number): Promise<boolean> {
+  console.log(`${LOG} navigateTo: page=${defPage}`);
   let landed = await pollForPage(defPage);
   if (!landed) {
     // B-060: the host sometimes doesn't follow a link it knows about, even
     // with the tap inside it (cause unknown). Jump ourselves — with our
     // view closed, as jumpToPage requires (SDK_DOC.md §6) — then reopen it
     // for the spotlight.
-    console.warn(`${LOG} navigateToDefinition: link didn't navigate — jumping to page ${defPage} (B-060)`);
+    console.warn(`${LOG} navigateTo: link didn't navigate — jumping to page ${defPage} (B-060)`);
     try { await PluginManager.closePluginView(); } catch {}
     const res: any = await PluginCommAPI.jumpToPage(defPage);
-    if (!res?.success) console.error(`${LOG} navigateToDefinition: jumpToPage(${defPage}) failed`, res);
+    if (!res?.success) console.error(`${LOG} navigateTo: jumpToPage(${defPage}) failed`, res);
     landed = await pollForPage(defPage, JUMP_POLLS);
     try { await PluginManager.showPluginView(); } catch {}
   }
-  console.log(`${LOG} [B-070] navigateToDefinition: pollForPage returned landed=${landed}, calling reloadFile next`);
+  console.log(`${LOG} [B-070] navigateTo: pollForPage returned landed=${landed}, calling reloadFile next`);
   await reloadNote();
-  console.log(`${LOG} [B-070] navigateToDefinition: returning landed=${landed}`);
+  console.log(`${LOG} [B-070] navigateTo: returning landed=${landed}`);
   return landed;
 }
 
-// Shows the spotlight and waits until it's dismissed. Closes the view only if
-// nothing preempted it (B-032/B-039). For every outcome but 'shown' the
-// caller cleans up:
-// - 'missing': the term is confirmed not there (REQ-053/054).
-// - 'inconclusive': the read failed — must not count as missing (B-052).
-// - 'not-landed': the term exists, but arrival wasn't confirmed.
-export async function showHighlightAndAwaitDismiss(
-  filePath: string,
-  defPage: number,
-  symbolId: string,
-  landed: boolean,
-): Promise<'shown' | 'missing' | 'inconclusive' | 'not-landed'> {
+// Shows the anchor's spotlight and waits until it's dismissed. False if
+// there was nothing to show (caller cleans up).
+export async function spotlightAnchor(filePath: string, inst: Instance): Promise<boolean> {
   const myGen = ++_hlGeneration;
-  const result = await computeSpotlightRects(filePath, defPage, symbolId);
-  if (result.status === 'inconclusive') return 'inconclusive';
-  if (result.status === 'missing') return 'missing';
-  if (!landed) return 'not-landed';
-  await spotlightRects(result.rects, myGen, 'showHighlightAndAwaitDismiss');
-  return 'shown';
-}
-
-// REQ-109/110: the term's own ink was tapped — no navigation. Returns false
-// if there was nothing to show.
-export async function showSymbolSpotlightAndAwaitDismiss(
-  filePath: string,
-  page: number,
-  symbolId: string,
-): Promise<boolean> {
-  const myGen = ++_hlGeneration;
-  const result = await computeSpotlightRects(filePath, page, symbolId);
-  // 'missing' and 'inconclusive' need no distinction: nothing gets marked.
-  if (result.status !== 'found') return false;
-  await spotlightRects(result.rects, myGen, 'showSymbolSpotlightAndAwaitDismiss');
+  const rect = await anchorRect(filePath, inst);
+  if (!rect) return false;
+  await spotlightRects([rect], myGen, 'spotlightAnchor');
   return true;
 }
 
@@ -222,16 +129,6 @@ export async function jumpToPageAndWait(page: number, callerLabel: string): Prom
   const res: any = await PluginCommAPI.jumpToPage(page);
   if (!res?.success) console.error(`${LOG} ${callerLabel}: jumpToPage(${page}) failed`, res);
   return pollForPage(page, JUMP_POLLS);
-}
-
-// REQ-280: open a result-list entry's page and spotlight that reference. No
-// arrival → no spotlight.
-export async function jumpAndSpotlight(page: number, r: ScreenRect): Promise<boolean> {
-  const myGen = ++_hlGeneration;
-  if (!(await jumpToPageAndWait(page, 'jumpAndSpotlight'))) return false;
-  try { await PluginManager.showPluginView(); } catch {}
-  await spotlightRects([toOverlayRect(r, ENTRY_PAD_PX)], myGen, 'jumpAndSpotlight');
-  return true;
 }
 
 // Called first by every button handler: cancels whatever pop-up is pending.

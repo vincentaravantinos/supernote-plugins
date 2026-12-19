@@ -1,37 +1,20 @@
-import {PluginCommAPI, PluginManager, PluginFileAPI, PointUtils} from 'sn-plugin-lib';
-import {
-  BUILD_TAG, LOG, ELEMENT_TYPES, PERM_FILE_READ, TAP_BUTTON_WINDOW_MS,
-} from './constants';
+import {PluginCommAPI, PluginManager, PluginFileAPI} from 'sn-plugin-lib';
+import {BUILD_TAG, LOG, PERM_FILE_READ, TAP_BUTTON_WINDOW_MS} from './constants';
 import {acquireBusy, isBusy, isCurrent, releaseBusy} from './logic/busy';
-import {parseTag} from './utils/tags';
-import {defineAction} from './logic/defineAction';
-import {insertReferenceAction} from './logic/useSymbolAction';
-import {renameAction, rebuildReferences} from './logic/renameAction';
-import {assignDefinitionAction} from './logic/assignDefinitionAction';
-import {ensureHealthy, resolveMovedDefinition, liveSymbolIds} from './logic/symbolTable';
-import {getElements} from './logic/resolve';
-import {openResults, openChoice, openPicker, showBusy, setIdle, showMessage, showConfirm, showNotice, getPickerState, cancelPending, isAwaitingInput, updateBusyText} from './logic/pickerBridge';
-import {navigateToDefinition, showHighlightAndAwaitDismiss, showSymbolSpotlightAndAwaitDismiss, preemptPending, jumpAndSpotlight} from './logic/highlightManager';
-import {repairPreviews} from './logic/previewRepair';
-import {hitTest, hitTestOrphan, hitTestDef, ensurePageLoaded, invalidatePage, invalidateAllLoadedPages} from './logic/refRectCache';
-import {markOrphanInstance} from './logic/orphanWarning';
-import {ResultList, cachedOrphans, cachedUsages, gatherOrphans, gatherUsages} from './logic/resultLists';
-import {recoverOrphanAction} from './logic/recoverOrphanAction';
+import {showBusy, setIdle, showMessage, showNotice, getPickerState, cancelPending, isAwaitingInput, updateBusyText, openChoice} from './logic/pickerBridge';
+import {navigateTo, spotlightAnchor, preemptPending, jumpToPageAndWait} from './logic/highlightManager';
+import {hitTest, ensurePageLoaded, invalidatePage, invalidateAll} from './logic/tapCache';
 import {ensureNotePermission, hasPermissions} from './logic/permissions';
-import {duplicateCopiesRefusal} from './logic/refusals';
-import {classify, findDefSymbolIds, findRefSymbolIds, TermOp} from './logic/termOperations';
-import {linkReferences, unlinkedReferences} from './logic/refLinks';
-import {isInsidePage} from './utils/placement';
-import {serializeStroke, strokesBoundingBoxEMR, getPageSizeOrDefault} from './utils/elementSerializer';
+import {classify, AnchorOp} from './logic/anchorOperations';
+import {anchorIdOf, findAnchor, instanceOfSelection, instancesOnPage, isOriginalHere, sameInstance, Instance} from './logic/anchors';
+import {createAnchor, redefineAnchor, healMark} from './logic/anchorActions';
+import {startLink, linkThere, linkStartedIn, writeLink} from './logic/linkActions';
+import {getElements} from './logic/resolve';
+import {MSG} from './logic/refusals';
 
-// Result/info messages use the plugin's own view, never a native dialog: a
-// pen tap on a native OK button leaves ink on the page (B-026/B-036).
-// State is set before showPluginView(), which doesn't guarantee a repaint
-// (SDK_DOC.md §7).
-//
-// `viewAlreadyOpen`: reuse the open view instead of close + reopen. Those
-// overlap natively even after both calls resolve, and can leave an
-// unrendered view with nothing to tap and the pen disabled (B-057/B-045).
+// Messages use the plugin's own view, never a native dialog: a pen tap on a
+// native OK button leaves ink on the page (B-026/B-036). `viewAlreadyOpen`:
+// reuse the open view instead of close + reopen (B-057/B-045).
 async function showResultMessage(text: string, viewAlreadyOpen = false): Promise<void> {
   const dismissed = showMessage(text);
   if (!viewAlreadyOpen) {
@@ -44,8 +27,8 @@ async function showResultMessage(text: string, viewAlreadyOpen = false): Promise
   }
 }
 
-// CR-021: a notice that dismisses itself; doesn't block the caller. Checks
-// the mode is still 'notice' so a newer operation's view isn't closed.
+// REQ-620: dismisses itself; doesn't block the caller. Checks the mode is
+// still 'notice' so a newer operation's view isn't closed.
 function showBusyNotice(text: string, ms = 1500): void {
   showNotice(text);
   PluginManager.showPluginView().catch(() => {});
@@ -58,42 +41,33 @@ function showBusyNotice(text: string, ms = 1500): void {
 }
 
 // B-039: a view torn down by the tablet (e.g. screen sleep) while a pop-up
-// waits for a tap can never resolve — release it. Anything else may still be
-// running, so it's left to acquireBusy().
+// waits for a tap can never resolve — release it.
 function cleanupOrphanedPicker(): void {
   if (isBusy() && isAwaitingInput()) {
-    console.warn(`${LOG} orphaned picker/message detected (view torn down while awaiting input) — cleaning up`);
+    console.warn(`${LOG} orphaned pop-up detected (view torn down while awaiting input) — cleaning up`);
     cancelPending();
     releaseBusy();
   }
 }
 
-// ---- motion listener --------------------------------------------------------
+const progress = (what: string) => (p: number, total: number) => updateBusyText(`${what} (page ${p + 1} of ${total})…`); // REQ-610
+
+// ---- motion listener (finger taps on links) ---------------------------------
 
 let _motionPage = -1;
 let _motionFile: string | null = null;
-let _pageCount = -1;            // B-088
+let _pageCount = -1;
 let _countFile: string | null = null;
-let _highlightInFlight = false;
-// B-091: whether the page took this touch. The listener also gets taps the
-// tablet's own panels/menus handle; canHandwrite() is false while one is
-// open. Asked at finger-down: by the lift the panel may have closed. A
-// failed call counts as "page".
+let _tapInFlight = false;
+// B-091: whether the page took this touch (false while a tablet panel/menu
+// is open). Asked at finger-down: by the lift the panel may have closed.
 let _downOnPage: Promise<boolean> = Promise.resolve(true);
-
-// B-091: when one of our buttons was last pressed. canHandwrite() doesn't
-// follow the plugin list, so a tap there is caught by its button press
-// arriving right after the lift (see onMotionUp).
 let _lastButtonPressAt = 0;
-export function noteButtonPress(): void {
-  _lastButtonPressAt = Date.now();
-}
+export function noteButtonPress(): void { _lastButtonPressAt = Date.now(); }
 
-// Waits up to TAP_BUTTON_WINDOW_MS after the lift for a button press.
-// Only once the tap has hit something (B-092): the tablet follows a
-// tapped link ~240 ms after the lift, so the page must be read first.
-// No timer between checks: JS timers don't fire while the tablet is idle
-// (SDK_DOC.md) — same loop as pollForPage; each check is ~8 ms of IPC.
+// B-091/B-092: a tap on the sidebar's plugin list reaches this listener
+// too; its button press follows the lift within ~150 ms. Waits for it, with
+// no timer (JS timers don't fire while the tablet is idle, SDK_DOC §6).
 async function buttonPressedAfter(liftAt: number): Promise<boolean> {
   while (_lastButtonPressAt < liftAt && Date.now() - liftAt < TAP_BUTTON_WINDOW_MS) {
     await PluginCommAPI.getCurrentPageNum();
@@ -101,8 +75,7 @@ async function buttonPressedAfter(liftAt: number): Promise<boolean> {
   return _lastButtonPressAt >= liftAt;
 }
 
-// Records the page/file at finger-down time. No getElements calls here —
-// the native element list may be mid-modification while action=0 fires.
+// No getElements here — the native element list may be mid-change at DOWN.
 export async function onMotionDown(): Promise<void> {
   _downOnPage = PluginCommAPI.canHandwrite().then(
     (r: any) => !(r?.success && r.result === false),
@@ -112,10 +85,9 @@ export async function onMotionDown(): Promise<void> {
     PluginCommAPI.getCurrentPageNum(),
     PluginCommAPI.getCurrentFilePath(),
   ]);
-  const page: number     = pageRes?.success ? pageRes.result : -1;
+  const page: number = pageRes?.success ? pageRes.result : -1;
   const filePath: string = pathRes?.success ? pathRes.result : '';
   if (!filePath || page < 0) return;
-
   if (page !== _motionPage || filePath !== _motionFile) {
     if (_motionPage >= 0) invalidatePage(_motionPage);
     _motionPage = page;
@@ -123,637 +95,163 @@ export async function onMotionDown(): Promise<void> {
   }
 }
 
-// REQ-035: doesn't suggest tapping again — confirmed not to help (B-070).
-const NOT_LANDED_MESSAGE = "Couldn't confirm arrival — try Repair terms, or deactivate and reactivate the plugin.";
-
-// Called from index.js for every finger ACTION_UP: the gesture is complete,
-// so the native element list is stable. A page change since finger-down
-// means it was a navigation gesture — skip.
+// Every finger lift. Guards ported from TermDefinition's reference tap.
 export async function onMotionUp(x: number, y: number): Promise<void> {
   const liftAt = Date.now();
-  if (_highlightInFlight) {
-    console.log(`${LOG} [B-070] onMotionUp: _highlightInFlight guard bailed`);
-    return;
-  }
-  if (!(await _downOnPage)) {
-    console.log(`${LOG} onMotionUp: tap on the tablet's own panel/menu — ignored (B-091)`);
-    return;
-  }
-  // Kept well ahead of the B-027 page recheck below, which must stay
-  // immediately before ensurePageLoaded's getElements.
+  if (_tapInFlight) return;
+  if (!(await _downOnPage)) return;                         // B-091: a tablet panel/menu
   if (!(await hasPermissions([PERM_FILE_READ]))) return;
 
   const [pageRes, pathRes]: any[] = await Promise.all([
     PluginCommAPI.getCurrentPageNum(),
     PluginCommAPI.getCurrentFilePath(),
   ]);
-  const page: number     = pageRes?.success ? pageRes.result : -1;
+  const page: number = pageRes?.success ? pageRes.result : -1;
   const filePath: string = pathRes?.success ? pathRes.result : '';
-  if (!filePath || page < 0) {
-    console.log(`${LOG} [B-070] onMotionUp: getCurrentPageNum/getCurrentFilePath guard bailed page=${page} filePath=${filePath}`);
-    return;
-  }
+  if (!filePath || page < 0) return;
+  if (page !== _motionPage || filePath !== _motionFile) return;
 
-  if (page !== _motionPage || filePath !== _motionFile) {
-    console.log(`${LOG} [B-044] onMotionUp: page/file guard bailed page=${page} _motionPage=${_motionPage} fileMatch=${filePath === _motionFile}`);
-    return;
-  }
-
-  // B-088: a page insert/delete renumbers the pages after it, with no page
-  // change seen — a changed page count clears every cached tap area. Must
-  // stay after the permission check.
+  // B-088: a page insert/delete renumbers pages with no page change seen.
   const countRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
   const count: number = countRes?.success ? countRes.result : -1;
-  if (count >= 0 && filePath === _countFile && count !== _pageCount) {
-    console.log(`${LOG} onMotionUp: page count ${_pageCount}→${count} — tap areas cleared (B-088)`);
-    invalidateAllLoadedPages();
-  }
+  if (count >= 0 && filePath === _countFile && count !== _pageCount) invalidateAll();
   _pageCount = count;
   _countFile = filePath;
 
-  // B-027: getElements during a native page transition crashes the host
-  // (B-007/B-008), and a plain tap can start one after the check above.
-  // Re-checking right before the read narrows that race; it can't close it.
+  // B-027: getElements during a page transition crashes the host; re-check
+  // right before the read.
   const recheckRes: any = await PluginCommAPI.getCurrentPageNum();
-  if (!recheckRes?.success || recheckRes.result !== page) {
-    console.log(`${LOG} [B-027] onMotionUp: page changed between checks (was ${page}, now ${recheckRes?.result}) — bailing before ensurePageLoaded`);
-    return;
-  }
-
-  // B-064: a pop-up is waiting for its own tap (isBusy() is false then: the
-  // guard is released while waiting). Reacting here would replace its view
-  // and desync React Native's touch handling.
-  if (isAwaitingInput()) {
-    console.log(`${LOG} [B-070] onMotionUp: isAwaitingInput guard bailed`);
-    return;
-  }
+  if (!recheckRes?.success || recheckRes.result !== page) return;
+  // B-064: a pop-up is waiting for its own tap.
+  if (isAwaitingInput()) return;
 
   await ensurePageLoaded(filePath, page);
-
   const hit = hitTest(page, x, y);
-  console.log(`${LOG} [B-071] onMotionUp: hitTest ${hit ? `matched ref=${hit.refId} sym=${hit.symbolId}` : 'missed'}`);
-  // CR-019: only the tapped reference is marked. Skipped while busy: taps on
-  // the plugin's own pop-ups reach this listener too and can overlap a
-  // cached area underneath, racing a running operation's writes.
-  const orphanHit = !hit && !isBusy() && hitTestOrphan(page, x, y);
-  if (!hit) console.log(`${LOG} [B-071] onMotionUp: hitTestOrphan ${orphanHit ? `matched ref=${orphanHit.refId} sym=${orphanHit.symbolId}` : 'missed'} isBusy=${isBusy()}`);
-  // REQ-109/110: the term's own ink — spotlight only, already on the page.
-  const defHit = !hit && !orphanHit && !isBusy() && hitTestDef(page, x, y);
-  if (!hit && !orphanHit && !defHit) return;
+  if (!hit) return;
+  if (await buttonPressedAfter(liftAt)) return;             // REQ-060
 
-  // B-091/B-092: a hit may still be a Terms / Term Operations press on
-  // the sidebar's plugin list over the page — wait for it, after the
-  // reads above.
-  if (await buttonPressedAfter(liftAt)) {
-    console.log(`${LOG} onMotionUp: tap was a button press — ignored (B-091)`);
-    return;
-  }
+  _tapInFlight = true;
+  console.log(`${LOG} onMotionUp: link to ${hit.anchorId} → page ${hit.destPage}`);
+  followLink(filePath, page, hit).finally(() => { _tapInFlight = false; });
+}
 
-  if (!hit) {
-    if (orphanHit) {
-      // REQ-055: a term already dropped from the table never matches hitTest
-      // again, so this branch shows the message itself. Marking on every tap
-      // is safe: an existing ⚠ is skipped (REQ-052).
-      _highlightInFlight = true;
-      (async () => {
-        const busyToken = acquireBusy();
-        if (busyToken === false) return; // another operation in progress — skip this tap
-        showBusy();
+// REQ-500–530.
+export async function followLink(filePath: string, linkPage: number, hit: {anchorId: string; destPage: number; strokeNums: number[]}): Promise<void> {
+  const token = acquireBusy();
+  if (token === false) return;
+  showBusy();                                               // REQ-600
+  try { await PluginManager.showPluginView(); } catch {}
+  let inst: Instance | null = null;
+  let message: string | null = null;
+  try {
+    // The native link jumps to its stored page; we jump ourselves if it didn't.
+    const landed = await navigateTo(hit.destPage);
+    const found = await findAnchor(filePath, hit.anchorId, landed ? hit.destPage : -1, progress('Looking for the anchor'));
+    if (found.status === 'gone') message = MSG.anchorGone;   // REQ-530
+    if (found.status === 'found') {
+      inst = found.inst;
+      if (found.heal) await healMark(filePath, inst);
+      // Moved: point this link at the anchor's page now (TermDefinition CR-062).
+      if (inst.page !== hit.destPage) await writeLink(filePath, linkPage, hit.strokeNums, hit.anchorId, inst.page);
+      const cur: any = await PluginCommAPI.getCurrentPageNum();
+      if (!(cur?.success && cur.result === inst.page)) {
+        if (!(await jumpToPageAndWait(inst.page, 'followLink'))) inst = null;
         try { await PluginManager.showPluginView(); } catch {}
-        try {
-          await markOrphanInstance(filePath, page, orphanHit.symbolId, orphanHit.refId, orphanHit.reflinkNumInPage);
-        } catch (e) {
-          console.error(`${LOG} markOrphanInstance error`, e);
-        } finally {
-          releaseBusy(busyToken);
-        }
-        await showResultMessage('This term no longer exists.', true);
-      })().finally(() => { _highlightInFlight = false; });
-      return;
+      }
     }
-
-    if (defHit) {
-      _highlightInFlight = true;
-      (async () => {
-        const busyToken = acquireBusy();
-        if (busyToken === false) return; // another operation in progress — skip this tap
-        showBusy();
-        try { await PluginManager.showPluginView(); } catch {}
-        releaseBusy(busyToken);
-        try {
-          const found = await showSymbolSpotlightAndAwaitDismiss(filePath, page, defHit.symbolId);
-          if (found) return; // it owns setIdle()/closePluginView() via the generation guard
-        } catch (e) {
-          console.error(`${LOG} showSymbolSpotlightAndAwaitDismiss error`, e);
-        }
-        setIdle();
-        try { await PluginManager.closePluginView(); } catch {}
-      })().finally(() => { _highlightInFlight = false; });
-    }
-    return;
+  } catch (e) {
+    console.error(`${LOG} followLink error`, e);
+  } finally {
+    // Released before the spotlight wait: a view torn down during it must
+    // not leave "Busy" behind (B-039).
+    releaseBusy(token);
   }
-
-  _highlightInFlight = true;
-  console.log(`${LOG} onMotionUp: hit ref=${hit.refId} sym=${hit.symbolId} → defPage=${hit.defPage}`);
-  (async () => {
-    const busyToken = acquireBusy();
-    if (busyToken === false) return; // another operation in progress — skip this tap
-    showBusy();
-    // Don't wait for a frame before showPluginView(): rAF callbacks don't
-    // fire while the tablet is idle, and the stalled highlight then corrupts
-    // whatever runs when it resumes (B-019/B-032).
-    try {
-      await PluginManager.showPluginView();
-    } catch (e) {
-      console.log(`${LOG} onMotionUp: showPluginView threw`, e);
-    }
-    // Shared by the tap and the moved-term follow-up (CR-062): same arrival
-    // check, same spotlight.
-    let landed = false;
-    const goAndSpotlight = async (defPage: number, token?: number) => {
-      // B-052: true only if arrival was confirmed.
-      landed = false;
-      try {
-        landed = await navigateToDefinition(defPage);
-      } catch (e) {
-        console.error(`${LOG} navigateToDefinition error`, e);
-      } finally {
-        // Released before the spotlight wait: if the view is torn down during
-        // it (screen sleep, B-039), the next button press must not see "Busy".
-        if (token !== undefined) releaseBusy(token);
-      }
-      const outcome = await showHighlightAndAwaitDismiss(hit.filePath, defPage, hit.symbolId, landed);
-      console.log(`${LOG} [B-070] onMotionUp: showHighlightAndAwaitDismiss outcome=${outcome} landed=${landed} defPage=${defPage}`);
-      return outcome;
-    };
-    try {
-      const outcome = await goAndSpotlight(hit.defPage, busyToken);
-      if (outcome === 'shown') return; // it owns setIdle()/closePluginView() via the generation guard
-      if (outcome === 'missing') {
-        if (!isBusy()) {
-          // REQ-130: look for the term elsewhere in the note before calling
-          // it gone. Needs the busy guard: it may rewrite links.
-          const repairToken = acquireBusy();
-          if (repairToken !== false) {
-            showBusy();
-            let resolution: Awaited<ReturnType<typeof resolveMovedDefinition>> = {status: 'inconclusive'};
-            try {
-              // Not all granted → stays 'inconclusive' (REQ-134, closes quietly).
-              if (await hasPermissions()) {
-                const pageRes: any = await PluginFileAPI.getElements(page, filePath);
-                const pageEls: any[] = pageRes?.success ? (pageRes.result ?? []) : [];
-                resolution = await resolveMovedDefinition(filePath, hit.symbolId, hit.refId, page, pageEls);
-              }
-            } catch (e) {
-              console.error(`${LOG} resolveMovedDefinition error`, e);
-            }
-            releaseBusy(repairToken);
-
-            if (resolution.status === 'moved') {
-              // B-062: the cached defPage on every repaired page is stale —
-              // keeping it would trigger this repair again on each tap.
-              for (const p of resolution.repairedPages) invalidatePage(p);
-              invalidatePage(page);
-              // CR-062: go there through the same navigate + spotlight. Only
-              // once: a second 'missing' closes quietly, so this can't loop.
-              const again = await goAndSpotlight(resolution.newDefPage);
-              if (again === 'shown') return;
-              if (again === 'not-landed') {
-                await showResultMessage(NOT_LANDED_MESSAGE, true);
-                return;
-              }
-              setIdle();
-              try { await PluginManager.closePluginView(); } catch {}
-              return;
-            }
-            if (resolution.status === 'gone') {
-              // REQ-053/054/120: mark it orphaned and say why. Only claim
-              // where the user landed if arrival was confirmed.
-              markOrphanInstance(filePath, page, hit.symbolId, hit.refId)
-                .catch(e => console.error(`${LOG} markOrphanInstance (fallback) error`, e));
-              const message = landed
-                ? "This term no longer exists — you've been taken to the page it used to be on."
-                : "This term no longer exists.";
-              await showResultMessage(message, true);
-              return;
-            }
-            // REQ-134: inconclusive — nothing to show, just close the view.
-            setIdle();
-            try { await PluginManager.closePluginView(); } catch {}
-          }
-        }
-        return;
-      }
-      if (outcome === 'not-landed') {
-        // REQ-035: the term exists where expected; only arrival is
-        // unconfirmed ('inconclusive' = existence unknown, stays silent).
-        await showResultMessage(NOT_LANDED_MESSAGE, true);
-        return;
-      }
-      // 'inconclusive' (REQ-121): close quietly — no ⚠, no message.
-    } catch (e) {
-      console.error(`${LOG} showHighlightAndAwaitDismiss error`, e);
-    }
-    setIdle();
-    try { await PluginManager.closePluginView(); } catch {}
-  })().finally(() => { _highlightInFlight = false; });
+  if (message) { await showResultMessage(message, true); return; }
+  if (inst && (await spotlightAnchor(filePath, inst))) return; // REQ-510/520
+  setIdle();
+  try { await PluginManager.closePluginView(); } catch {}
 }
 
-// REQ-163: references whose ink lies partly or entirely outside the page.
-async function offPageReferences(filePath: string, page: number, els: any[], defPageOf: (id: string) => number | undefined): Promise<Array<{symbolId: string; refId: string}>> {
-  const pageSize = await getPageSizeOrDefault(filePath, page);
-  const bounds = {maxX: PointUtils.getRealMaxX(pageSize), maxY: PointUtils.getRealMaxY(pageSize)};
-  const groups = new Map<string, any[]>();
-  for (const el of els) {
-    if (el?.type !== ELEMENT_TYPES.STROKE) continue;
-    const t: any = parseTag(el?.userData);
-    if (t.kind !== 'ref' || defPageOf(t.id) === undefined) continue;
-    groups.set(`${t.id}:${t.refId}`, [...(groups.get(`${t.id}:${t.refId}`) ?? []), el]);
-  }
-  const out: Array<{symbolId: string; refId: string}> = [];
-  for (const [k, strokeEls] of groups) {
-    const ser = (await Promise.all(strokeEls.map(el => serializeStroke(el)))).filter((x): x is NonNullable<typeof x> => x !== null);
-    const bb = strokesBoundingBoxEMR(ser, pageSize);
-    if (bb && !isInsidePage(bb, bounds)) { const [symbolId, refId] = k.split(':'); out.push({symbolId, refId}); }
-  }
-  return out;
-}
+// ---- the Anchor button --------------------------------------------------------
 
-// REQ-162 (CR-058): every page, every reference not properly linked to its
-// term's page → the shared link writer.
-async function relinkLostReferences(filePath: string, table: {symbols: Array<{id: string; defPage: number}>}): Promise<void> {
-  const totalRes: any = await PluginFileAPI.getNoteTotalPageNum(filePath);
-  const total: number = totalRes?.success ? totalRes.result : 0;
-  const pageRes: any = await PluginCommAPI.getCurrentPageNum();
-  const currentPage: number = pageRes?.success ? pageRes.result : -1;
-  const defPageOf = (id: string) => table.symbols.find(s => s.id === id)?.defPage;
-  for (let page = 0; page < total; page++) {
-    updateBusyText(`Checking links (page ${page + 1} of ${total})…`);
-    const res: any = await getElements(filePath, page);
-    if (!res?.success) continue;
-    // REQ-163: references lying (partly) off the page are rebuilt in place —
-    // which keeps them on the page (REQ-049) and links them.
-    const offPage = await offPageReferences(filePath, page, res.result ?? [], defPageOf);
-    for (const symbolId of new Set(offPage.map(t => t.symbolId))) {
-      console.warn(`${LOG} Repair terms: bringing ${offPage.length} off-page reference(s) back on page=${page}`);
-      await rebuildReferences(filePath, page, currentPage, defPageOf(symbolId)!, symbolId, offPage.filter(t => t.symbolId === symbolId).map(t => t.refId));
-    }
-    const fresh: any = offPage.length > 0 ? await getElements(filePath, page) : res;
-    const lost = unlinkedReferences(fresh?.success ? (fresh.result ?? []) : [], defPageOf);
-    if (lost.length === 0) continue;
-    console.warn(`${LOG} Repair terms: relinking ${lost.length} reference(s) on page=${page}`);
-    await linkReferences(filePath, page, lost);
-  }
-}
-
-// ---- Term Operations lasso button (CR-054) ------------------------------------
-
-// Whether the plugin view is open — shared by the operations below so a
-// result message can reuse it (B-057).
 interface ViewState { shown: boolean }
 async function ensureView(v: ViewState): Promise<void> {
   if (v.shown) return;
   try { await PluginManager.showPluginView(); v.shown = true; } catch {}
 }
 
-// REQ-400–450: one button; the selection decides which operations apply.
-// One → run it; several → let the user choose (REQ-360–390).
-export async function handleTermOperationsButton(): Promise<void> {
+// The selected anchor instance on this page, and whether it's the original.
+async function selectedInstance(filePath: string, page: number, selection: any[]): Promise<{inst: Instance; original: boolean} | null> {
+  const id = selection.map(anchorIdOf).find(Boolean);
+  if (!id) return null;
+  const res: any = await getElements(filePath, page);
+  if (!res?.success) return null;
+  const inst = instanceOfSelection(await instancesOnPage(filePath, page, res.result ?? [], id), selection);
+  if (!inst) return null;
+  if (isOriginalHere(inst)) return {inst, original: true};
+  const found = await findAnchor(filePath, id, -1, progress('Checking the anchor'));
+  const original = found.status === 'found' && sameInstance(found.inst, inst);
+  return {inst, original};
+}
+
+// REQ-010–130: one button; the selection decides which operations apply.
+export async function handleAnchorButton(): Promise<void> {
   noteButtonPress();
   cleanupOrphanedPicker();
-  preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
-  const busyToken = acquireBusy();
-  if (busyToken === false) return; // already processing — running op's busy view is visible
-  const watchdog = setTimeout(() => releaseBusy(busyToken), 60_000);
+  preemptPending();
+  const token = acquireBusy();
+  if (token === false) { showBusyNotice(MSG.busy); return; }   // REQ-620
+  const watchdog = setTimeout(() => releaseBusy(token), 60_000);
   const view: ViewState = {shown: false};
   let resultMessage: string | null = null;
-
   try {
-    if (!(await ensureNotePermission())) return;
+    if (!(await ensureNotePermission())) return;               // REQ-800/810
+    const [pathRes, pageRes]: any[] = await Promise.all([PluginCommAPI.getCurrentFilePath(), PluginCommAPI.getCurrentPageNum()]);
+    if (!pathRes?.success || !pageRes?.success) { resultMessage = MSG.failed; return; }
+    const filePath: string = pathRes.result;
+    const page: number = pageRes.result;
+    const selRes: any = await PluginCommAPI.getLassoElements();
+    const selection: any[] = selRes?.success ? (selRes.result ?? []) : [];
+    console.log(`${LOG} Anchor page=${page} elements=${selection.length} build=${BUILD_TAG}`);
 
-    const [filePathRes, pageRes]: any[] = await Promise.all([
-      PluginCommAPI.getCurrentFilePath(),
-      PluginCommAPI.getCurrentPageNum(),
-    ]);
-    if (!filePathRes?.success || typeof filePathRes.result !== 'string') {
-      resultMessage = 'Cannot get current file path.'; return;
+    const c = classify(selection, linkStartedIn(filePath));
+    if (c.kind === 'refusal') { resultMessage = c.message; return; }
+    let op: AnchorOp | null = c.ops[0].op;
+    if (c.ops.length > 1) {                                    // REQ-020–050
+      await ensureView(view);
+      op = await openChoice(c.ops);
+      if (!op) return;
     }
-    if (!pageRes?.success || typeof pageRes.result !== 'number') {
-      resultMessage = 'Cannot get current page.'; return;
-    }
-    const filePath = filePathRes.result as string;
-    const page     = pageRes.result as number;
-
-    const elementsRes: any = await PluginCommAPI.getLassoElements();
-    const elements: any[]  = elementsRes?.success ? (elementsRes.result ?? []) : [];
-    if (elements.length === 0) { resultMessage = 'Please make a selection first.'; return; }
-
-    const typeCounts: Record<string, number> = {};
-    for (const el of elements) typeCounts[el?.type] = (typeCounts[el?.type] ?? 0) + 1;
-    console.log(`${LOG} Term Operations page=${page} elements=${elements.length} types=${JSON.stringify(typeCounts)} build=${BUILD_TAG}`);
-
-    try {
-      // REQ-142: does tagged ink belong to a term that still exists? A quick
-      // check is enough to choose; redefine/assign rescan the whole note
-      // before writing (B-046).
-      let liveIds = new Set<string>();
-      let pageEls: any[] = [];
-      if (findDefSymbolIds(elements).length > 0) {
-        showBusy();
-        await ensureView(view);
-        liveIds = liveSymbolIds((await ensureHealthy(filePath)).table);
-        const res: any = await getElements(filePath, page);
-        pageEls = res?.success ? (res.result ?? []) : [];
-      }
-
-      const c = classify(elements, pageEls, liveIds);
-      if (c.kind === 'references') resultMessage = await runRecover(filePath, page, elements, view);
-      else if (c.kind === 'refusal') resultMessage = c.message;
-      else if (c.kind === 'define') resultMessage = await runDefine(filePath, page, elements, liveIds, view);
-      else {
-        let op: TermOp | null = c.ops[0].op;
-        if (c.ops.length > 1) {
-          await ensureView(view);
-          op = await openChoice(c.ops);
-        }
-        if (op === 'redefine') resultMessage = await runRedefine(filePath, page, elements, c.symbolId, view);
-        else if (op === 'assign' || op === 'detach') resultMessage = await runAssign(filePath, page, elements, c.symbolId, op === 'detach', view);
-        else if (op === 'usages') resultMessage = await runUsages(filePath, c.symbolId, view);
-      }
-    } finally {
-      for (const el of elements) { try { el.recycle?.(); } catch {} }
-    }
+    showBusy();
+    await ensureView(view);
+    resultMessage = await runOp(op, filePath, page, selection);
   } catch (e) {
-    console.error(`${LOG} handleTermOperationsButton error`, e);
-    resultMessage = 'An error occurred.';
+    console.error(`${LOG} handleAnchorButton error`, e);
+    resultMessage = MSG.failed;
   } finally {
     clearTimeout(watchdog);
-    // B-039: skip the cleanup if a newer invocation has taken over (e.g. this
-    // one only resumed because cancelPending() unblocked it).
-    if (isCurrent(busyToken)) {
-      releaseBusy(busyToken);
+    try { await PluginCommAPI.setLassoBoxState(2); } catch {}
+    if (isCurrent(token)) {
+      releaseBusy(token);
       setIdle();
-      // B-057: keep the view open for the result message below.
-      if (view.shown && !resultMessage) {
-        try { await PluginManager.closePluginView(); } catch {}
-      }
+      if (view.shown && !resultMessage) { try { await PluginManager.closePluginView(); } catch {} }
     }
   }
-
   if (resultMessage) await showResultMessage(resultMessage, view.shown);
 }
 
-// REQ-094–097 (CR-004): recover an orphaned term from its reference, or
-// explain a live reference (REQ-095).
-async function runRecover(filePath: string, page: number, elements: any[], view: ViewState): Promise<string | null> {
-  const refSymbolIds = findRefSymbolIds(elements);
-  if (refSymbolIds.length > 1) return 'Lasso references to only one term at a time to recover an orphaned term.';
-  const [refSymbolId] = refSymbolIds;
-  const {table: refTable} = await ensureHealthy(filePath);
-  if (refTable.symbols.find(s => s.id === refSymbolId)) {
-    // REQ-095: still a live symbol — nothing to recover here.
-    return 'This is a reference, not a term — tap it with your finger to jump to the term instead.';
+async function runOp(op: AnchorOp, filePath: string, page: number, selection: any[]): Promise<string | null> {
+  if (op === 'create') return (await createAnchor(filePath, page, selection)).message;
+  if (op === 'link') return startLink(filePath, page, selection);
+  const sel = await selectedInstance(filePath, page, selection);
+  if (!sel) return MSG.failed;
+  if (op === 'redefine') return (await redefineAnchor(filePath, page, selection, sel.inst, sel.original)).message;
+  // linkThere: a pasted copy first becomes an anchor of its own (REQ-550).
+  let anchorId = sel.inst.id;
+  if (!sel.original) {
+    const r = await redefineAnchor(filePath, page, sel.inst.strokes, sel.inst, false);
+    if (r.message) return r.message;
+    anchorId = r.id;
   }
-  // REQ-096: confirm before creating. The view stays open for "Working…".
-  await ensureView(view);
-  const confirmed = await showConfirm('The selected term is an orphan. You can re-create the term - this will insert it in the middle of the page.', 'Create term');
-  if (!confirmed) return null;
-  showBusy();
-  const sourceStrokes = elements.filter(el => {
-    if (el?.type !== ELEMENT_TYPES.STROKE) return false;
-    const tag = parseTag(el?.userData);
-    return tag.kind === 'ref' && tag.id === refSymbolId;
-  });
-  return recoverOrphanAction(filePath, page, refSymbolId, sourceStrokes);
-}
-
-// REQ-010–013: a fresh term from plain ink (REQ-400).
-async function runDefine(filePath: string, page: number, elements: any[], liveIds: Set<string>, view: ViewState): Promise<string | null> {
-  showBusy();
-  await ensureView(view);
-  // REQ-142: defineAction refuses any tagged element, live or not — clear a
-  // gone term's tags (strokes) and drop its lone ≝ first.
-  for (const el of elements) {
-    if (el?.type === ELEMENT_TYPES.STROKE) {
-      const tag = parseTag(el?.userData);
-      if ((tag.kind === 'def' || tag.kind === 'defm' || tag.kind === 'defcontent') && !liveIds.has(tag.id)) {
-        el.userData = '';
-      }
-    }
-  }
-  const freshElements = elements.filter(el => {
-    if (el?.type === ELEMENT_TYPES.TEXT) {
-      const tag = parseTag(el?.userData);
-      if (tag.kind === 'defmark' && !liveIds.has(tag.id)) return false;
-    }
-    return true;
-  });
-  return defineAction(filePath, page, freshElements);
-}
-
-// REQ-040–048 (REQ-420/423): every stroke in the selection becomes the new
-// name ink — a subset of the old strokes means "keep only this part" —
-// except the term's own definition (REQ-117), left untouched if swept in.
-async function runRedefine(filePath: string, page: number, elements: any[], symbolId: string, view: ViewState): Promise<string | null> {
-  showBusy();
-  await ensureView(view);
-  // B-046: full disambiguating scan — catches a copy-pasted duplicate
-  // before collecting refs to rewrite.
-  const {table, duplicateDefs} = await ensureHealthy(filePath, {forceFullScan: true});
-  if (!liveSymbolIds(table).has(symbolId)) return 'This term no longer exists — lasso it again.';
-  // B-054 extension: the scan re-read every page's tags — clear stale
-  // hit-rects note-wide (catches ink moved by hand).
-  invalidateAllLoadedPages();
-  const contentStrokes = elements.filter(el => {
-    if (el?.type !== ELEMENT_TYPES.STROKE) return false;
-    const tag = parseTag(el?.userData);
-    return !(tag.kind === 'defcontent' && tag.id === symbolId);
-  });
-  // B-048/REQ-048: two physical copies of the term — refuse rather than guess
-  // which is authoritative (guessing wrong corrupts both copies).
-  const dupPages = duplicateDefs.get(symbolId);
-  if (dupPages) return duplicateCopiesRefusal(dupPages, 'redefining');
-  return renameAction(filePath, page, symbolId, contentStrokes, table);
-}
-
-// REQ-105–115 (REQ-430/433), and detaching (REQ-440, no confirmation).
-async function runAssign(filePath: string, page: number, elements: any[], symbolId: string, detach: boolean, view: ViewState): Promise<string | null> {
-  showBusy();
-  await ensureView(view);
-  // Same rationale as redefine (B-046).
-  const {table, duplicateDefs} = await ensureHealthy(filePath, {forceFullScan: true});
-  const liveIds = liveSymbolIds(table);
-  if (!liveIds.has(symbolId)) return 'This term no longer exists — lasso it again.';
-  invalidateAllLoadedPages();
-  const dupPages = duplicateDefs.get(symbolId);
-  if (dupPages) return duplicateCopiesRefusal(dupPages, 'assigning a definition'); // REQ-113
-  if (detach) return assignDefinitionAction(filePath, page, symbolId, []);
-  // REQ-105/115: anything lassoed that isn't the term's own name ink is the
-  // definition — fresh ink, re-selected definition, or (REQ-142) ink left
-  // behind by a different, now-gone term.
-  const contentStrokes = elements.filter(el => {
-    if (el?.type !== ELEMENT_TYPES.STROKE) return false;
-    const tag = parseTag(el?.userData);
-    if (tag.kind === 'unknown') return true;
-    if (tag.kind === 'defcontent' && tag.id === symbolId) return true;
-    if ((tag.kind === 'def' || tag.kind === 'defm' || tag.kind === 'defcontent') && tag.id !== symbolId) {
-      return !liveIds.has(tag.id);
-    }
-    return false;
-  });
-  return assignDefinitionAction(filePath, page, symbolId, contentStrokes);
-}
-
-// REQ-070–078: the term's usages as a result list.
-async function runUsages(filePath: string, symbolId: string, view: ViewState): Promise<string | null> {
-  showBusy();
-  await ensureView(view);
-  const out = await showResultList(() => cachedUsages(filePath, symbolId), () => gatherUsages(filePath, symbolId));
-  if (out.viewClosed) view.shown = false;
-  return out.message;
-}
-
-// ---- sidebar button handler ------------------------------------------------
-
-// CR-055 (REQ-460–500): the only toolbar button — opens the Terms picker,
-// which inserts a reference or hands over to Find orphans / Repair terms.
-export async function handleTermsButton(): Promise<void> {
-  noteButtonPress();
-  const next = await runViewButton('handleTermsButton', true, async (filePath, page) => {
-    // B-048: duplicate terms aren't checked here — no full scan (REQ-025),
-    // and inserting a reference can't corrupt anything; redefine checks.
-    const {table: healedTable} = await ensureHealthy(filePath);
-
-    console.log(`${LOG} Terms page=${page} build=${BUILD_TAG}`);
-    const choice = await openPicker(healedTable.symbols); // REQ-500: opens even with none
-    if (typeof choice === 'string') return {message: await insertReferenceAction(filePath, page, healedTable, choice)};
-    return {next: choice ? choice.action : null};
-  });
-  // CR-055: busy is released by now, so these don't hit "Busy — please wait."
-  if (next === 'orphans') await handleInspectOrphansButton();
-  else if (next === 'repair') await handleRepairButton();
-}
-
-// ---- shared frame of the view buttons ------------------------------------------
-
-type PickerAction = 'orphans' | 'repair';
-interface ViewButtonResult {
-  message?: string | null;
-  viewClosed?: boolean;       // the body closed the view itself
-  next?: PickerAction | null; // CR-055: hand over to another button, view kept open
-}
-
-// Terms, Find orphans and Repair terms: busy token + watchdog (the user may
-// browse a list), note permission, file path (and page), the busy view, then
-// `body`; afterwards the cleanup and the result message. Returns the
-// hand-over, if any, for the caller to run once busy is released.
-async function runViewButton(
-  name: string,
-  withPage: boolean,
-  body: (filePath: string, page: number) => Promise<ViewButtonResult>,
-): Promise<PickerAction | null> {
-  cleanupOrphanedPicker();
-  preemptPending(); // CR-018/B-064 — see preemptPending()'s own comment (highlightManager.ts)
-  const busyToken = acquireBusy();
-  if (busyToken === false) { showBusyNotice('Busy — please wait.'); return null; }
-  const watchdog = setTimeout(() => releaseBusy(busyToken), 300_000);
-  let resultMessage: string | null = null;
-  let viewShown = false;
-  let next: PickerAction | null = null;
-
-  try {
-    if (!(await ensureNotePermission())) return null;
-
-    const filePathRes: any = await PluginCommAPI.getCurrentFilePath();
-    const pageRes: any     = withPage ? await PluginCommAPI.getCurrentPageNum() : {success: true, result: -1};
-    if (!filePathRes?.success || typeof filePathRes.result !== 'string') {
-      resultMessage = 'Cannot get current file path.'; return null;
-    }
-    if (!pageRes?.success || typeof pageRes.result !== 'number') {
-      resultMessage = 'Cannot get current page.'; return null;
-    }
-
-    // Busy view first: the body can take seconds on a full note (B-029).
-    showBusy();
-    await PluginManager.showPluginView();
-    viewShown = true;
-
-    const out = await body(filePathRes.result as string, pageRes.result as number);
-    resultMessage = out.message ?? null;
-    next = out.next ?? null;
-    if (out.viewClosed) viewShown = false;
-  } catch (e) {
-    console.error(`${LOG} ${name} error`, e);
-    resultMessage = 'An error occurred.';
-  } finally {
-    clearTimeout(watchdog);
-    // B-039: see handleTermOperationsButton.
-    if (isCurrent(busyToken)) {
-      releaseBusy(busyToken);
-      setIdle();
-      // B-057: see handleTermOperationsButton. CR-055: a hand-over keeps the
-      // view open too — no flicker.
-      if (viewShown && !resultMessage && !next) { try { await PluginManager.closePluginView(); } catch {} }
-    }
-  }
-
-  if (resultMessage) await showResultMessage(resultMessage, viewShown);
-  return next;
-}
-
-// ---- result lists (CR-001) ---------------------------------------------------
-
-// Shows a result list — the cached one when there is one (REQ-240), else
-// gathered fresh — until the user closes it, picks an entry (REQ-065:
-// close, then jump), or hits Refresh (REQ-260: gather again, reshow). The
-// plugin view must already be shown. `viewClosed` tells the caller its
-// own cleanup mustn't close it a second time.
-async function showResultList(
-  cached: () => ResultList | undefined,
-  gather: () => Promise<ResultList | string>,
-): Promise<{message: string | null; viewClosed: boolean}> {
-  let list = cached();
-  for (;;) {
-    if (!list) {
-      showBusy();
-      const gathered = await gather();
-      if (typeof gathered === 'string') return {message: gathered, viewClosed: false};
-      list = gathered;
-    }
-    const choice = await openResults(list);
-    if (choice === null) return {message: null, viewClosed: false};
-    if (choice === 'refresh') { list = undefined; continue; }
-    // REQ-280 (CR-059): open the page and spotlight the picked reference.
-    await jumpAndSpotlight(choice.jump, choice.rect);
-    return {message: null, viewClosed: true};
-  }
-}
-
-// ---- Find orphans (button in the Terms picker) -------------------------------
-
-export async function handleInspectOrphansButton(): Promise<void> {
-  await runViewButton('handleInspectOrphansButton', false, async filePath => {
-    console.log(`${LOG} Find orphans build=${BUILD_TAG}`);
-    return showResultList(() => cachedOrphans(filePath), () => gatherOrphans(filePath));
-  });
-}
-
-// ---- Repair terms (button in the Terms picker, CR-038) -----------------------
-
-export async function handleRepairButton(): Promise<void> {
-  await runViewButton('handleRepairButton', false, async filePath => {
-    console.log(`${LOG} Repair terms build=${BUILD_TAG}`);
-    // REQ-160/161: the full scan, on demand.
-    const {table: repaired} = await ensureHealthy(filePath, {forceFullScan: true});
-    // REQ-162 (CR-058): every reference that lost its link gets it back.
-    await relinkLostReferences(filePath, repaired);
-    // REQ-164 (CR-060): every term gets its ink preview back.
-    await repairPreviews(filePath, repaired);
-    // B-068: otherwise ink moved by hand keeps reacting at its old spot and
-    // not at its new one.
-    invalidateAllLoadedPages();
-    // B-069: one neutral message — `changed` only covers the table, not
-    // whether clearing the tap areas above mattered.
-    return {message: 'Term and reference tracking has been rechecked and refreshed.'};
-  });
+  return linkThere(filePath, anchorId, page);
 }

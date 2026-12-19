@@ -1,19 +1,17 @@
 import {PluginCommAPI} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES} from '../constants';
-import {buildRefLinkTag} from './tags';
+import {buildLinkTag} from './tags';
 
-// Build a stroke-link element (category=1, solid underline, tap-to-jump) whose
-// controlTrailNums are the numInPage values of the ref strokes it covers.
-// Must be inserted AFTER the ref strokes exist and their numInPage are known.
-// Tagged TD_REFLINK:<symbolId>:<refId> so it can be found and replaced later
-// (e.g. on rename) without guessing via controlTrailNums (B-024).
+// A stroke link (category 1, solid underline, tap-to-jump) over the strokes
+// numbered `controlNums` on `linkPage`, going to `destPage`. Tagged with the
+// anchor's id so a tap knows which anchor to spotlight. The SDK recomputes
+// the rect from controlTrailNums (SDK_DOC §4).
 export async function buildStrokeLinkEl(
   filePath: string,
   linkPage: number,
-  defPage: number,
+  destPage: number,
   controlNums: number[],
-  symbolId: string,
-  refId: string,
+  anchorId: string,
 ): Promise<any | null> {
   const cr: any = await PluginCommAPI.createElement(ELEMENT_TYPES.LINK);
   if (!cr?.success || !cr.result) {
@@ -28,11 +26,11 @@ export async function buildStrokeLinkEl(
     style: 0,       // solid underline
     linkType: 0,    // note-page link
     destPath: filePath,
-    destPage: defPage,
+    destPage,
     fontSize: 0, fullText: '', showText: '', italic: 0,
     controlTrailNums: controlNums,
   };
   el.pageNum = linkPage;
-  el.userData = buildRefLinkTag(symbolId, refId);
+  el.userData = buildLinkTag(anchorId);
   return el;
 }

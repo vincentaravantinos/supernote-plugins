@@ -1,0 +1,51 @@
+// Per-page tap areas of our links: a finger tap inside one is a link tap.
+// The area is exactly what the link covers (TermDefinition B-094): its
+// covered strokes, padded. Filled on a page's first tap, dropped when the
+// page changes or the plugin writes to it.
+import {LOG, ELEMENT_TYPES} from '../constants';
+import {parseTag} from '../utils/tags';
+import {strokesScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
+import {getElements} from './resolve';
+
+export interface LinkHit {
+  anchorId: string;
+  destPage: number;
+  linkNum: number;         // the link element's numInPage
+  strokeNums: number[];    // the strokes it covers
+  left: number; top: number; right: number; bottom: number;
+}
+
+const _cache = new Map<number, LinkHit[]>();
+
+export function hitTest(page: number, x: number, y: number): LinkHit | null {
+  for (const e of _cache.get(page) ?? []) {
+    if (x >= e.left && x <= e.right && y >= e.top && y <= e.bottom) return e;
+  }
+  return null;
+}
+
+export function invalidatePage(page: number): void { _cache.delete(page); }
+export function invalidateAll(): void { _cache.clear(); }
+
+export async function ensurePageLoaded(filePath: string, page: number): Promise<void> {
+  if (_cache.has(page)) return;
+  const res: any = await getElements(filePath, page);
+  if (!res?.success) {
+    console.warn(`${LOG} tapCache: read failed page=${page} — will retry on next tap`, res);
+    return;
+  }
+  const els: any[] = res.result ?? [];
+  const entries: LinkHit[] = [];
+  const pageSize = await getPageSizeOrDefault(filePath, page);
+  for (const el of els) {
+    if (el?.type !== ELEMENT_TYPES.LINK) continue;
+    const t = parseTag(el.userData);
+    if (t.kind !== 'link') continue;
+    const strokeNums: number[] = el.link?.controlTrailNums ?? [];
+    const strokes = els.filter(s => s?.type === ELEMENT_TYPES.STROKE && strokeNums.includes(s.numInPage));
+    const box = await strokesScreenRect(strokes, pageSize, 300);
+    if (!box) continue;
+    entries.push({anchorId: t.id, destPage: el.link?.destPage ?? -1, linkNum: el.numInPage, strokeNums, ...box});
+  }
+  _cache.set(page, entries);
+}
