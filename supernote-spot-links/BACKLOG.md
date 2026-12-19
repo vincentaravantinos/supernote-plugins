@@ -4,7 +4,7 @@
 
 | ID                      | Type | Status    | Summary                                                        |
 |-------------------------|------|-----------|----------------------------------------------------------------|
-| [B-006](BUGS/B-006.md)  | Bug  | Pending   | Spot with linked ink refused as not handwriting                |
+| [B-006](BUGS/B-006.md)  | Bug  | Parked    | Spot with linked ink refused as not handwriting                |
 
 ---
 
