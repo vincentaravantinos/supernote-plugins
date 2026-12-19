@@ -4,6 +4,7 @@
 
 | ID                      | Type | Status    | Summary                                                        |
 |-------------------------|------|-----------|----------------------------------------------------------------|
+| [B-003](BUGS/B-003.md)  | Bug  | Pending   | Lassoing two spots and pressing Spot shows nothing (no refusal) |
 
 ---
 
