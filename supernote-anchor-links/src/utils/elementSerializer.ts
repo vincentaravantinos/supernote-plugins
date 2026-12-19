@@ -73,6 +73,42 @@ export async function buildStroke(
   return el;
 }
 
+// A near-invisible dot that widens a link's underline (TermDefinition
+// CR-041/B-073, copied). The SDK sizes a stroke link from its covered
+// strokes and ignores any rect passed (SDK_DOC.md), so the covered strokes'
+// box has to grow. Colour 0xFE, never 0xFF: the SDK silently drops a pure
+// white stroke while reporting success. EMR and screen axes are swapped
+// (SDK_DOC.md §3): screen x ← emrY (inverted), screen y ← emrX.
+export async function buildPaddingDotEl(
+  bbox: {minX: number; minY: number; maxX: number; maxY: number},
+  pageSize: PageSize,
+  styleStroke: {thickness: number; layerNum: number; penType: number},
+  page: number,
+  tag: string,
+): Promise<any | null> {
+  const pageMaxX = PointUtils.getRealMaxX(pageSize);
+  const pageMaxY = PointUtils.getRealMaxY(pageSize);
+  const pxToEmrX = pageMaxX / (pageSize.height - 1); // screen-vertical shift -> emrX
+  const pxToEmrY = pageMaxY / (pageSize.width - 1);  // screen-horizontal shift -> emrY
+  const padOffset = 900; // fixed (~106 px), not scaled by the ink's width (B-073 there)
+  const upPx = 35;
+  const leftPx = 42;
+  const dotX = bbox.maxX - upPx * pxToEmrX;
+  const dotY = (bbox.minY - padOffset) + leftPx * pxToEmrY;
+  const dotSpan = Math.round(2 * pxToEmrY); // ~2 screen px — a dot, not a line
+  const dot: SerializedStroke = {
+    thickness: styleStroke.thickness,
+    layerNum: styleStroke.layerNum,
+    penColor: 0xFE,
+    penType: styleStroke.penType,
+    srcMaxX: pageMaxX, // bbox is already in this page's EMR space
+    srcMaxY: pageMaxY,
+    points: [{x: dotX, y: dotY}, {x: dotX + dotSpan, y: dotY + dotSpan}],
+    pressures: [1, 1],
+  };
+  return buildStroke(dot, page, tag, {x: 0, y: 0}, pageSize);
+}
+
 // Where the ⚓ goes for an anchor whose ink spans screenRect: right of the
 // ink, vertically centred (REQ-210) — before any clamp to the page.
 function markLeft(screenRect: {right: number}): number {

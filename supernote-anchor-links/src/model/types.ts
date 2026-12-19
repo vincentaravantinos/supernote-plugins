@@ -18,4 +18,5 @@ export type ParsedTag =
   | {kind: 'anchor'; id: string}
   | {kind: 'mark'; id: string; page: number; nums: number[]}
   | {kind: 'link'; id: string}
+  | {kind: 'pad'}
   | {kind: 'unknown'};

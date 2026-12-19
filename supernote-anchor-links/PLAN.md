@@ -41,3 +41,8 @@ Design: `/mnt/project-files/anchor-links/design-review.md` (approved
    duplicates per step 2; spotlight from `highlightManager`; "no longer
    exists" message.
 8. [ ] **Remove the spike**, README.md stub, test cases (Feature step 7).
+9. [x] **Fixes from the first tablet check (2026-12-19).** ⚓ text box
+   50 → 100 px (glyph was clipped); anchor app icon; underline dot
+   ported from TermDefinition (`buildPaddingDotEl`, tag `AL_P:`), reused
+   on relink; temporary `[diag]` logs in `tapCache`/`onMotionUp` for the
+   missed first tap — remove before commit to main.

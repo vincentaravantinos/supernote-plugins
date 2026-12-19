@@ -3,7 +3,7 @@ import {BUILD_TAG, LOG, PERM_FILE_READ, TAP_BUTTON_WINDOW_MS} from './constants'
 import {acquireBusy, isBusy, isCurrent, releaseBusy} from './logic/busy';
 import {showBusy, setIdle, showMessage, showNotice, getPickerState, cancelPending, isAwaitingInput, updateBusyText, openChoice} from './logic/pickerBridge';
 import {navigateTo, spotlightAnchor, preemptPending, jumpToPageAndWait} from './logic/highlightManager';
-import {hitTest, ensurePageLoaded, invalidatePage, invalidateAll} from './logic/tapCache';
+import {hitTest, ensurePageLoaded, invalidatePage, invalidateAll, cachedEntries} from './logic/tapCache';
 import {ensureNotePermission, hasPermissions} from './logic/permissions';
 import {classify, AnchorOp} from './logic/anchorOperations';
 import {anchorIdOf, findAnchor, instanceOfSelection, instancesOnPage, isOriginalHere, sameInstance, Instance} from './logic/anchors';
@@ -127,7 +127,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
 
   await ensurePageLoaded(filePath, page);
   const hit = hitTest(page, x, y);
-  if (!hit) return;
+  if (!hit) { console.log(`${LOG} [diag] tap miss page=${page} at (${Math.round(x)},${Math.round(y)}) entries=${cachedEntries(page)}`); return; }
   if (await buttonPressedAfter(liftAt)) return;             // REQ-060
 
   _tapInFlight = true;

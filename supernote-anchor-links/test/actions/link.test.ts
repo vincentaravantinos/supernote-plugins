@@ -10,6 +10,8 @@ import {MSG} from '../../src/logic/refusals';
 jest.setTimeout(20000);
 beforeEach(() => { freshWorld(); clearPendingLink(); });
 
+// The underline dot each link also covers (REQ-420).
+const dots = (page: number) => els(page).filter(e => (parseTag(e.userData) as any).kind === 'pad').map(e => e.numInPage);
 const linkTo = (page: number) => links(page).map(l => ({id: (parseTag(l.userData) as any).id, dest: l.link.destPage, nums: [...l.link.controlTrailNums].sort()}));
 
 test('Link to anchor, then Link there: a link on the user\'s own strokes (REQ-400/410)', async () => {
@@ -21,7 +23,8 @@ test('Link to anchor, then Link there: a link on the user\'s own strokes (REQ-40
   expect(linkStartedIn('/other.note')).toBe(false);
   world.currentPage = 1;
   expect(await linkThere(world.currentFile, id, 1)).toBeNull();
-  expect(linkTo(2)).toEqual([{id, dest: 1, nums: [src.numInPage]}]);
+  expect(dots(2)).toHaveLength(1);
+  expect(linkTo(2)).toEqual([{id, dest: 1, nums: [src.numInPage, ...dots(2)].sort()}]);
   expect(JSON.stringify(els(2).find(e => e.numInPage === src.numInPage).stroke.points._data)).toBe(srcPoints);
   expect(linkStartedIn(world.currentFile)).toBe(false);
 });
@@ -33,10 +36,11 @@ test('relinking replaces the old link; only the latest started link is completed
   await startLink(world.currentFile, 2, [inkA]);
   await startLink(world.currentFile, 2, [inkB]);
   await linkThere(world.currentFile, a1, 1);
-  expect(linkTo(2)).toEqual([{id: a1, dest: 1, nums: [inkB.numInPage]}]);
+  expect(linkTo(2)).toEqual([{id: a1, dest: 1, nums: [inkB.numInPage, ...dots(2)].sort()}]);
   await startLink(world.currentFile, 2, [inkB]);
   await linkThere(world.currentFile, a2, 3);
-  expect(linkTo(2)).toEqual([{id: a2, dest: 3, nums: [inkB.numInPage]}]);
+  expect(dots(2)).toHaveLength(1); // the dot is reused, not added again
+  expect(linkTo(2)).toEqual([{id: a2, dest: 3, nums: [inkB.numInPage, ...dots(2)].sort()}]);
 });
 
 test('link ink erased meanwhile → refused, nothing written (REQ-440)', async () => {

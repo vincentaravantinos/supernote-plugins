@@ -31,15 +31,17 @@ export const ELEMENT_TYPES = {
 //                                 carries the same tags but gets new numbers;
 //                                 uuids change on every read — SDK_DOC §1)
 // AL_L:<id>                     → a link element going to anchor <id>
+// AL_P:<token>                  → the near-invisible dot a link also covers
 export const TAG_ANCHOR = 'AL_A:';
 export const TAG_MARK   = 'AL_M:';
 export const TAG_LINK   = 'AL_L:';
+export const TAG_PAD    = 'AL_P:'; // + a unique token: the dot that widens a link's underline
 
 // ⚓ TEXT element right of an anchor (REQ-210). Same size/offset as
 // TermDefinition's ≝, tuned on-device there.
 export const MARK_GLYPH     = '⚓';
 export const MARK_FONT_SIZE = 40;
-export const MARK_SIZE      = 50; // px
+export const MARK_SIZE      = 100; // px — at 50 the tablet clipped the ⚓ to its bottom-left quarter
 export const MARK_OFFSET_X  = 56; // px
 
 // B-091 (TermDefinition): how long a finger tap waits for one of our buttons

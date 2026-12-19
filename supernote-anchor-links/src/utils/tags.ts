@@ -1,4 +1,4 @@
-import {TAG_ANCHOR, TAG_MARK, TAG_LINK} from '../constants';
+import {TAG_ANCHOR, TAG_MARK, TAG_LINK, TAG_PAD} from '../constants';
 import {ParsedTag} from '../model/types';
 
 export function makeAnchorId(): string {
@@ -7,6 +7,7 @@ export function makeAnchorId(): string {
 
 export const buildAnchorTag = (id: string) => TAG_ANCHOR + id;
 export const buildLinkTag = (id: string) => TAG_LINK + id;
+export const buildPadTag = () => TAG_PAD + makeAnchorId();
 export const buildMarkTag = (id: string, page: number, nums: number[]) =>
   `${TAG_MARK}${id}:${page}:${[...nums].sort((a, b) => a - b).join(',')}`;
 
@@ -20,6 +21,7 @@ export function parseTag(userData: string | null | undefined): ParsedTag {
     const id = userData.slice(TAG_LINK.length);
     return id ? {kind: 'link', id} : {kind: 'unknown'};
   }
+  if (userData.startsWith(TAG_PAD)) return {kind: 'pad'};
   if (userData.startsWith(TAG_MARK)) {
     const [id, page, nums] = userData.slice(TAG_MARK.length).split(':');
     if (!id) return {kind: 'unknown'};

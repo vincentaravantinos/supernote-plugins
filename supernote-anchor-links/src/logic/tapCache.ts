@@ -47,5 +47,12 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     if (!box) continue;
     entries.push({anchorId: t.id, destPage: el.link?.destPage ?? -1, linkNum: el.numInPage, strokeNums, ...box});
   }
+  // [diag] missed first tap after "Link there" (step 5 check, 2026-12-19). Remove once understood.
+  const linkEls = els.filter(el => el?.type === ELEMENT_TYPES.LINK);
+  console.log(`${LOG} [diag] tapCache load page=${page} els=${els.length} links=${linkEls.length} `
+    + linkEls.map(l => `#${l.numInPage}:${l.userData}:dest=${l.link?.destPage}:nums=${(l.link?.controlTrailNums ?? []).join(',')}`).join(' ')
+    + ` entries=` + entries.map(e => `${e.anchorId}@(${Math.round(e.left)},${Math.round(e.top)},${Math.round(e.right)},${Math.round(e.bottom)})`).join(' '));
   _cache.set(page, entries);
 }
+
+export const cachedEntries = (page: number) => _cache.get(page)?.length ?? -1; // [diag]

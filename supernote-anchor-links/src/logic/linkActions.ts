@@ -3,7 +3,8 @@
 // anchor id rides on the link element itself.
 import {PluginCommAPI, PluginFileAPI, PluginNoteAPI} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES} from '../constants';
-import {parseTag} from '../utils/tags';
+import {parseTag, buildPadTag} from '../utils/tags';
+import {serializeStrokes, strokesBoundingBoxEMR, buildPaddingDotEl, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {buildStrokeLinkEl} from '../utils/strokeLink';
 import {MSG} from './refusals';
 import {getElements, getElementsUntil} from './resolve';
@@ -88,8 +89,39 @@ export async function linkThere(filePath: string, anchorId: string, destPage: nu
   if (!res?.success) return MSG.failed;
   const present = (res.result ?? []).filter((el: any) => el?.type === ELEMENT_TYPES.STROKE).map((el: any) => el.numInPage);
   if (!p.nums.every(n => present.includes(n))) { _pending = null; return MSG.linkInkGone; }  // REQ-440
-  const ok = await writeLink(filePath, p.page, p.nums, anchorId, destPage);
+  const sel = (res.result ?? []).filter((el: any) => el?.type === ELEMENT_TYPES.STROKE && p.nums.includes(el.numInPage));
+  let nums = p.nums;
+  // Relinking reuses the dot: the one in the lasso, else the old link's.
+  const isPad = (el: any) => el?.type === ELEMENT_TYPES.STROKE && parseTag(el.userData).kind === 'pad';
+  if (!sel.some(isPad)) {
+    const oldDots = (res.result ?? [])
+      .filter((el: any) => isLink(el) && covers(el, p.nums))
+      .flatMap((l: any) => (res.result ?? []).filter((el: any) => isPad(el) && (l.link?.controlTrailNums ?? []).includes(el.numInPage)))
+      .map((el: any) => el.numInPage as number);
+    const dot = oldDots.length > 0 ? oldDots[0] : await addPaddingDot(filePath, p.page, sel);
+    if (dot !== null) nums = [...nums, dot];
+  }
+  const ok = await writeLink(filePath, p.page, nums, anchorId, destPage);
   if (!ok) return MSG.failed;
   _pending = null;
   return null;
+}
+
+// Inserts the underline-widening dot next to `strokes`; returns its
+// numInPage, or null (the link then works, with a shorter underline).
+async function addPaddingDot(filePath: string, page: number, strokes: any[]): Promise<number | null> {
+  if (strokes.length === 0) return null;
+  const pageSize = await getPageSizeOrDefault(filePath, page);
+  const bbox = strokesBoundingBoxEMR(await serializeStrokes(strokes), pageSize);
+  if (!bbox) return null;
+  const tag = buildPadTag();
+  const dot = await buildPaddingDotEl(bbox, pageSize, {thickness: strokes[0].thickness ?? 1, layerNum: strokes[0].layerNum ?? 0, penType: strokes[0].stroke?.penType ?? 10}, page, tag);
+  if (!dot) return null;
+  await PluginNoteAPI.saveCurrentNote();
+  await PluginFileAPI.insertElements(filePath, page, [dot]);
+  await PluginNoteAPI.saveCurrentNote();
+  const res: any = await getElementsUntil(filePath, page, all => all.some((el: any) => el?.userData === tag));
+  const found = (res?.result ?? []).find((el: any) => el?.userData === tag);
+  if (!found) console.warn(`${LOG} addPaddingDot: dot not found page=${page}`);
+  return found ? found.numInPage : null;
 }
