@@ -139,6 +139,8 @@ are compatibility-only — this section then no longer applies (but see 9).
   (~35 px, survives save + reload) and then escape a lasso drawn around
   its points. Check the selection; don't retry hoping it clears.
 - On Manta, `deleteLassoElements` can report success without deleting.
+- **A lasso of linked handwriting also returns its link** (type 600)
+  next to the strokes. Checking "strokes only"? Skip link elements first.
 - **Only the lasso pipeline is undoable**, and it isn't gated by file
   permissions (see 8). `PluginFileAPI` writes are never in undo.
 - `recognizeElements(elements, pageSize)` → plain text, ~2.4 s per word.
