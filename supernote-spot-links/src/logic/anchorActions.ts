@@ -24,29 +24,46 @@ export interface WriteResult { message: string | null; id: string }
 // reuses the freed numbers. So nothing read before that save (lasso, `old`)
 // is used to write or delete: each element is matched onto the page as read
 // after it, by tag and shape.
-const TOLERANCE_EMR = 60; // ≈7 px
+// Points are compared as a fraction of each element's own EMR space (lasso
+// and page reads needn't share one, B-077), read through the SDK accessor.
+const TOLERANCE = 0.005; // of the page, ≈7 px
 const TOLERANCE_PX = 7;
-function sameShape(a: any, b: any): boolean {
-  if (a?.type !== b?.type || (a.userData ?? '') !== (b.userData ?? '')) return false;
-  if (a.type === ELEMENT_TYPES.STROKE) {
-    const pa = a.stroke?.points?._data, pb = b.stroke?.points?._data;
-    if (!pa || !pb || pa.length !== pb.length || pa.length === 0) return false;
-    return pa.every((q: any, i: number) => Math.abs(q.x - pb[i].x) <= TOLERANCE_EMR && Math.abs(q.y - pb[i].y) <= TOLERANCE_EMR);
-  }
-  const ra = a.textBox?.textRect, rb = b.textBox?.textRect;
-  if (!ra || !rb) return false;
-  return (['left', 'top', 'right', 'bottom'] as const).every(k => Math.abs(ra[k] - rb[k]) <= TOLERANCE_PX);
+const tagKey = (el: any) => { const t: any = parseTag(el?.userData); return `${t.kind}:${t.id ?? ''}`; };
+type Shape = {type: number; tag: string; pts?: Array<{x: number; y: number}>; rect?: any};
+async function shapeOf(el: any): Promise<Shape> {
+  const base = {type: el?.type, tag: tagKey(el)};
+  if (el?.type !== ELEMENT_TYPES.STROKE) return {...base, rect: el?.textBox?.textRect};
+  const d = await serializeStroke(el);
+  if (!d || d.points.length === 0 || !d.srcMaxX || !d.srcMaxY) return base;
+  return {...base, pts: d.points.map(q => ({x: q.x / d.srcMaxX, y: q.y / d.srcMaxY}))};
 }
-// Each of `els` as it is on `page` now, or null if one can't be found.
-function currentOf(els: any[], page: any[]): any[] | null {
+function sameShape(a: any, b: any): boolean {
+  if (a.type !== b.type || a.tag !== b.tag) return false;
+  if (a.type === ELEMENT_TYPES.STROKE) {
+    if (!a.pts || !b.pts || a.pts.length !== b.pts.length) return false;
+    return a.pts.every((q: any, i: number) => Math.abs(q.x - b.pts[i].x) <= TOLERANCE && Math.abs(q.y - b.pts[i].y) <= TOLERANCE);
+  }
+  if (!a.rect || !b.rect) return false;
+  return (['left', 'top', 'right', 'bottom'] as const).every(k => Math.abs(a.rect[k] - b.rect[k]) <= TOLERANCE_PX);
+}
+// Each of `els` (with `shapes`, read while they were still readable) as it
+// is on `page` now, or null if one can't be found.
+async function currentOf(els: any[], shapes: Shape[], page: any[]): Promise<any[] | null> {
+  // Only same type and tag are read point by point (each read is a host call).
+  const keys = new Set(shapes.map(sh => `${sh.type}|${sh.tag}`));
+  const cands = await Promise.all(page.filter(e => keys.has(`${e?.type}|${tagKey(e)}`)).map(async e => ({el: e, shape: await shapeOf(e)})));
   const used = new Set<any>();
   const out: any[] = [];
-  for (const el of els) {
-    const same = page.filter(e => !used.has(e) && sameShape(el, e));
-    const hit = same.find(e => e.numInPage === el.numInPage) ?? same[0];
-    if (!hit) return null;
+  for (const [i, el] of els.entries()) {
+    const want = shapes[i];
+    const same = cands.filter(c => !used.has(c) && sameShape(want, c.shape));
+    const hit = same.find(c => c.el.numInPage === el.numInPage) ?? same[0];
+    if (!hit) {
+      console.error(`${LOG} currentOf: no match for #${el?.numInPage} type=${el?.type} tag=${want.tag} pts=${want.pts?.length ?? '-'} first=${JSON.stringify(want.pts?.[0] ?? want.rect ?? null)}`);
+      return null;
+    }
     used.add(hit);
-    out.push(hit);
+    out.push(hit.el);
   }
   return out;
 }
@@ -71,6 +88,8 @@ export async function writeAnchor(
   if (lassoed.length === 0 || lassoData.some(s => s === null)) return fail(MSG.inkNotCopied);
   const lassoRect = serializedScreenRect(lassoData as SerializedStroke[], pageSize);
   if (!lassoRect || !markFitsRight(lassoRect, pageSize)) return fail(MSG.rightEdge);            // REQ-220
+  // Read now: lassoed elements may not be readable once the lasso is gone.
+  const lassoShapes = await Promise.all(lassoed.map(shapeOf));
 
   await PluginCommAPI.setLassoBoxState(2);
   await PluginNoteAPI.saveCurrentNote();
@@ -81,7 +100,7 @@ export async function writeAnchor(
   const beforeNums = new Set(before.map(e => e.numInPage as number));
 
   // Everything below works on the page as it is now (B-007).
-  const chosen = currentOf(lassoed, before);
+  const chosen = await currentOf(lassoed, lassoShapes, before);
   if (!chosen) { console.error(`${LOG} writeAnchor: lassoed ink not found after save id=${id} page=${page}`); return fail(MSG.inkKept); }
   let now: Instance | null = null;
   if (old) {
