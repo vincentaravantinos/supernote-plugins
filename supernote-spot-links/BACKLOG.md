@@ -4,6 +4,7 @@
 
 | ID                      | Type | Status    | Summary                                                        |
 |-------------------------|------|-----------|----------------------------------------------------------------|
+| [B-002](BUGS/B-002.md)  | Bug  | Pending   | First tap after a spotlight held until the next touch          |
 | [B-006](BUGS/B-006.md)  | Bug  | Parked    | Spot with linked ink refused as not handwriting                |
 
 ---
