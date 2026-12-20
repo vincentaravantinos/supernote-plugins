@@ -5,6 +5,7 @@ import {PluginCommAPI, PluginFileAPI, PluginNoteAPI} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {getElements} from './resolve';
 import {reloadNote} from './reload';
+import {serializeStroke} from '../utils/elementSerializer';
 
 const S = `${LOG} [SPIKE]`;
 const TYPE: Record<number, string> = {
@@ -15,17 +16,24 @@ const tname = (el: any) => TYPE[el?.type] ?? `type${el?.type}`;
 const ud = (el: any) => ('userData' in (el ?? {}) ? JSON.stringify(el.userData) : '<absent>');
 
 // Everything but what changes on a move/re-read; position-free for strokes.
-function fingerprint(el: any): string {
-  if (el?.type === ELEMENT_TYPES.STROKE) {
-    const pts: any[] = el.stroke?.points ?? el.points ?? [];
-    const p0 = pts[0] ?? {x: 0, y: 0};
-    return `stroke:${pts.length}:` + pts.slice(0, 8).map((p: any) => `${p.x - p0.x},${p.y - p0.y}`).join(';');
+// Stroke points are lazy accessors, not arrays: drain them via serializeStroke.
+async function fingerprint(el: any): Promise<string> {
+  try {
+    if (el?.type === ELEMENT_TYPES.STROKE) {
+      const d = await serializeStroke(el);
+      const pts = d?.points ?? [];
+      const p0 = pts[0] ?? {x: 0, y: 0};
+      return `stroke:${pts.length}:` + pts.slice(0, 8).map(p => `${p.x - p0.x},${p.y - p0.y}`).join(';');
+    }
+    const skip = new Set(['numInPage', 'uuid', 'cache', 'userData', 'pageNum', 'textRect', 'rect', 'points', 'x', 'y']);
+    const strip = (v: any): any => (v && typeof v === 'object' && !Array.isArray(v))
+      ? Object.fromEntries(Object.entries(v).filter(([k]) => !skip.has(k)).map(([k, w]) => [k, strip(w)]))
+      : v;
+    return `${tname(el)}:` + JSON.stringify(strip(el));
+  } catch (e) {
+    console.log(`${S} fingerprint failed ${tname(el)} num=${el?.numInPage}`, e);
+    return `err:${Math.random()}`;
   }
-  const skip = new Set(['numInPage', 'uuid', 'userData', 'pageNum', 'textRect', 'rect', 'points', 'x', 'y']);
-  const strip = (v: any): any => (v && typeof v === 'object' && !Array.isArray(v))
-    ? Object.fromEntries(Object.entries(v).filter(([k]) => !skip.has(k)).map(([k, w]) => [k, strip(w)]))
-    : v;
-  return `${tname(el)}:` + JSON.stringify(strip(el));
 }
 
 function dump(where: string, el: any): void {
@@ -61,6 +69,13 @@ async function tagOne(filePath: string, page: number, el: any, tag: string): Pro
 }
 
 export async function runSpike(filePath: string, page: number, selection: any[]): Promise<string> {
+  try { return await runSpikeBody(filePath, page, selection); } catch (e: any) {
+    console.error(`${S} CRASH`, e, e?.stack);
+    return `Spike crashed: ${String(e?.message ?? e)}`;
+  }
+}
+
+async function runSpikeBody(filePath: string, page: number, selection: any[]): Promise<string> {
   console.log(`${S} ===== page=${page} lassoed=${selection.length}`);
   selection.forEach(el => dump('lasso', el));
   const alreadyTagged = selection.length > 0 && selection.every(el => typeof el?.userData === 'string' && el.userData.startsWith('SPIKE:'));
@@ -76,7 +91,9 @@ export async function runSpike(filePath: string, page: number, selection: any[])
   const resolved: any[] = [];
   for (const el of selection) {
     const byNum = page_.filter(p => p.numInPage === el.numInPage && p.type === el.type);
-    const byFp = page_.filter(p => fingerprint(p) === fingerprint(el));
+    const fpEl = await fingerprint(el);
+    const byFp: any[] = [];
+    for (const p of page_) if (p.type === el.type && (await fingerprint(p)) === fpEl) byFp.push(p);
     console.log(`${S} resolve ${tname(el)} lassoNum=${el.numInPage} byNum=${byNum.map(p => p.numInPage)} byFingerprint=${byFp.map(p => p.numInPage)}`);
     if (byFp.length === 1) resolved.push(byFp[0]);
     else if (byNum.length === 1) resolved.push(byNum[0]);
