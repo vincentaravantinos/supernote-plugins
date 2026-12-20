@@ -52,7 +52,7 @@ steps:
   - do: Select the pen as the drawing tool and tap Cancel with the pen.
     expect: The picker closes and leaves no mark where the pen tapped.
 last_result:
-  date: 2026-12-16
+  date: 2026-12-20
   checks:
     - status: pass
       note: null
@@ -144,7 +144,7 @@ steps:
       ink completely by hand.
     expect: Nothing is left behind — no stray marks at that spot.
 last_result:
-  date: 2026-12-17
+  date: 2026-12-20
   checks:
     - status: pass
       note: null
@@ -244,8 +244,8 @@ steps:
     expect: The spotlight shows two separate clear windows — one around A's ink, one
       around the definition.
   - Dismiss. Write a few more strokes right next to the definition.
-  - do: Lasso A's ≝ marker, the definition and the new strokes together, press
-      "Term Operations", choose "Assign definition", then tap A's ink.
+  - do: Lasso A's ≝ marker, the definition and the new strokes together, press "Term
+      Operations", choose "Assign definition", then tap A's ink.
     expect: The definition window covers both the earlier definition and the new
       strokes — nothing discarded.
   - do: Dismiss. On page 2, finger-tap A's original reference (the one without the
@@ -253,7 +253,7 @@ steps:
     expect: The note opens page 1, and the spotlight shows the same two separate
       windows.
 last_result:
-  date: 2026-12-17
+  date: 2026-12-20
   checks:
     - status: pass
       note: null
@@ -382,8 +382,22 @@ steps:
   - do: Press "Terms".
     expect: A's preview shows the new ink only — no ≝ marker, no old ink.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-20
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---
@@ -401,10 +415,10 @@ traces_to:
   - REQ-107
   - REQ-020
 steps:
-  - Close the list. To remember positions, draw two short vertical lines about
-    1 cm above A on page 1, in line with its left and right edges, and one about
-    1 cm above A's original reference on page 2, in line with its left edge.
-    Keep these lines out of every lasso below.
+  - Close the list. To remember positions, draw two short vertical lines about 1
+    cm above A on page 1, in line with its left and right edges, and one about 1
+    cm above A's original reference on page 2, in line with its left edge. Keep
+    these lines out of every lasso below.
   - On page 1, write new ink just right of A's ink, not touching the ≝.
   - do: Lasso A's ink, the ≝ and the new ink together, press "Term Operations",
       choose "Redefine term".
@@ -427,11 +441,28 @@ steps:
     expect: The spotlight shows two windows, the second still around the definition
       alone — the definition did not become part of the term's ink.
   - do: Dismiss. Press "Terms".
-    expect: A's preview shows all of A's ink, every stroke — no ≝, no definition
-      ink.
+    expect: A's preview shows all of A's ink, every stroke — no ≝, no definition ink.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-20
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ---

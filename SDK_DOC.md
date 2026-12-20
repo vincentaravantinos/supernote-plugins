@@ -34,7 +34,8 @@ confirmed here.
   elements come back under new `numInPage`s, ~1 px off, and the next
   insert reuses the freed numbers. Deleting by numbers read before that
   save hits the wrong elements. Read the lassoed points before closing the
-  lasso, re-read the page after the save, match by tag + shape, and delete
+  lasso, re-read the page after the save, match by tag + shape (one common offset of any size: a lasso dragged
+  before your button also reports where the ink was), and delete
   only numbers from that read. `PEN_UP`'s `numInPage` is a session counter —
   match by uuid.
 - **`uuid` is not an identity.** Every lasso read hands out new uuids,

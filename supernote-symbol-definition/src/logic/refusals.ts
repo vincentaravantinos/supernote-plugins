@@ -21,3 +21,8 @@ export const INK_NOT_COPIED_REFUSAL =
 // did land may show on top of it.
 export const INK_KEPT_FAILURE =
   "Couldn't save the change — your ink was kept. If some ink now shows twice, undo, then try again.";
+
+// B-105: the lassoed ink couldn't be found again on the page after the
+// save (e.g. moved or changed meanwhile) — nothing was changed.
+export const LASSO_LOST_REFUSAL =
+  "Couldn't find the lassoed ink on the page anymore — nothing was changed. Clear the lasso, lasso the ink again, then try again.";
