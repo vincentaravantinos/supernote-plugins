@@ -62,7 +62,8 @@ confirmed here.
 - **Reading the current page right after writing to it can return an
   empty page — with success — even after `reloadFile()`** (the host is
   still reloading; `reloadFile()` returns early). Re-read, a few hundred
-  ms apart, until what you wrote is there.
+  ms apart (an `await` loop, not a timer — see 6), until what you wrote
+  is there.
 - `reloadFile()` **can hang forever** — race it against a timeout (clear
   the timer) and treat a timeout as a failure. It only refreshes the
   **displayed** page, and it **discards unsaved user strokes**.
