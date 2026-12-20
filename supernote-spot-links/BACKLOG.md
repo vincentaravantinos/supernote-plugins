@@ -4,7 +4,6 @@
 
 | ID                      | Type | Status    | Summary                                                        |
 |-------------------------|------|-----------|----------------------------------------------------------------|
-| [B-001](BUGS/B-001.md)  | Bug  | Pending   | A new link written from another page isn't drawn until the page redraws |
 
 ---
 
@@ -16,3 +15,4 @@
 | [B-003](BUGS/B-003.md) | Bug | Fixed | Lassoing two spots and pressing Spot shows nothing (no refusal) |
 | [B-004](BUGS/B-004.md) | Bug | Fixed | Relinking a link is refused |
 | [B-007](BUGS/B-007.md) | Bug | Fixed | Shrinking a spot deletes nearby ink |
+| [B-001](BUGS/B-001.md) | Bug | Not reproduced | A new link written from another page isn't drawn until the page redraws |
