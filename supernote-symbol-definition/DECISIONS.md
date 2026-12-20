@@ -1987,3 +1987,33 @@ unreadable stroke, a reference page's dropped insert);
 inserts outside `insertCopies` or deletes before it. The normal path's
 host behaviour (read-back sees the copies, no false alarm) is the manual
 define/use/assign/redefine cases (TC-001, 003, 012, 008, 009).
+
+## 2026-12-20 — Lassoed ink found again after the save, by shape (B-105)
+
+**Decision**: define, redefine and assign definition delete the lassoed
+ink by numbers read after their own save (`resolveLassoAfterSave`): each
+lassoed stroke is matched to a page element with the same userData and
+the same shape, all moved by one common offset — unmoved first, then any
+offset. The copies are built where the ink is now. Not found → refused
+(`LASSO_LOST_REFUSAL`), nothing written.
+
+**Alternatives rejected**: delete by the lasso's numbers (the save can
+renumber the lassoed ink and the copies reuse the freed numbers — deletes
+the copies); accept only a move of a few px (a lasso dragged before the
+button was then refused; Vincent preferred the ink where it was dropped);
+refuse any moved lasso with a "don't move the lasso" message (same).
+
+**Constraint**: plain ink carries no id of ours, so shape is the only key.
+An identical copy elsewhere is picked only if the ink isn't where the
+lasso saw it and that copy is the one at the end of the page.
+
+**Known limit**: a redefine after dragging the term plus new ink was
+still refused on-device (2026-12-20, cause not traced); Vincent accepted
+the refusal as is.
+
+**Verification argument**: matching and the delete list are JS logic,
+covered by `test/actions/ink-safety.test.ts` under the fake rule
+`shiftLassoOnNextSave` (1 px shift and a drag); the structure check fails
+if an action deletes by lasso numbers or the helper reads fake-only
+fields. Host behaviour: TC-001/003/008/009/012 passed on 1.0.2+c9ioaf.dc797a6;
+define after a drag passed on 1.0.2+c9ioaf.d8a9d45.
