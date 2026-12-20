@@ -7,7 +7,7 @@ for *what* the plugin does, not *how* it does it.
 ## Overview
 
 The plugin lets a Supernote user make any content on a page —
-handwriting, a link, a text box, a picture or a shape — a **spot**,
+handwriting, a link, a text box or a shape — a **spot**,
 and turn handwriting into a **link** to it. Tapping a link opens the spot's page and spotlights the spot, so the user sees
 exactly which part of the page the link points to, not just the page.
 
@@ -45,7 +45,7 @@ lassoed.
   no spot in it, applies "Link to spot".
 - **REQ-100**: A selection that includes a spot — its ⊙ marker or
   its own content — applies "Redefine spot", unless, ⊙ marker aside, it
-  is empty or exactly the spot's current ink.
+  is empty or exactly the spot's current content.
 - **REQ-110**: If a link has been started in the same note ("Link to
   spot") and not yet completed, a selection that includes a spot
   applies "Link there".
