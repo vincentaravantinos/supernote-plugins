@@ -193,42 +193,12 @@ last_result:
       note: null
 ```
 
-### TC-019 — Any content can be a spot
-
-```yaml
-id: TC-019
-title: A text box, a shape and handwriting together make one spot
-traces_to: [REQ-080, REQ-200, REQ-210, REQ-300, REQ-310, REQ-510]
-outline: |
-  From a page holding handwriting (some written on another device, so at
-  another scale), a text box and a shape, none of them a spot: lassoing
-  only the text box offers "Create spot" directly (no "Link to spot");
-  lassoing all three creates one spot whose ⊙ sits right of the whole
-  group, with nothing moving. Tapping the ⊙ spotlights all three.
-  Redefining with only the shape and the ⊙ shrinks the spot to the
-  shape; the others stay on the page unchanged and no longer light up.
-```
-
-### TC-020 — Spotting a link keeps it working
-
-```yaml
-id: TC-020
-title: Linked handwriting made a spot still goes where it went
-traces_to: [REQ-090, REQ-230]
-outline: |
-  From a word that is already a link (a SpotLinks link, and a link made
-  with the tablet's own link tool): lassoing it offers "Create spot" and
-  "Link to spot"; after "Create spot" it is still underlined and tapping
-  it still goes to its old destination. Same after a redefine that
-  keeps it in the spot.
-```
-
-### TC-002 — Refused selections
+### TC-002 — Two spots refused
 
 ```yaml
 id: TC-002
-title: Two spots, or a spot with a text box, are refused
-traces_to: [REQ-120, REQ-130]
+title: Two spots are refused
+traces_to: [REQ-120]
 steps:
   - On page 3, write a short word — this is T. Lasso it, press "Spot" and
     choose "Create spot".
@@ -238,11 +208,6 @@ steps:
       - A message asks to lasso one spot at a time.
       - Each of the two spots still has its own ⊙ next to it.
   - Erase the third word and its ⊙.
-  - Add a text box on page 3 next to T.
-  - do: Lasso T, its ⊙ and the text box and press "Spot".
-    expect:
-      - A message says a spot can only be handwriting.
-      - T still has its ⊙, and the text box is still there.
 last_result:
   date: null
   checks: null
@@ -335,8 +300,8 @@ last_result:
 
 ```yaml
 id: TC-009
-title: Linking erased ink, or something that can't be linked, is refused
-traces_to: [REQ-090, REQ-440, REQ-450]
+title: Linking erased ink is refused
+traces_to: [REQ-440]
 steps:
   - On page 2, lasso M, press "Spot", choose "Link to spot", close the
     message, then erase M.
@@ -345,12 +310,6 @@ steps:
       - A message says the ink chosen for the link is no longer there.
       - On page 2, L is still a link (tap it to check it opens page 1, then
         dismiss the spotlight).
-  - Add a text box on page 2.
-  - do: Lasso the text box and press "Spot" (choose "Link to spot" if asked).
-    expect:
-      - A message says this can't be made a link.
-      - The text box is still there and is not underlined.
-  - Erase the text box.
 last_result:
   date: null
   checks: null
@@ -426,6 +385,81 @@ steps:
   - do: Go to page 3 and finger-tap P.
     expect: A message says the spot no longer exists.
   - Close the message.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-019 — Any content can be a spot
+
+```yaml
+id: TC-019
+title: Handwriting, a text box and a shape make one spot, and nothing moves
+traces_to: [REQ-020, REQ-080, REQ-200, REQ-210, REQ-300, REQ-310, REQ-510]
+steps:
+  - Add a page at the end of the note and go to it. In the middle of the
+    page, write a short word W. Add a text box X just right of W, and draw a
+    straight line G with the shape tool under both.
+  - Draw a short tick at the left edge of the page, level with W, to mark
+    where W sits.
+  - do: Lasso X alone and press "Spot".
+    expect:
+      - No list of operations to choose from shows.
+      - A ⊙ appears just right of X.
+  - do: Finger-tap that ⊙.
+    expect: The screen dims except X and its ⊙.
+  - Tap to dismiss the spotlight.
+  - do: Lasso W, X, G and the ⊙ (not the tick) and press "Spot" (choose
+      "Redefine spot" if asked).
+    expect:
+      - The ⊙ now sits right of the whole group, halfway up it.
+      - W is still level with the tick; W, X and G haven't moved.
+  - do: Finger-tap the ⊙.
+    expect: The screen dims except W, X, G and the ⊙.
+  - Tap to dismiss the spotlight.
+  - do: Lasso only G and the ⊙ and press "Spot" (choose "Redefine spot" if
+      asked).
+    expect:
+      - The ⊙ now sits just right of G.
+      - W and X are still where they were.
+  - do: Finger-tap the ⊙.
+    expect: The screen dims except G and the ⊙; W and X are dimmed.
+  - Tap to dismiss the spotlight.
+  - do: Lasso W alone and press "Spot".
+    expect: A pop-up lists "Create spot" and "Link to spot".
+  - Close the pop-up without choosing.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-020 — Spotting a link keeps it working
+
+```yaml
+id: TC-020
+title: Linked handwriting made a spot still goes where it went
+traces_to: [REQ-090, REQ-230]
+steps:
+  - On the page of the previous case, write a short word N below G. Lasso N,
+    press "Spot", choose "Link to spot" and close the message. Lasso G with its
+    ⊙, press "Spot" and choose "Link there" if asked.
+  - do: Lasso N and press "Spot".
+    expect: A pop-up lists "Create spot" and "Link to spot".
+  - do: Choose "Create spot".
+    expect:
+      - A ⊙ appears just right of N.
+      - N is still underlined as a link.
+  - do: Finger-tap N itself (not its ⊙).
+    expect: The screen dims except G and its ⊙.
+  - Tap to dismiss the spotlight.
+  - Write another short word K below N. With the tablet's own link tool, link
+    K to page 1.
+  - do: Lasso K, press "Spot" and choose "Create spot".
+    expect:
+      - A ⊙ appears just right of K.
+      - K is still marked as a link.
+  - do: Finger-tap K itself.
+    expect: The note opens page 1.
 last_result:
   date: null
   checks: null
