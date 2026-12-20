@@ -15,3 +15,4 @@
 | [B-003](BUGS/B-003.md) | Bug | Fixed | Lassoing two spots and pressing Spot shows nothing (no refusal) |
 | [B-004](BUGS/B-004.md) | Bug | Fixed | Relinking a link is refused |
 | [B-005](BUGS/B-005.md) | Bug | Duplicate | Link to a spot lassoed with extra ink has no spotlight (= B-002, B-001) |
+| [B-007](BUGS/B-007.md) | Bug | Fixed | Shrinking a spot deletes nearby ink |
