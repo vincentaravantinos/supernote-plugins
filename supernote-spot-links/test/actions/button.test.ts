@@ -48,10 +48,7 @@ test('Link there on a pasted copy: the copy becomes its own anchor; the original
   await startLink(world.currentFile, 3, [src]);
   world.currentPage = 2;
   world.lasso = [...anchorStrokes(2, id), ...marks(2, id)];
-  const p = handleAnchorButton();
-  await until(() => getPickerState().mode === 'choice');
-  chooseOperation('linkThere');
-  await p;
+  await handleAnchorButton(); // unchanged copy: Link there is the only op (REQ-100/110)
   const copyIds = new Set(anchorStrokes(2).map(idOf));
   expect(copyIds.size).toBe(1);
   const copyId = [...copyIds][0];
@@ -74,7 +71,7 @@ test('Link to anchor shows its guidance (REQ-400)', async () => {
   await p;
 });
 
-// Refusals decided before any pop-up opens must still be shown (REQ-120/130).
+// Refusals decided before any pop-up opens must still be shown (REQ-120/130/140).
 describe('refusals from the button are shown', () => {
   const pressAndSee = async () => {
     world.calls.length = 0;
@@ -97,6 +94,31 @@ describe('refusals from the button are shown', () => {
     world.currentPage = 1;
     world.lasso = [...anchorStrokes(1, a), ...marks(1, a), {type: 500, userData: '', numInPage: 99}];
     expect(await pressAndSee()).toEqual({mode: 'message', message: MSG.anchorInkOnly, viewShown: true});
+  });
+  // Reference: the note as it was before the press.
+  const snapshot = (page: number) => JSON.stringify(world.note().pages[page]);
+  test('a spot lassoed exactly as it is: nothing to do, note unchanged (REQ-100, REQ-140)', async () => {
+    const a = await makeAnchor(1);
+    world.currentPage = 1;
+    world.lasso = [...anchorStrokes(1, a), ...marks(1, a)];
+    const before = snapshot(1);
+    expect(await pressAndSee()).toEqual({mode: 'message', message: MSG.nothingToDo, viewShown: true});
+    expect(snapshot(1)).toBe(before);
+  });
+  test("only a spot's ⊙ lassoed: nothing to do, note unchanged (REQ-100, REQ-140)", async () => {
+    const a = await makeAnchor(1);
+    world.currentPage = 1;
+    world.lasso = [...marks(1, a)];
+    const before = snapshot(1);
+    expect(await pressAndSee()).toEqual({mode: 'message', message: MSG.nothingToDo, viewShown: true});
+    expect(snapshot(1)).toBe(before);
+  });
+  test('part of a spot lassoed: Redefine still runs (REQ-100)', async () => {
+    const a = await makeAnchor(1);
+    world.currentPage = 1;
+    world.lasso = [anchorStrokes(1, a)[0], ...marks(1, a)];
+    await handleAnchorButton();
+    expect(anchorStrokes(1, a)).toHaveLength(1);
   });
   test('empty lasso', async () => {
     world.currentPage = 1;
