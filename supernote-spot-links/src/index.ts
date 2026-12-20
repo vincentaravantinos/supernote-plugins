@@ -299,7 +299,7 @@ async function runOp(op: AnchorOp, filePath: string, page: number, selection: an
   // linkThere: a pasted copy first becomes an anchor of its own (REQ-550).
   let anchorId = sel.inst.id;
   if (!sel.original) {
-    const r = await redefineAnchor(filePath, page, sel.inst.strokes, sel.inst, false);
+    const r = await redefineAnchor(filePath, page, sel.inst.content, sel.inst, false);
     if (r.message) return r.message;
     anchorId = r.id;
   }

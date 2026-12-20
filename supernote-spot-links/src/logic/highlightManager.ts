@@ -2,7 +2,7 @@ import {PixelRatio} from 'react-native';
 import {reloadNote} from './reload';
 import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
 import {LOG} from '../constants';
-import {strokesScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
+import {contentScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {showHighlight, cancelPending, setIdle, HighlightRect} from './pickerBridge';
 import type {Instance} from './anchors';
 
@@ -57,7 +57,7 @@ export function toOverlayRect(px: {left: number; top: number; right: number; bot
 // element: its position is textBox.textRect, screen px).
 async function anchorRect(filePath: string, inst: Instance): Promise<HighlightRect | null> {
   const pageSize = await getPageSizeOrDefault(filePath, inst.page);
-  const ink = await strokesScreenRect(inst.strokes, pageSize, 400); // 400 EMR margin
+  const ink = await contentScreenRect(inst.content, pageSize, 400); // 400 EMR margin
   if (!ink) return null;
   const m = inst.mark?.textBox?.textRect;
   const box = m ? {left: Math.min(ink.left, m.left), top: Math.min(ink.top, m.top), right: Math.max(ink.right, m.right), bottom: Math.max(ink.bottom, m.bottom)} : ink;

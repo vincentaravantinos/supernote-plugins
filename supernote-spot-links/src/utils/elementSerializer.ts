@@ -227,3 +227,55 @@ export async function strokesScreenRect(
 ): Promise<{left: number; top: number; right: number; bottom: number} | null> {
   return serializedScreenRect(await serializeStrokes(els), pageSize, padding);
 }
+
+type ScreenRect = {left: number; top: number; right: number; bottom: number};
+
+// The screen-px box of a text box or shape, or null (strokes and links have
+// none of their own: strokes go through their points, links follow them).
+function pxBoxOf(el: any): ScreenRect | null {
+  if (el?.type === ELEMENT_TYPES.TEXT && el.textBox?.textRect) return el.textBox.textRect;
+  const pts: any[] = el?.type === ELEMENT_TYPES.GEO ? (el.geometry?.points ?? []) : [];
+  if (pts.length === 0) return null;
+  return {
+    left: Math.min(...pts.map(q => q.x)), right: Math.max(...pts.map(q => q.x)),
+    top: Math.min(...pts.map(q => q.y)), bottom: Math.max(...pts.map(q => q.y)),
+  };
+}
+
+// CR-003: screen-px outline of a spot's content of any type — strokes from
+// their points (each at its own scale, B-077), text boxes and shapes from
+// their px boxes. `padding` in page-EMR units on every side, as for strokes.
+export async function contentScreenRect(els: any[], pageSize: PageSize, padding = 0): Promise<ScreenRect | null> {
+  const strokes = els.filter(e => e?.type === ELEMENT_TYPES.STROKE);
+  const boxes: ScreenRect[] = [];
+  const ink = strokes.length > 0 ? await strokesScreenRect(strokes, pageSize, padding) : null;
+  if (ink) boxes.push(ink);
+  const padPx = Math.round(padding * (pageSize.width - 1) / PointUtils.getRealMaxY(pageSize));
+  for (const el of els) {
+    const b = pxBoxOf(el);
+    if (b) boxes.push({left: b.left - padPx, top: b.top - padPx, right: b.right + padPx, bottom: b.bottom + padPx});
+  }
+  if (boxes.length === 0) return null;
+  return {
+    left: Math.max(0, Math.min(...boxes.map(b => b.left))), top: Math.max(0, Math.min(...boxes.map(b => b.top))),
+    right: Math.min(pageSize.width - 1, Math.max(...boxes.map(b => b.right))), bottom: Math.min(pageSize.height - 1, Math.max(...boxes.map(b => b.bottom))),
+  };
+}
+
+// CR-003 spike: modifyElements stores a stroke at the page's EMR scale
+// without rescaling its points — a stroke written at another scale then
+// moves. Rescale it in place first (same maths as buildStroke). No-op for
+// other types and for strokes already at page scale.
+export async function toPageScale(el: any, pageSize: PageSize): Promise<boolean> {
+  if (el?.type !== ELEMENT_TYPES.STROKE) return true;
+  const pmx = PointUtils.getRealMaxX(pageSize), pmy = PointUtils.getRealMaxY(pageSize);
+  if (!(el.maxX > 0 && el.maxY > 0) || (el.maxX === pmx && el.maxY === pmy)) return true;
+  const d = await serializeStroke(el);
+  if (!d || d.points.length === 0) return false;
+  const sx = pmx / el.maxX, sy = pmy / el.maxY;
+  const pts = d.points.map(p => ({x: Math.round(p.x * sx), y: Math.round(p.y * sy)}));
+  await el.stroke.points.setRange(0, pts.length, pts);
+  el.maxX = pmx;
+  el.maxY = pmy;
+  return true;
+}

@@ -43,6 +43,7 @@ function clone(el: any): any {
     c.stroke = {...el.stroke, points: accessor([...el.stroke.points._data]), pressures: accessor([...el.stroke.pressures._data])};
   }
   if (el.link) c.link = {...el.link, controlTrailNums: el.link.controlTrailNums ? [...el.link.controlTrailNums] : el.link.controlTrailNums};
+  if (el.geometry) c.geometry = {...el.geometry, points: (el.geometry.points ?? []).map((q: any) => ({...q}))};
   if (el.textBox) c.textBox = {...el.textBox, textRect: el.textBox.textRect ? {...el.textBox.textRect} : undefined};
   return c;
 }
@@ -136,6 +137,14 @@ export const world = {
     return n;
   },
 
+  // Test helpers: a text box / a shape (px), as the user draws them.
+  addText(page: number, rect: {left: number; top: number; right: number; bottom: number}, userData = ''): any {
+    return insert(this.currentFile, page, [{type: 500, userData, textBox: {textContentFull: 'text box', textRect: {...rect}}}])[0];
+  },
+  addGeo(page: number, points: Array<{x: number; y: number}>, userData = ''): any {
+    return insert(this.currentFile, page, [{type: 700, userData, geometry: {type: 'straightLine', points: points.map(q => ({...q}))}}])[0];
+  },
+
   // Test helper: put a stroke on a page directly (as if handwritten).
   // `scale` lets a test give it a foreign EMR scale (B-077).
   addStroke(page: number, points: Array<{x: number; y: number}>, userData = '', scale = PAGE_EMR): any {
@@ -214,14 +223,30 @@ export const PluginFileAPI = {
     world.writtenSinceRead.add(page);
     return ok();
   },
+  // MODELLED (CR-003 spike, 2026-12-20): a modified stroke is rewritten
+  // under a new number, stored at the page's EMR scale with its points as
+  // given (a foreign-scale stroke not rescaled first moves), and every link
+  // covering it follows the new number; text and geo keep their numbers.
   async modifyElements(path: string, page: number, els: any[]) {
     log(`modifyElements:${page}`);
     if (world.dropNextWrites > 0) { world.dropNextWrites--; return ok(); }
     const p = world.note(path).pages[page];
+    let top = p.reduce((m: number, e: any) => Math.max(m, e.numInPage), 0);
     for (const el of els) {
       const i = p.findIndex(e => e.numInPage === el.numInPage);
-      if (i >= 0) p[i] = clone({...el, pageNum: page});
+      if (i < 0) continue;
+      const m = clone({...el, pageNum: page});
+      if (m.type === 0) {
+        m.maxX = PAGE_EMR.maxX; m.maxY = PAGE_EMR.maxY;
+        m.numInPage = ++top;
+        for (const l of p) {
+          const c = l.link?.controlTrailNums;
+          if (c && c.includes(el.numInPage)) l.link.controlTrailNums = c.map((n: number) => (n === el.numInPage ? m.numInPage : n));
+        }
+      }
+      p[i] = m;
     }
+    world.writtenSinceRead.add(page);
     return ok();
   },
   async getPageSize(_path: string, _page: number) { log('getPageSize'); return ok({...DEFAULT_PAGE}); },

@@ -3,7 +3,7 @@
 // test/structure/anchor-button.test.ts).
 import {ELEMENT_TYPES} from '../constants';
 import {MSG} from './refusals';
-import {instanceCount, isAnchorElement} from './anchors';
+import {instanceCount, isContent} from './anchors';
 
 export type AnchorOp = 'create' | 'link' | 'redefine' | 'linkThere';
 
@@ -26,17 +26,18 @@ export type Classification =
 
 // `linkStarted`: a "Link to anchor" is waiting in this same note (REQ-110).
 // `unchanged`: the selection, ⊙ aside, is empty or exactly the spot's current
-// ink (anchors.ts isUnchanged) — no Redefine then (REQ-100).
+// content (anchors.ts isUnchanged) — no Redefine then (REQ-100).
 export function classify(selection: any[], linkStarted: boolean, unchanged = false): Classification {
   if (selection.length === 0) return {kind: 'refusal', message: MSG.noSelection};
   const instances = instanceCount(selection);
-  const handwritingOnly = selection.every(el => el?.type === ELEMENT_TYPES.STROKE || isAnchorElement(el));
   if (instances > 1) return {kind: 'refusal', message: MSG.oneAnchor};                       // REQ-120
   if (instances === 1) {
-    if (!handwritingOnly) return {kind: 'refusal', message: MSG.anchorInkOnly};              // REQ-130
     const ops = [...(unchanged ? [] : [option('redefine')]), ...(linkStarted ? [option('linkThere')] : [])]; // REQ-100/110
     if (ops.length === 0) return {kind: 'refusal', message: MSG.nothingToDo};                // REQ-140
     return {kind: 'ops', ops};
   }
-  return {kind: 'ops', ops: [...(handwritingOnly ? [option('create')] : []), option('link')]}; // REQ-080/090
+  // Handwriting only, linked or not: links and our padding dots ride along.
+  const content = selection.filter(isContent);
+  const handwritingOnly = content.length > 0 && content.every(el => el?.type === ELEMENT_TYPES.STROKE);
+  return {kind: 'ops', ops: [option('create'), ...(handwritingOnly ? [option('link')] : [])]}; // REQ-080/090
 }
