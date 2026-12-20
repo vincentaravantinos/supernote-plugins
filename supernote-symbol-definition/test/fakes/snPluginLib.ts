@@ -94,6 +94,12 @@ export const world = {
   // Next N createElement calls fail (INJECTED, not seen on-device: lets a
   // test make one copy fail to build — B-102).
   failNextCreates: 0,
+  // MODELLED (spot-links B-007 logcat, `shifted true`): the next N saves
+  // commit the lasso as moved — the lassoed elements shift 1 px and get new
+  // numbers (appended); the next inserts on that page reuse the freed
+  // numbers first.
+  shiftLassoOnNextSave: 0,
+  freedBySave: new Map<number, number[]>(),     // page -> numbers to reuse
 
   reset(): void {
     this.notes.clear();
@@ -122,6 +128,8 @@ export const world = {
     this.previewSelections = new Map<string, number[]>();
     this.failNextPreviews = 0;
     this.failNextCreates = 0;
+    this.shiftLassoOnNextSave = 0;
+    this.freedBySave = new Map<number, number[]>();
   },
 
   note(path?: string, pages = 3): Note {
@@ -150,8 +158,9 @@ export function insert(path: string, page: number, els: any[]): any[] {
   // numInPage: next free number on the page, never reused or renumbered
   // (assumption: B-077 logs showed links' controlTrailNums still matching
   // after erasing on the page).
+  const freed = world.freedBySave.get(page) ?? [];
   const out = els.map(el => {
-    const next = p.reduce((m, e) => Math.max(m, e.numInPage), 0) + 1;
+    const next = freed.shift() ?? p.reduce((m, e) => Math.max(m, e.numInPage), 0) + 1;
     const stored = clone({...el, numInPage: next, pageNum: page});
     p.push(stored);
     return clone(stored);
@@ -306,7 +315,27 @@ export const FileUtils = {
 };
 
 export const PluginNoteAPI = {
-  async saveCurrentNote() { log('saveCurrentNote'); world.unflushedDeletes.clear(); return ok(); },
+  async saveCurrentNote() {
+    log('saveCurrentNote');
+    world.unflushedDeletes.clear();
+    if (world.shiftLassoOnNextSave > 0 && world.lasso.length > 0) {
+      world.shiftLassoOnNextSave--;
+      const page = world.currentPage;
+      const p = world.note().pages[page];
+      const nums = world.lasso.map((e: any) => e.numInPage);
+      const moved = p.filter(e => nums.includes(e.numInPage));
+      world.note().pages[page] = p.filter(e => !nums.includes(e.numInPage));
+      let next = p.reduce((m, e) => Math.max(m, e.numInPage), 0);
+      for (const el of moved) {
+        const c = clone({...el, numInPage: ++next});
+        if (c.stroke) c.stroke.points._data = c.stroke.points._data.map((q: any) => ({x: q.x, y: q.y + 11}));
+        world.note().pages[page].push(c);
+      }
+      const freed = [...nums].sort((a, b) => a - b);
+      world.freedBySave.set(page, freed);
+    }
+    return ok();
+  },
 };
 
 export const PointUtils = {

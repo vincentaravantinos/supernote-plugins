@@ -34,3 +34,17 @@ test.each([
     expect(check).toBeLessThan(del);
   }
 });
+
+// B-105: the lasso's numbers go stale at the save before the write; the
+// originals are deleted only by numbers resolved after it.
+test.each([
+  'src/logic/defineAction.ts',
+  'src/logic/assignDefinitionAction.ts',
+  'src/logic/renameAction.ts',
+])('%s resolves the lassoed ink after its save, before deleting it', f => {
+  const src = read(f);
+  const save = src.indexOf('saveCurrentNote(');
+  const resolve = src.indexOf('resolveLassoAfterSave(');
+  expect(resolve).toBeGreaterThan(save);
+  expect(src).not.toMatch(/(strokes|newElements|contentStrokes)\.map\([^)]*\.numInPage/);
+});

@@ -10,7 +10,8 @@ import {
 import {RIGHT_EDGE_REFUSAL, INK_NOT_COPIED_REFUSAL, INK_KEPT_FAILURE} from './refusals';
 import {insertCopies} from './insertCopies';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
-import {resolveSymbolElementsOnPage, getElements} from './resolve';
+import {resolveSymbolElementsOnPage, resolveSymbolElementsOnPageChecked, getElements} from './resolve';
+import {resolveLassoAfterSave} from './lassoAfterSave';
 import {linkReferences} from './refLinks';
 import {shiftIntoPage} from '../utils/placement';
 import {invalidatePage} from './refRectCache';
@@ -60,11 +61,9 @@ export async function renameAction(
 
   // The old ink may be gone already (erase-first redefine); only if the ≝ is
   // gone too is the term really not here.
-  const allOldTagged = await resolveSymbolElementsOnPage(filePath, defPage, symbolId, ['def', 'defm', 'defmark', 'defline']);
-  const oldDefTagged  = allOldTagged.filter(t => t.tag.kind === 'def' || t.tag.kind === 'defm');
-  const oldMarkTagged = allOldTagged.filter(t => t.tag.kind === 'defmark');
-  const oldLineTagged = allOldTagged.filter(t => t.tag.kind === 'defline');
-  if (oldDefTagged.length === 0 && oldMarkTagged.length === 0) {
+  const termKinds: Array<'def' | 'defm' | 'defmark' | 'defline'> = ['def', 'defm', 'defmark', 'defline'];
+  const preSave = await resolveSymbolElementsOnPage(filePath, defPage, symbolId, termKinds);
+  if (!preSave.some(t => t.tag.kind === 'def' || t.tag.kind === 'defm' || t.tag.kind === 'defmark')) {
     return `Term not found on page ${defPage + 1} — it may have been deleted.`;
   }
 
@@ -74,6 +73,13 @@ export async function renameAction(
   // Dismiss the lasso and save before writing to the file.
   await PluginCommAPI.setLassoBoxState(2);
   await PluginNoteAPI.saveCurrentNote();
+  // B-105: the save may have renumbered the lassoed ink (old or new), so
+  // every number deleted below comes from after it.
+  const lassoed = await resolveLassoAfterSave(filePath, defPage, newElements, validNew);
+  if (!lassoed) return INK_KEPT_FAILURE; // nothing written yet
+  const oldTerm = await resolveSymbolElementsOnPageChecked(filePath, defPage, symbolId, termKinds);
+  if (!oldTerm.success) return INK_KEPT_FAILURE;
+  const allOldTagged = oldTerm.elements;
 
   const newDefEls: any[] = [];
   for (let i = 0; i < validNew.length; i++) {
@@ -101,11 +107,9 @@ export async function renameAction(
   if (!defLanded) return INK_KEPT_FAILURE;
 
   // Old strokes, ≝ and underline, plus the raw new strokes just copied.
-  const oldDefNums  = oldDefTagged.map(te => te.numInPage);
-  const oldMarkNums = oldMarkTagged.map(t => t.numInPage);
-  const oldLineNums = oldLineTagged.map(t => t.numInPage);
-  const newRawNums  = newElements.map((el: any) => el.numInPage as number);
-  await PluginFileAPI.deleteElements(filePath, defPage, [...oldDefNums, ...oldMarkNums, ...oldLineNums, ...newRawNums]);
+  // (Old ink kept in the lasso is in both lists.)
+  const toDelete = new Set([...allOldTagged.map(t => t.numInPage), ...lassoed.nums]);
+  await PluginFileAPI.deleteElements(filePath, defPage, [...toDelete]);
 
   // B-054: or a tap on the new ink misses. The loop below only covers pages
   // with references.

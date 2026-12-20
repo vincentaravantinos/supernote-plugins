@@ -11,6 +11,7 @@ import {insertCopies} from './insertCopies';
 import {upsertSymbol} from './symbolTable';
 import {invalidatePage} from './refRectCache';
 import {getElements} from './resolve';
+import {resolveLassoAfterSave} from './lassoAfterSave';
 
 function makeSymbolId(): string {
   return 'sym_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -50,6 +51,9 @@ export async function defineAction(
   // Dismiss the lasso and save before writing to the file.
   await PluginCommAPI.setLassoBoxState(2);
   await PluginNoteAPI.saveCurrentNote();
+  // B-105: the save may have renumbered the lassoed ink.
+  const lassoed = await resolveLassoAfterSave(filePath, page, strokes, validStrokes);
+  if (!lassoed) return INK_KEPT_FAILURE; // nothing written yet
 
   // First stroke = anchor (TD_DEF), the rest members.
   const newEls: any[] = [];
@@ -81,8 +85,7 @@ export async function defineAction(
     return INK_KEPT_FAILURE;
   }
 
-  const originalNums = strokes.map((e: any) => e.numInPage as number);
-  await PluginFileAPI.deleteElements(filePath, page, originalNums);
+  await PluginFileAPI.deleteElements(filePath, page, lassoed.nums);
 
   // B-054: or a tap on the new term misses until the page is re-read.
   invalidatePage(page);

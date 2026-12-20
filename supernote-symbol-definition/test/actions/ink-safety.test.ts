@@ -124,3 +124,65 @@ describe('one stroke cannot be read → refused, note unchanged', () => {
     expect(snapshot(1)).toBe(before);
   });
 });
+
+// B-105: the save before the write can commit the lasso as moved — the
+// lassoed ink gets new numbers and the copies reuse the old ones. The
+// originals must still be the ones deleted: the term ends up complete,
+// with no plain leftover of the lassoed ink.
+describe('save renumbers the lassoed ink', () => {
+  const {parseTag} = require('../../src/utils/tags');
+  const plain = (page: number) => world.note().pages[page].filter((e: any) => e.type === 0 && !e.userData);
+  const tagged = (page: number, id: string, kinds: string[]) =>
+    world.note().pages[page].filter((e: any) => { const t = parseTag(e.userData); return kinds.includes(t.kind) && t.id === id; });
+  const lasso = (els: any[]) => { world.lasso = els; world.shiftLassoOnNextSave = 1; return els; };
+
+  test('define', async () => {
+    const ink = writeInk(1, 3000, 3000);
+    world.currentPage = 1;
+    expect(await defineAction(world.currentFile, 1, lasso([ink]))).toBeNull();
+    const id = (await getOrCreateTable(world.currentFile)).symbols[0].id;
+    expect(tagged(1, id, ['def', 'defm'])).toHaveLength(1);
+    expect(plain(1)).toHaveLength(0);
+  });
+
+  test('redefine with new ink', async () => {
+    const id = await defineTerm(1, 3000, 3000);
+    const ink = writeInk(1, 6000, 3000);
+    world.currentPage = 1;
+    expect(await renameAction(world.currentFile, 1, id, lasso([ink]))).toBeNull();
+    expect(tagged(1, id, ['def', 'defm']).map(pointsOf)).toHaveLength(1);
+    expect(plain(1)).toHaveLength(0);
+  });
+
+  test('redefine keeping the old ink in the lasso', async () => {
+    const id = await defineTerm(1, 3000, 3000);
+    const old = tagged(1, id, ['def', 'defm']);
+    const ink = writeInk(1, 6000, 3000);
+    world.currentPage = 1;
+    expect(await renameAction(world.currentFile, 1, id, lasso([...old, ink]))).toBeNull();
+    expect(tagged(1, id, ['def', 'defm'])).toHaveLength(2);
+    expect(tagged(1, id, ['defmark'])).toHaveLength(1);
+    expect(plain(1)).toHaveLength(0);
+  });
+
+  test('assign definition, keeping earlier definition ink', async () => {
+    const id = await defineTerm(1, 3000, 3000);
+    world.currentPage = 1;
+    expect(await assignDefinitionAction(world.currentFile, 1, id, [writeInk(1, 6000, 3000)])).toBeNull();
+    const kept = tagged(1, id, ['defcontent']);
+    const ink = writeInk(1, 6000, 5000);
+    expect(await assignDefinitionAction(world.currentFile, 1, id, lasso([...kept, ink]))).toBeNull();
+    expect(tagged(1, id, ['defcontent'])).toHaveLength(2);
+    expect(plain(1)).toHaveLength(0);
+  });
+
+  test('lassoed ink no longer on the page after the save → refused, note unchanged', async () => {
+    const ink = writeInk(1, 3000, 3000);
+    world.note().pages[1] = world.note().pages[1].filter((e: any) => e.numInPage !== ink.numInPage);
+    world.currentPage = 1;
+    const before = snapshot(1);
+    expect(await defineAction(world.currentFile, 1, [ink])).toBeTruthy();
+    expect(snapshot(1)).toBe(before);
+    expect((await getOrCreateTable(world.currentFile)).symbols).toHaveLength(0);
+  });
+});
