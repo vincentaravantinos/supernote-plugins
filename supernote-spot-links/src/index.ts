@@ -6,7 +6,7 @@ import {navigateTo, spotlightAnchor, preemptPending, jumpToPageAndWait} from './
 import {hitTest, hitTestMark, MarkHit, ensurePageLoaded, invalidatePage, invalidateAll} from './logic/tapCache';
 import {ensureNotePermission, hasPermissions} from './logic/permissions';
 import {classify, AnchorOp} from './logic/anchorOperations';
-import {anchorIdOf, findAnchor, instanceOfSelection, instancesOnPage, isOriginalHere, sameInstance, Instance} from './logic/anchors';
+import {anchorIdOf, findAnchor, instanceOfSelection, instancesOnPage, isOriginalHere, isUnchanged, sameInstance, Instance} from './logic/anchors';
 import {createAnchor, redefineAnchor, healMark} from './logic/anchorActions';
 import {startLink, linkThere, linkStartedIn, writeLink} from './logic/linkActions';
 import {getElements} from './logic/resolve';
@@ -226,7 +226,18 @@ async function selectedInstance(filePath: string, page: number, selection: any[]
   return {inst, original};
 }
 
-// REQ-010–130: one button; the selection decides which operations apply.
+// REQ-100: the lassoed spot as it is (or only its ⊙)? A failed read says no,
+// so Redefine is offered as before rather than a wrong "nothing to do".
+async function selectionUnchanged(filePath: string, page: number, selection: any[]): Promise<boolean> {
+  const id = selection.map(anchorIdOf).find(Boolean);
+  if (!id) return false;
+  const res: any = await getElements(filePath, page);
+  if (!res?.success) return false;
+  const inst = instanceOfSelection(await instancesOnPage(filePath, page, res.result ?? [], id), selection);
+  return !!inst && isUnchanged(inst, selection);
+}
+
+// REQ-010–140: one button; the selection decides which operations apply.
 // The message is shown after the cleanup, whichever way the body exits —
 // a `return` inside the try used to skip it (B-003).
 export async function handleAnchorButton(): Promise<void> {
@@ -266,7 +277,7 @@ async function anchorButtonBody(view: ViewState): Promise<string | null> {
   const selection: any[] = selRes?.success ? (selRes.result ?? []) : [];
   console.log(`${LOG} Anchor page=${page} elements=${selection.length} build=${BUILD_TAG}`);
 
-  const c = classify(selection, linkStartedIn(filePath));
+  const c = classify(selection, linkStartedIn(filePath), await selectionUnchanged(filePath, page, selection));
   if (c.kind === 'refusal') return c.message;
   let op: AnchorOp | null = c.ops[0].op;
   if (c.ops.length > 1) {                                      // REQ-020–050

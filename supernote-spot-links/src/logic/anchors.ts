@@ -173,3 +173,11 @@ export function instanceOfSelection(insts: Instance[], selection: any[]): Instan
 
 export const sameInstance = (a: Instance, b: Instance) =>
   a.id === b.id && a.page === b.page && nums(a.strokes).some(n => nums(b.strokes).includes(n));
+
+// REQ-100: the selection, its ⊙ aside, is empty or exactly `inst`'s own
+// strokes. Numbers compared as read before any save (SDK_DOC: a save with a
+// lasso open can renumber it).
+export function isUnchanged(inst: Instance, selection: any[]): boolean {
+  const rest = nums(selection.filter(el => el !== inst.mark && el?.numInPage !== inst.mark?.numInPage));
+  return rest.length === 0 || sameSet(rest, nums(inst.strokes));
+}

@@ -67,16 +67,12 @@ last_result:
 ```yaml
 id: TC-004
 title: Create a spot
-traces_to: [REQ-020, REQ-040, REQ-100, REQ-200, REQ-210]
+traces_to: [REQ-040, REQ-200, REQ-210]
 steps:
   - do: Lasso S, press "Spot" and choose "Create spot".
     expect:
       - A ⊙ marker sits right of S, vertically centered on it, fully visible.
       - S itself is still on the page.
-  - do: Lasso S with its ⊙ and press "Spot".
-    expect:
-      - No pop-up shows (the only operation, "Redefine spot", runs directly).
-      - S still has exactly one ⊙, right of it.
 last_result:
   date: null
   checks: null
@@ -88,12 +84,23 @@ last_result:
 id: TC-021
 title: Lassoing a spot as it is, or only its ⊙, says there is nothing to do
 traces_to: [REQ-100, REQ-140]
-outline: |
-  With spot S made and no link started: lasso exactly S with its ⊙, then
-  only S's ⊙, pressing Spot each time. Each time a message says there is
-  nothing to do, with no pop-up, and S is unchanged (one ⊙, same place).
-  The direct "Link there" when a link is started (REQ-110) is observed in
-  TC-007. Flag: TC-004 step 2 checks the same lasso today; it moves here.
+steps:
+  - Note where S's ⊙ sits (e.g. mark the spot just above it with a small dot).
+  - do: Lasso S with its ⊙ and press "Spot".
+    expect:
+      - No pop-up shows.
+      - A message says there is nothing to do.
+  - do: Close the message.
+    expect: S still has exactly one ⊙, at the marked place.
+  - do: Lasso only S's ⊙ (none of S's ink) and press "Spot".
+    expect:
+      - No pop-up shows.
+      - A message says there is nothing to do.
+  - do: Close the message and erase the dot.
+    expect: S still has exactly one ⊙, right of it.
+last_result:
+  date: null
+  checks: null
 ```
 
 ### TC-018 — Tap the ⊙ to see the spot
@@ -206,7 +213,7 @@ last_result:
 ```yaml
 id: TC-007
 title: Link to spot, then Link there
-traces_to: [REQ-110, REQ-400, REQ-410, REQ-420]
+traces_to: [REQ-020, REQ-110, REQ-400, REQ-410, REQ-420]
 steps:
   - On page 2, write a short word — this is L.
   - do: Lasso L, press "Spot" and choose "Link to spot".
@@ -214,8 +221,8 @@ steps:
       "Link there".
   - Close the message and go to page 1.
   - do: Lasso S with its ⊙ and press "Spot".
-    expect: The pop-up offers "Redefine spot" and "Link there".
-  - Choose "Link there" and go to page 2.
+    expect: No pop-up shows ("Link there" runs directly).
+  - Go to page 2.
   - do: Look at L.
     expect: L is marked as a link (underlined), and the underline reaches the
       end of L.
@@ -256,14 +263,14 @@ steps:
   - On page 2, write a short word M below L.
   - Lasso M, press "Spot", choose "Link to spot" and close the message.
   - Lasso L, press "Spot", choose "Link to spot" and close the message.
-  - On page 3, lasso T with its ⊙, press "Spot" and choose "Link there".
+  - On page 3, lasso T with its ⊙, press "Spot" (choose "Link there" if asked).
   - do: Go to page 2 and look at M.
     expect: M is not underlined.
   - do: Finger-tap L.
     expect: Page 3 opens with the spotlight on T.
   - Dismiss the spotlight. Go to page 2, lasso L, press "Spot", choose
     "Link to spot" and close the message.
-  - On page 1, lasso S with its ⊙, press "Spot" and choose "Link there".
+  - On page 1, lasso S with its ⊙, press "Spot" (choose "Link there" if asked).
   - do: Go to page 2 and finger-tap L.
     expect: Page 1 opens with the spotlight on S (not T).
   - Dismiss the spotlight.
@@ -281,7 +288,7 @@ traces_to: [REQ-090, REQ-440, REQ-450]
 steps:
   - On page 2, lasso M, press "Spot", choose "Link to spot", close the
     message, then erase M.
-  - do: On page 1, lasso S with its ⊙, press "Spot" and choose "Link there".
+  - do: On page 1, lasso S with its ⊙, press "Spot" (choose "Link there" if asked).
     expect:
       - A message says the ink chosen for the link is no longer there.
       - On page 2, L is still a link (tap it to check it opens page 1, then
@@ -333,14 +340,14 @@ traces_to: [REQ-540, REQ-550]
 steps:
   - On page 3 (L's page), write a short word N. Lasso it, press "Spot", choose
     "Link to spot" and close the message. On page 4, lasso T with its ⊙, press
-    "Spot" and choose "Link there".
+    "Spot" (choose "Link there" if asked).
   - On page 4, lasso T with its ⊙, copy, go to page 5 and paste. Mark the
     pasted copy with a small dot next to it.
   - do: Go to page 3 and finger-tap N.
     expect: Page 4 opens with the spotlight on T (not the copy on page 5).
   - Dismiss the spotlight. On page 3, write a short word P. Lasso it, press
     "Spot", choose "Link to spot" and close the message.
-  - On page 5, lasso the copy with its ⊙, press "Spot" and choose "Link there".
+  - On page 5, lasso the copy with its ⊙, press "Spot" (choose "Link there" if asked).
   - do: Go to page 3 and finger-tap P.
     expect: Page 5 opens with the spotlight on the copy.
   - do: Dismiss it, then finger-tap N.
@@ -428,10 +435,12 @@ steps:
   - do: As the first thing, go to page 3 and finger-tap L.
     expect: Page 4 of the copy opens with the spotlight on S; no "no longer
       exists" message.
-  - do: Dismiss it, lasso S with its ⊙ and press "Spot".
+  - Dismiss it. Write a short word right of S's ⊙.
+  - do: Lasso S, its ⊙ and the new word, press "Spot" (choose "Redefine spot" if
+      asked).
     expect:
-      - No pop-up shows.
-      - S still has exactly one ⊙, right of it.
+      - One ⊙ sits right of the new word.
+      - The old ⊙ is gone.
 last_result:
   date: null
   checks: null
