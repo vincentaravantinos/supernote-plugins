@@ -9,3 +9,8 @@
   and when the spot is redefined; a pasted copy becomes a spot of its
   own.
 - Shrinking a spot no longer deletes nearby handwriting or leaves a second ⊙.
+- Lassoing a spot as it is, or only its ⊙, now says "Nothing to do here."
+  instead of redefining it or showing a read error. With a link started,
+  "Link there" then runs straight away.
+- Tapping a link right after a spotlight or a page change opens it at
+  once, instead of only after the next touch.

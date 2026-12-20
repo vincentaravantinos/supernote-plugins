@@ -32,3 +32,15 @@ test('anchor with non-handwriting refused (REQ-130)', () => {
 test('empty selection', () => {
   expect(ops(classify([], false))).toBe(MSG.noSelection);
 });
+
+// REQ-100/110/140: a spot lassoed as it is (or only its ⊙) offers no Redefine.
+test('unchanged spot, no link started: nothing to do (REQ-100, REQ-140)', () => {
+  expect(ops(classify([stroke('SL_A:a1'), mark('a1')], false, true))).toBe(MSG.nothingToDo);
+  expect(ops(classify([mark('a1')], false, true))).toBe(MSG.nothingToDo);
+});
+test('unchanged spot with a link started: only Link there, run directly (REQ-110, REQ-020)', () => {
+  expect(ops(classify([stroke('SL_A:a1'), mark('a1')], true, true))).toEqual(['linkThere']);
+});
+test('changed spot: Redefine as before', () => {
+  expect(ops(classify([stroke('SL_A:a1'), stroke()], false, false))).toEqual(['redefine']);
+});

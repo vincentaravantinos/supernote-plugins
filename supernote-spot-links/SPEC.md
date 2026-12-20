@@ -44,13 +44,16 @@ lassoed.
 - **REQ-090**: A selection of handwriting only (linked or not), with
   no spot in it, applies "Link to spot".
 - **REQ-100**: A selection that includes a spot — its ⊙ marker or
-  its own content — applies "Redefine spot".
+  its own content — applies "Redefine spot", unless, ⊙ marker aside, it
+  is empty or exactly the spot's current ink.
 - **REQ-110**: If a link has been started in the same note ("Link to
-  spot") and not yet completed, such a selection also applies "Link
-  there".
+  spot") and not yet completed, a selection that includes a spot
+  applies "Link there".
 - **REQ-120**: A selection that includes more than one spot is
   refused, with a message asking the user to lasso one spot at a
   time.
+- **REQ-140**: Pressing Spot on a selection that no operation applies
+  to shows a message saying there is nothing to do.
 
 ## Create a spot
 
