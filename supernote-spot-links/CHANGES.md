@@ -12,3 +12,5 @@
 - Lassoing a spot as it is, or only its ⊙, now says "Nothing to do here."
   instead of redefining it or showing a read error. With a link started,
   "Link there" then runs straight away.
+- Tapping a link right after a spotlight or a page change opens it at
+  once, instead of only after the next touch.

@@ -266,6 +266,10 @@ steps:
     expect:
       - The spotlight goes away.
       - No mark is left where the pen tapped.
+  - Go back to page 2. Wait about 10 seconds without touching the screen.
+  - do: Finger-tap L once, then don't touch the screen.
+    expect: Within about a second, with no extra touch, page 1 opens with the spotlight on S.
+  - Tap anywhere with the pen to close the spotlight.
 last_result:
   date: null
   checks: null

@@ -19,3 +19,5 @@
 | [B-007](BUGS/B-007.md) | Bug | Fixed | Shrinking a spot deletes nearby ink |
 | [CR-002](CRS/CR-002.md) | CR | Done | Lassoing an unchanged spot says there's nothing to do |
 | [B-008](BUGS/B-008.md) | Bug | Fixed | Lassoing only a spot's marker gives a read error (by CR-002) |
+| [B-002](BUGS/B-002.md) | Bug | Fixed | First tap after a spotlight held until the next touch |
+| [B-001](BUGS/B-001.md) | Bug | Not reproduced | A new link written from another page isn't drawn until the page redraws |
