@@ -5,7 +5,8 @@ import {PluginCommAPI, PluginFileAPI, PluginNoteAPI} from 'sn-plugin-lib';
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {getElements} from './resolve';
 import {reloadNote} from './reload';
-import {serializeStroke} from '../utils/elementSerializer';
+import {serializeStroke, getPageSizeOrDefault} from '../utils/elementSerializer';
+import {PointUtils} from 'sn-plugin-lib';
 
 const S = `${LOG} [SPIKE]`;
 const TYPE: Record<number, string> = {
@@ -51,7 +52,31 @@ async function readBack(filePath: string, page: number, num: number): Promise<an
   return r?.success ? r.result : null;
 }
 
+// A stroke's own EMR scale (maxX/maxY) can differ from the page's; modify
+// writes it back at page scale without rescaling, so the stroke moves.
+// Rescale its points to the page first (as buildStroke does).
+async function toPageScale(filePath: string, page: number, el: any): Promise<void> {
+  if (el?.type !== ELEMENT_TYPES.STROKE) return;
+  const ps = await getPageSizeOrDefault(filePath, page);
+  const pmx = PointUtils.getRealMaxX(ps), pmy = PointUtils.getRealMaxY(ps);
+  const d = await serializeStroke(el);
+  console.log(`${S} scale stroke num=${el.numInPage} own=${el.maxX}x${el.maxY} page=${pmx}x${pmy} p0=${JSON.stringify(d?.points[0])}`);
+  if (!d || !(el.maxX > 0 && el.maxY > 0) || (el.maxX === pmx && el.maxY === pmy)) return;
+  const sx = pmx / el.maxX, sy = pmy / el.maxY;
+  const pts = d.points.map(p => ({x: Math.round(p.x * sx), y: Math.round(p.y * sy)}));
+  await el.stroke.points.setRange(0, pts.length, pts);
+  el.maxX = pmx; el.maxY = pmy;
+}
+
+async function logAfter(filePath: string, page: number, num: number): Promise<void> {
+  const back = await readBack(filePath, page, num);
+  if (back?.type !== ELEMENT_TYPES.STROKE) return;
+  const d = await serializeStroke(back);
+  console.log(`${S} after stroke num=${num} own=${back.maxX}x${back.maxY} p0=${JSON.stringify(d?.points[0])}`);
+}
+
 async function tagOne(filePath: string, page: number, el: any, tag: string): Promise<boolean> {
+  await toPageScale(filePath, page, el);
   el.userData = tag;
   el.pageNum = page;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -61,7 +86,7 @@ async function tagOne(filePath: string, page: number, el: any, tag: string): Pro
     for (let r = 0; r < 3; r++) {
       await reloadNote();
       const back = await readBack(filePath, page, el.numInPage);
-      if (back?.userData === tag) return true;
+      if (back?.userData === tag) { await logAfter(filePath, page, el.numInPage); return true; }
       console.log(`${S} readback ${tname(el)} num=${el.numInPage} got=${ud(back)}`);
     }
   }
