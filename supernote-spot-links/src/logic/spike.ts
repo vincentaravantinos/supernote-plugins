@@ -1,0 +1,113 @@
+// [CR-003 SPIKE] Throwaway: does userData set by modifyElements stick on
+// every element type, survive restart / cut+paste / copy+paste, and can a
+// plugin see another plugin's userData? Remove before implementing.
+import {PluginCommAPI, PluginFileAPI, PluginNoteAPI} from 'sn-plugin-lib';
+import {LOG, ELEMENT_TYPES} from '../constants';
+import {getElements} from './resolve';
+import {reloadNote} from './reload';
+
+const S = `${LOG} [SPIKE]`;
+const TYPE: Record<number, string> = {
+  [ELEMENT_TYPES.STROKE]: 'stroke', [ELEMENT_TYPES.PICTURE]: 'picture',
+  [ELEMENT_TYPES.TEXT]: 'text', [ELEMENT_TYPES.LINK]: 'link', [ELEMENT_TYPES.GEO]: 'geo',
+};
+const tname = (el: any) => TYPE[el?.type] ?? `type${el?.type}`;
+const ud = (el: any) => ('userData' in (el ?? {}) ? JSON.stringify(el.userData) : '<absent>');
+
+// Everything but what changes on a move/re-read; position-free for strokes.
+function fingerprint(el: any): string {
+  if (el?.type === ELEMENT_TYPES.STROKE) {
+    const pts: any[] = el.stroke?.points ?? el.points ?? [];
+    const p0 = pts[0] ?? {x: 0, y: 0};
+    return `stroke:${pts.length}:` + pts.slice(0, 8).map((p: any) => `${p.x - p0.x},${p.y - p0.y}`).join(';');
+  }
+  const skip = new Set(['numInPage', 'uuid', 'userData', 'pageNum', 'textRect', 'rect', 'points', 'x', 'y']);
+  const strip = (v: any): any => (v && typeof v === 'object' && !Array.isArray(v))
+    ? Object.fromEntries(Object.entries(v).filter(([k]) => !skip.has(k)).map(([k, w]) => [k, strip(w)]))
+    : v;
+  return `${tname(el)}:` + JSON.stringify(strip(el));
+}
+
+function dump(where: string, el: any): void {
+  const extra: any = {};
+  for (const k of Object.keys(el ?? {})) {
+    if (['stroke', 'points', 'pressures'].includes(k)) continue;
+    extra[k] = el[k];
+  }
+  console.log(`${S} ${where} ${tname(el)} num=${el?.numInPage} userData=${ud(el)} keys=${Object.keys(el ?? {}).join(',')}`);
+  if (el?.type !== ELEMENT_TYPES.STROKE) console.log(`${S} ${where} ${tname(el)} num=${el?.numInPage} full=${JSON.stringify(extra).slice(0, 1500)}`);
+}
+
+async function readBack(filePath: string, page: number, num: number): Promise<any> {
+  const r: any = await PluginFileAPI.getElement(filePath, page, num);
+  return r?.success ? r.result : null;
+}
+
+async function tagOne(filePath: string, page: number, el: any, tag: string): Promise<boolean> {
+  el.userData = tag;
+  el.pageNum = page;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res: any = await PluginFileAPI.modifyElements(filePath, page, [el]);
+    console.log(`${S} modify ${tname(el)} num=${el.numInPage} attempt=${attempt} res=${JSON.stringify(res)}`);
+    if (!res?.success) return false;
+    for (let r = 0; r < 3; r++) {
+      await reloadNote();
+      const back = await readBack(filePath, page, el.numInPage);
+      if (back?.userData === tag) return true;
+      console.log(`${S} readback ${tname(el)} num=${el.numInPage} got=${ud(back)}`);
+    }
+  }
+  return false;
+}
+
+export async function runSpike(filePath: string, page: number, selection: any[]): Promise<string> {
+  console.log(`${S} ===== page=${page} lassoed=${selection.length}`);
+  selection.forEach(el => dump('lasso', el));
+  const alreadyTagged = selection.length > 0 && selection.every(el => typeof el?.userData === 'string' && el.userData.startsWith('SPIKE:'));
+
+  await PluginCommAPI.setLassoBoxState(2);
+  await PluginNoteAPI.saveCurrentNote();
+  const res: any = await getElements(filePath, page);
+  const page_: any[] = res?.success ? (res.result ?? []) : [];
+  console.log(`${S} page read success=${!!res?.success} elements=${page_.length} types=${page_.map(tname).join(',')}`);
+  page_.forEach(el => dump('page', el));
+
+  // Resolve each lassoed element after the save: by number, and by fingerprint.
+  const resolved: any[] = [];
+  for (const el of selection) {
+    const byNum = page_.filter(p => p.numInPage === el.numInPage && p.type === el.type);
+    const byFp = page_.filter(p => fingerprint(p) === fingerprint(el));
+    console.log(`${S} resolve ${tname(el)} lassoNum=${el.numInPage} byNum=${byNum.map(p => p.numInPage)} byFingerprint=${byFp.map(p => p.numInPage)}`);
+    if (byFp.length === 1) resolved.push(byFp[0]);
+    else if (byNum.length === 1) resolved.push(byNum[0]);
+  }
+
+  const summary: string[] = [];
+  const count = (els: any[]) => {
+    const m = new Map<string, number>();
+    els.forEach(e => m.set(tname(e), (m.get(tname(e)) ?? 0) + 1));
+    return [...m].map(([k, v]) => `${k} ${v}`).join(', ') || 'none';
+  };
+  summary.push(`Lassoed: ${count(selection)}. Resolved after save: ${resolved.length}/${selection.length}.`);
+
+  if (alreadyTagged) {
+    summary.push('Read only (already tagged): ' + resolved.map(e => `${tname(e)} #${e.numInPage}=${e.userData}`).join('; '));
+  } else {
+    const foreign = resolved.filter(e => e.userData && !String(e.userData).startsWith('SPIKE:'));
+    if (foreign.length) summary.push('Other data seen, left alone: ' + foreign.map(e => `${tname(e)}=${String(e.userData).slice(0, 20)}`).join('; '));
+    let ok = 0;
+    const stamp = Date.now().toString(36);
+    const todo = resolved.filter(e => !foreign.includes(e));
+    // Links last and alone (a link and its strokes can't share a call).
+    todo.sort((a, b) => (a.type === ELEMENT_TYPES.LINK ? 1 : 0) - (b.type === ELEMENT_TYPES.LINK ? 1 : 0));
+    const failed: string[] = [];
+    for (const e of todo) {
+      if (await tagOne(filePath, page, e, `SPIKE:${stamp}:${tname(e)}:${e.numInPage}`)) ok++;
+      else failed.push(`${tname(e)} #${e.numInPage}`);
+    }
+    summary.push(`Tagged ${ok}/${todo.length}.` + (failed.length ? ` Failed: ${failed.join(', ')}.` : ''));
+  }
+  const msg = summary.join('\n');
+  console.log(`${S} RESULT ${msg.replace(/\n/g, ' | ')}`);
+  return msg;
+}

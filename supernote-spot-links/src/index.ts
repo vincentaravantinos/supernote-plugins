@@ -11,6 +11,7 @@ import {createAnchor, redefineAnchor, healMark} from './logic/anchorActions';
 import {startLink, linkThere, linkStartedIn, writeLink} from './logic/linkActions';
 import {getElements} from './logic/resolve';
 import {MSG} from './logic/refusals';
+import {runSpike} from './logic/spike'; // [CR-003 SPIKE]
 
 // Messages use the plugin's own view, never a native dialog: a pen tap on a
 // native OK button leaves ink on the page (B-026/B-036). `viewAlreadyOpen`:
@@ -265,6 +266,7 @@ async function anchorButtonBody(view: ViewState): Promise<string | null> {
   const selRes: any = await PluginCommAPI.getLassoElements();
   const selection: any[] = selRes?.success ? (selRes.result ?? []) : [];
   console.log(`${LOG} Anchor page=${page} elements=${selection.length} build=${BUILD_TAG}`);
+  if ((globalThis as any).__noSpike !== true) return runSpike(filePath, page, selection); // [CR-003 SPIKE] every press runs the spike
 
   const c = classify(selection, linkStartedIn(filePath));
   if (c.kind === 'refusal') return c.message;
