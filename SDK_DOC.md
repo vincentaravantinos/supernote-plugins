@@ -28,7 +28,10 @@ confirmed here.
   - Never re-insert just because a re-read looked stale (see 2).
 - **Read-back is a snapshot.** Lassoed elements (`getLassoElements`) have
   stale position/`numInPage`/`uuid` — re-resolve from `getElements` by
-  your own `userData` id. `PEN_UP`'s `numInPage` is a session counter —
+  your own `userData` id. Plain ink has no id: after your save, find it
+  by shape (same points, one common offset) — a dragged lasso, or the
+  save itself, can move and renumber it, and inserts reuse the freed
+  numbers. `PEN_UP`'s `numInPage` is a session counter —
   match by uuid.
 - **`insertElements` doesn't round-trip** a read-back element — a
   delete+reinsert shifts it.

@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Fixed
+- Defining, redefining or assigning a definition right after dragging the
+  lasso now uses the ink where you dropped it. Before, the term could end
+  up with its ≝ and underline but none of its ink. If the plugin can't
+  find the dragged ink, it tells you to lasso it again and changes
+  nothing.
 - Defining, redefining or assigning a definition no longer risks losing
   your handwriting: the original ink is removed only once its copy is
   safely on the page. If that can't be confirmed, your ink is kept and a
