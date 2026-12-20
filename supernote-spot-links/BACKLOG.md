@@ -5,7 +5,7 @@
 | ID                      | Type | Status    | Summary                                                        |
 |-------------------------|------|-----------|----------------------------------------------------------------|
 | [B-006](BUGS/B-006.md)  | Bug  | Parked    | Spot with linked ink refused as not handwriting                |
-| [B-008](BUGS/B-008.md)  | Bug  | Pending   | Lassoing only a spot's marker gives a read error               |
+| [B-008](BUGS/B-008.md)  | Bug  | Parked    | Lassoing only a spot's marker gives a read error               |
 
 ---
 
