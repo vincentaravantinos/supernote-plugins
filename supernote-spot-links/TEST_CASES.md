@@ -99,8 +99,20 @@ steps:
   - do: Close the message and erase the dot.
     expect: S still has exactly one ⊙, right of it.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-20
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-018 — Tap the ⊙ to see the spot
@@ -227,8 +239,14 @@ steps:
     expect: L is marked as a link (underlined), and the underline reaches the
       end of L.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-20
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-010 — Follow a link
