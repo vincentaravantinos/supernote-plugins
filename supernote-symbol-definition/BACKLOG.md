@@ -28,6 +28,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [B-105](BUGS/B-105.md)  | Bug  | Fixed  | Define/redefine/assign could delete the new copies instead of the lassoed ink (moved/renumbered lasso) |
 | [B-102](BUGS/B-102.md)  | Bug  | Fixed  | Define/redefine/assign delete the original ink without checking the copy landed (data loss) |
 | [CR-074](CRS/CR-074.md) | CR   | Done   | Make TC-025's busy check testable (automated test for REQ-103) |
 | [CR-073](CRS/CR-073.md) | CR   | Done   | Post-release tech-debt cleanup (reapply 40f92bb, duplication audit, drop INTERNET permission) |
