@@ -28,7 +28,14 @@ confirmed here.
   - Never re-insert just because a re-read looked stale (see 2).
 - **Read-back is a snapshot.** Lassoed elements (`getLassoElements`) have
   stale position/`numInPage`/`uuid` — re-resolve from `getElements` by
-  your own `userData` id. `PEN_UP`'s `numInPage` is a session counter —
+  your own `userData` id.
+- **Saving with a lasso open can renumber it.** `saveCurrentNote()` after
+  `setLassoBoxState(2)` may commit the lasso as moved: the lassoed
+  elements come back under new `numInPage`s, ~1 px off, and the next
+  insert reuses the freed numbers. Deleting by numbers read before that
+  save hits the wrong elements. Read the lassoed points before closing the
+  lasso, re-read the page after the save, match by tag + shape, and delete
+  only numbers from that read. `PEN_UP`'s `numInPage` is a session counter —
   match by uuid.
 - **`uuid` is not an identity.** Every lasso read hands out new uuids,
   even for strokes nobody touched. To recognise a stroke later, use its
@@ -139,6 +146,8 @@ are compatibility-only — this section then no longer applies (but see 9).
   (~35 px, survives save + reload) and then escape a lasso drawn around
   its points. Check the selection; don't retry hoping it clears.
 - On Manta, `deleteLassoElements` can report success without deleting.
+- **A lasso of linked handwriting also returns its link** (type 600)
+  next to the strokes. Checking "strokes only"? Skip link elements first.
 - **Only the lasso pipeline is undoable**, and it isn't gated by file
   permissions (see 8). `PluginFileAPI` writes are never in undo.
 - `recognizeElements(elements, pageSize)` → plain text, ~2.4 s per word.

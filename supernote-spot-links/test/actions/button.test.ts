@@ -73,3 +73,34 @@ test('Link to anchor shows its guidance (REQ-400)', async () => {
   dismissMessage();
   await p;
 });
+
+// Refusals decided before any pop-up opens must still be shown (REQ-120/130).
+describe('refusals from the button are shown', () => {
+  const pressAndSee = async () => {
+    world.calls.length = 0;
+    const p = handleAnchorButton();
+    await until(() => getPickerState().mode === 'message');
+    const shown = {mode: getPickerState().mode, message: getPickerState().message, viewShown: world.calls.includes('showPluginView')};
+    dismissMessage();
+    await p;
+    return shown;
+  };
+  test('two spots lassoed (REQ-120)', async () => {
+    const a = await makeAnchor(1);
+    const b = await makeAnchor(1, 6000, 6000);
+    world.currentPage = 1;
+    world.lasso = [...anchorStrokes(1, a), ...marks(1, a), ...anchorStrokes(1, b), ...marks(1, b)];
+    expect(await pressAndSee()).toEqual({mode: 'message', message: MSG.oneAnchor, viewShown: true});
+  });
+  test('a spot with a text box (REQ-130)', async () => {
+    const a = await makeAnchor(1);
+    world.currentPage = 1;
+    world.lasso = [...anchorStrokes(1, a), ...marks(1, a), {type: 500, userData: '', numInPage: 99}];
+    expect(await pressAndSee()).toEqual({mode: 'message', message: MSG.anchorInkOnly, viewShown: true});
+  });
+  test('empty lasso', async () => {
+    world.currentPage = 1;
+    world.lasso = [];
+    expect(await pressAndSee()).toEqual({mode: 'message', message: MSG.noSelection, viewShown: true});
+  });
+});

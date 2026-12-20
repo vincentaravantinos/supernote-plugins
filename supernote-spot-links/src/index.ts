@@ -227,6 +227,8 @@ async function selectedInstance(filePath: string, page: number, selection: any[]
 }
 
 // REQ-010–130: one button; the selection decides which operations apply.
+// The message is shown after the cleanup, whichever way the body exits —
+// a `return` inside the try used to skip it (B-003).
 export async function handleAnchorButton(): Promise<void> {
   noteButtonPress();
   cleanupOrphanedPicker();
@@ -237,26 +239,7 @@ export async function handleAnchorButton(): Promise<void> {
   const view: ViewState = {shown: false};
   let resultMessage: string | null = null;
   try {
-    if (!(await ensureNotePermission())) return;               // REQ-800/810
-    const [pathRes, pageRes]: any[] = await Promise.all([PluginCommAPI.getCurrentFilePath(), PluginCommAPI.getCurrentPageNum()]);
-    if (!pathRes?.success || !pageRes?.success) { resultMessage = MSG.failed; return; }
-    const filePath: string = pathRes.result;
-    const page: number = pageRes.result;
-    const selRes: any = await PluginCommAPI.getLassoElements();
-    const selection: any[] = selRes?.success ? (selRes.result ?? []) : [];
-    console.log(`${LOG} Anchor page=${page} elements=${selection.length} build=${BUILD_TAG}`);
-
-    const c = classify(selection, linkStartedIn(filePath));
-    if (c.kind === 'refusal') { resultMessage = c.message; return; }
-    let op: AnchorOp | null = c.ops[0].op;
-    if (c.ops.length > 1) {                                    // REQ-020–050
-      await ensureView(view);
-      op = await openChoice(c.ops);
-      if (!op) return;
-    }
-    showBusy();
-    await ensureView(view);
-    resultMessage = await runOp(op, filePath, page, selection);
+    resultMessage = await anchorButtonBody(view);
   } catch (e) {
     console.error(`${LOG} handleAnchorButton error`, e);
     resultMessage = MSG.failed;
@@ -270,6 +253,30 @@ export async function handleAnchorButton(): Promise<void> {
     }
   }
   if (resultMessage) await showResultMessage(resultMessage, view.shown);
+}
+
+// The message to show, or null for none (permission cancelled: REQ-810).
+async function anchorButtonBody(view: ViewState): Promise<string | null> {
+  if (!(await ensureNotePermission())) return null;            // REQ-800/810
+  const [pathRes, pageRes]: any[] = await Promise.all([PluginCommAPI.getCurrentFilePath(), PluginCommAPI.getCurrentPageNum()]);
+  if (!pathRes?.success || !pageRes?.success) return MSG.failed;
+  const filePath: string = pathRes.result;
+  const page: number = pageRes.result;
+  const selRes: any = await PluginCommAPI.getLassoElements();
+  const selection: any[] = selRes?.success ? (selRes.result ?? []) : [];
+  console.log(`${LOG} Anchor page=${page} elements=${selection.length} build=${BUILD_TAG}`);
+
+  const c = classify(selection, linkStartedIn(filePath));
+  if (c.kind === 'refusal') return c.message;
+  let op: AnchorOp | null = c.ops[0].op;
+  if (c.ops.length > 1) {                                      // REQ-020–050
+    await ensureView(view);
+    op = await openChoice(c.ops);
+    if (!op) return null;
+  }
+  showBusy();
+  await ensureView(view);
+  return runOp(op, filePath, page, selection);
 }
 
 async function runOp(op: AnchorOp, filePath: string, page: number, selection: any[]): Promise<string | null> {
