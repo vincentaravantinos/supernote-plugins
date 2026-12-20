@@ -75,3 +75,63 @@ test('a write that lands nothing keeps the user ink (B-102)', async () => {
   expect((await createAnchor(world.currentFile, 1, [a])).message).toBe(MSG.inkKept);
   expect(els(1).filter(e => e.type === 0).map(pts)).toEqual([pts(a)]);
 });
+
+// B-007: the save writeAnchor makes can commit the lasso as moved (new
+// numbers, 1 px off); inserts then reuse the freed numbers. Reference: the
+// user's ink as written, and the TC-006 replay from the run log.
+describe('lasso moved by the save (B-007)', () => {
+  const near = (a: any, b: any) => {
+    const pa = a.stroke.points._data, pb = b.stroke.points._data;
+    return pa.length === pb.length && pa.every((q: any, i: number) => Math.abs(q.x - pb[i].x) <= 16 && Math.abs(q.y - pb[i].y) <= 16);
+  };
+  const lassoed = (sel: any[]) => { world.lasso = sel.map(e => ({...e})); world.lassoMovesOnSave = true; return world.lasso; };
+
+  async function spotSE(): Promise<{id: string; S: any; E: any[]}> {
+    const S = writeInk(1, 3000, 3000);
+    world.currentPage = 1;
+    const r = await createAnchor(world.currentFile, 1, [S]);
+    if (r.message) throw new Error(r.message);
+    const E = [writeInk(1, 3000, 6000), writeInk(1, 3600, 6000), writeInk(1, 4200, 6000)];
+    const old = await inst(1, r.id);
+    const g = await redefineAnchor(world.currentFile, 1, lassoed([...old.strokes, old.mark, ...E]), old, true);
+    if (g.message) throw new Error(g.message);
+    return {id: r.id, S, E};
+  }
+
+  test('grow: S and E become the spot, one ⊙ recording them', async () => {
+    const {id, S, E} = await spotSE();
+    const s = anchorStrokes(1, id);
+    expect(s).toHaveLength(4);
+    expect([S, ...E].every(o => s.some(e => near(e, o)))).toBe(true);
+    expect(els(1).filter(e => e.type === 0 && kind(e) === 'unknown')).toHaveLength(0);
+    expect(marks(1, id)).toHaveLength(1);
+    expect(isOriginalHere(await inst(1, id))).toBe(true);
+  });
+
+  test('shrink (TC-006 step 5): S alone is the spot, E stays plain, nothing lost', async () => {
+    const {id, S, E} = await spotSE();
+    const old = await inst(1, id);
+    const sNow = old.strokes.find(e => near(e, S));
+    const r = await redefineAnchor(world.currentFile, 1, lassoed([sNow, old.mark]), old, true);
+    expect(r.message).toBeNull();
+    const s = anchorStrokes(1, id);
+    expect(s).toHaveLength(1);
+    expect(near(s[0], S)).toBe(true);
+    const plain = els(1).filter(e => e.type === 0 && kind(e) === 'unknown');
+    expect(plain).toHaveLength(3);
+    expect(E.every(o => plain.some(e => near(e, o)))).toBe(true);
+    expect(marks(1, id)).toHaveLength(1);
+    expect(isOriginalHere(await inst(1, id))).toBe(true);
+  });
+
+  test('lassoed ink gone from the page after the save → refused, nothing deleted', async () => {
+    const a = writeInk(1, 3000, 3000);
+    world.currentPage = 1;
+    const gone = writeInk(1, 6000, 3000);
+    world.note().pages[1] = els(1).filter(e => e.numInPage !== gone.numInPage); // erased since the lasso read
+    const sel = [gone];
+    const snap = JSON.stringify(els(1).map(e => [e.numInPage, e.userData]));
+    expect((await createAnchor(world.currentFile, 1, sel)).message).toBe(MSG.inkKept);
+    expect(JSON.stringify(els(1).map(e => [e.numInPage, e.userData]))).toBe(snap);
+  });
+});

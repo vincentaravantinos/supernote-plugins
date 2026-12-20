@@ -94,6 +94,10 @@ export const world = {
   // Next N createElement calls fail (INJECTED, not seen on-device: lets a
   // test make one copy fail to build — B-102).
   failNextCreates: 0,
+  // MODELLED (B-007 run log 21:41:39.96, host `shifted true`): the next
+  // saveCurrentNote commits the lasso as moved — the lassoed elements are
+  // rewritten under new numbers, 1 px off. `world.lasso` keeps the old ones.
+  lassoMovesOnSave: false,
 
   reset(): void {
     this.notes.clear();
@@ -122,6 +126,7 @@ export const world = {
     this.previewSelections = new Map<string, number[]>();
     this.failNextPreviews = 0;
     this.failNextCreates = 0;
+    this.lassoMovesOnSave = false;
   },
 
   note(path?: string, pages = 3): Note {
@@ -147,11 +152,12 @@ function log(name: string): void { world.calls.push(name); }
 
 export function insert(path: string, page: number, els: any[]): any[] {
   const p = world.note(path).pages[page];
-  // numInPage: next free number on the page, never reused or renumbered
-  // (assumption: B-077 logs showed links' controlTrailNums still matching
-  // after erasing on the page).
+  // numInPage: an element keeps its number; a new one may take a number
+  // freed by a delete (B-007 run log: copies came back as #1, #4, #6, #7
+  // right after those were vacated). Modelled as the lowest free number.
   const out = els.map(el => {
-    const next = p.reduce((m, e) => Math.max(m, e.numInPage), 0) + 1;
+    let next = 1;
+    while (p.some(e => e.numInPage === next)) next++;
     const stored = clone({...el, numInPage: next, pageNum: page});
     p.push(stored);
     return clone(stored);
@@ -313,7 +319,26 @@ export const FileUtils = {
 };
 
 export const PluginNoteAPI = {
-  async saveCurrentNote() { log('saveCurrentNote'); world.unflushedDeletes.clear(); return ok(); },
+  async saveCurrentNote() {
+    log('saveCurrentNote');
+    world.unflushedDeletes.clear();
+    if (world.lassoMovesOnSave) {
+      world.lassoMovesOnSave = false;
+      const p = world.note().pages[world.currentPage];
+      const nums = new Set(world.lasso.map((e: any) => e.numInPage));
+      const moving = p.filter((e: any) => nums.has(e.numInPage));
+      let top = p.reduce((m: number, e: any) => Math.max(m, e.numInPage), 0);
+      world.note().pages[world.currentPage] = p.filter((e: any) => !nums.has(e.numInPage));
+      for (const e of moving) {
+        const m = clone(e);
+        m.numInPage = ++top;
+        if (m.stroke) m.stroke.points._data = m.stroke.points._data.map((q: any) => ({x: q.x, y: q.y + 8})); // ≈1 px left
+        if (m.textBox?.textRect) m.textBox.textRect = {...m.textBox.textRect, left: m.textBox.textRect.left - 1, right: m.textBox.textRect.right - 1};
+        world.note().pages[world.currentPage].push(m);
+      }
+    }
+    return ok();
+  },
 };
 
 export const PointUtils = {
