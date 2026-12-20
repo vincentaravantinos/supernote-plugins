@@ -4,6 +4,7 @@
 
 | ID                      | Type | Status    | Summary                                                        |
 |-------------------------|------|-----------|----------------------------------------------------------------|
+| [CR-002](CRS/CR-002.md) | CR   | Escalated | Lassoing an unchanged spot says there's nothing to do          |
 
 ---
 
