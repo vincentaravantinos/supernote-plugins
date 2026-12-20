@@ -1,22 +1,23 @@
 // Finding anchors in the note. Nothing is stored outside the note: an
-// anchor is its tagged strokes (SL_A:<id>) and its ⊙ (SL_M:<id>:<page>:<nums>).
+// anchor is its tagged content (SL_A:<id> on strokes, text boxes, shapes —
+// CR-003) and its ⊙ (SL_M:<id>:<page>:<nums>).
 //
 // A device copy-paste duplicates the tags (CORNER_CASES: "Copy-pasting tagged
 // content by hand"), so several *instances* can share one id. The original
-// is the one whose strokes still carry the numbers the ⊙ recorded: a pasted
+// is the one whose content still carries the numbers the ⊙ recorded: a pasted
 // copy gets new numInPage values, the original keeps its own across saves and
 // restarts (PLAN.md step 2 spike, 2026-12-19; uuids change on every read and
 // can't be used). REQ-540/550.
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {parseTag} from '../utils/tags';
-import {getPageSizeOrDefault, strokesScreenRect} from '../utils/elementSerializer';
+import {getPageSizeOrDefault, contentScreenRect} from '../utils/elementSerializer';
 import {getElements} from './resolve';
 import {PluginFileAPI} from 'sn-plugin-lib';
 
 export interface Instance {
   id: string;
   page: number;
-  strokes: any[];          // the anchor's own strokes on this page
+  content: any[];          // the anchor's own content on this page (any type)
   mark: any | null;        // its ⊙ TEXT element, if any
   recorded: {page: number; nums: number[]} | null; // what the ⊙ says
 }
@@ -26,12 +27,21 @@ const sameSet = (a: number[], b: number[]) =>
 
 const nums = (els: any[]) => els.map(e => e.numInPage as number);
 
-// The anchor ids an element belongs to (stroke or ⊙), or null.
+// The anchor id an element belongs to (content or ⊙), or null. Links are
+// never content: they carry our own link tag and follow their strokes.
 export function anchorIdOf(el: any): string | null {
   const t = parseTag(el?.userData);
-  if (t.kind === 'anchor' && el?.type === ELEMENT_TYPES.STROKE) return t.id;
+  if (t.kind === 'anchor' && el?.type !== ELEMENT_TYPES.LINK) return t.id;
   if (t.kind === 'mark' && el?.type === ELEMENT_TYPES.TEXT) return t.id;
   return null;
+}
+
+// What of a selection can be a spot's content: everything but ⊙ marks,
+// links and our links' padding dots (CR-003).
+export function isContent(el: any): boolean {
+  if (!el || el.type === ELEMENT_TYPES.LINK) return false;
+  const k = parseTag(el.userData).kind;
+  return k !== 'mark' && k !== 'pad' && k !== 'link';
 }
 
 export const isAnchorElement = (el: any) => anchorIdOf(el) !== null;
@@ -61,21 +71,21 @@ function markRecord(mark: any): {page: number; nums: number[]} | null {
 // present takes those strokes; every other stroke goes to the nearest of
 // the other ⊙s.
 export async function instancesOnPage(filePath: string, page: number, els: any[], onlyId?: string): Promise<Instance[]> {
-  const strokesById = new Map<string, any[]>();
+  const contentById = new Map<string, any[]>();
   const marksById = new Map<string, any[]>();
   for (const el of els) {
     const id = anchorIdOf(el);
     if (!id || (onlyId && id !== onlyId)) continue;
-    const map = el.type === ELEMENT_TYPES.STROKE ? strokesById : marksById;
+    const map = parseTag(el.userData).kind === 'anchor' ? contentById : marksById;
     map.set(id, [...(map.get(id) ?? []), el]);
   }
   const out: Instance[] = [];
-  const ids = new Set([...strokesById.keys(), ...marksById.keys()]);
+  const ids = new Set([...contentById.keys(), ...marksById.keys()]);
   for (const id of ids) {
-    const strokes = strokesById.get(id) ?? [];
+    const strokes = contentById.get(id) ?? [];
     const marks = marksById.get(id) ?? [];
     if (marks.length <= 1) {
-      out.push({id, page, strokes, mark: marks[0] ?? null, recorded: marks[0] ? markRecord(marks[0]) : null});
+      out.push({id, page, content: strokes, mark: marks[0] ?? null, recorded: marks[0] ? markRecord(marks[0]) : null});
       continue;
     }
     const groups = new Map<any, any[]>(marks.map(m => [m, []]));
@@ -94,7 +104,7 @@ export async function instancesOnPage(filePath: string, page: number, els: any[]
     const others = owner ? marks.filter(m => m !== owner) : marks;
     const pageSize = await getPageSizeOrDefault(filePath, page);
     for (const s of rest) {
-      const box = await strokesScreenRect([s], pageSize);
+      const box = await contentScreenRect([s], pageSize);
       if (!box) continue;
       const cy = (box.top + box.bottom) / 2;
       let best: any = others[0];
@@ -107,16 +117,16 @@ export async function instancesOnPage(filePath: string, page: number, els: any[]
       }
       groups.get(best)!.push(s);
     }
-    for (const [m, s] of groups) out.push({id, page, strokes: s, mark: m, recorded: markRecord(m)});
+    for (const [m, s] of groups) out.push({id, page, content: s, mark: m, recorded: markRecord(m)});
   }
   return out;
 }
 
-// The original, for certain: its strokes are exactly the recorded ones on the
+// The original, for certain: its content is exactly the recorded ones on the
 // recorded page. No other instance can match both.
 export function isOriginalHere(inst: Instance): boolean {
   return !!inst.recorded && inst.recorded.page === inst.page
-    && inst.strokes.length > 0 && sameSet(inst.recorded.nums, nums(inst.strokes));
+    && inst.content.length > 0 && sameSet(inst.recorded.nums, nums(inst.content));
 }
 
 export type FindResult =
@@ -147,14 +157,14 @@ export async function findAnchor(
     onPage?.(p, total);
     const res: any = await getElements(filePath, p);
     if (!res?.success) { readFailed = true; continue; }
-    const insts = (await instancesOnPage(filePath, p, res.result ?? [], id)).filter(i => i.strokes.length > 0);
+    const insts = (await instancesOnPage(filePath, p, res.result ?? [], id)).filter(i => i.content.length > 0);
     const sure = insts.find(isOriginalHere);
     if (sure) return {status: 'found', inst: sure, heal: false};
     all.push(...insts);
   }
   // Moved (cut and pasted, or pages added before it): numbers or page no
   // longer match the ⊙. One whose numbers still match wins.
-  const byNums = all.filter(i => i.recorded && sameSet(i.recorded.nums, nums(i.strokes)));
+  const byNums = all.filter(i => i.recorded && sameSet(i.recorded.nums, nums(i.content)));
   if (byNums.length === 1) return {status: 'found', inst: byNums[0], heal: true};
   if (all.length === 1) return {status: 'found', inst: all[0], heal: true};
   if (all.length > 1) {
@@ -168,16 +178,16 @@ export async function findAnchor(
 // The instance of the page that the selection touches.
 export function instanceOfSelection(insts: Instance[], selection: any[]): Instance | null {
   const sel = new Set(nums(selection));
-  return insts.find(i => i.strokes.some(s => sel.has(s.numInPage)) || (i.mark && sel.has(i.mark.numInPage))) ?? null;
+  return insts.find(i => i.content.some(s => sel.has(s.numInPage)) || (i.mark && sel.has(i.mark.numInPage))) ?? null;
 }
 
 export const sameInstance = (a: Instance, b: Instance) =>
-  a.id === b.id && a.page === b.page && nums(a.strokes).some(n => nums(b.strokes).includes(n));
+  a.id === b.id && a.page === b.page && nums(a.content).some(n => nums(b.content).includes(n));
 
-// REQ-100: the selection, its ⊙ aside, is empty or exactly `inst`'s own
-// strokes. Numbers compared as read before any save (SDK_DOC: a save with a
+// REQ-100: the selection's content (⊙, links and padding dots aside) is
+// empty or exactly `inst`'s own content. Numbers compared as read before any save (SDK_DOC: a save with a
 // lasso open can renumber it).
 export function isUnchanged(inst: Instance, selection: any[]): boolean {
-  const rest = nums(selection.filter(el => el !== inst.mark && el?.numInPage !== inst.mark?.numInPage));
-  return rest.length === 0 || sameSet(rest, nums(inst.strokes));
+  const rest = nums(selection.filter(el => isContent(el) && el?.numInPage !== inst.mark?.numInPage));
+  return rest.length === 0 || sameSet(rest, nums(inst.content));
 }

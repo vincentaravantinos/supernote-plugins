@@ -89,11 +89,13 @@ describe('refusals from the button are shown', () => {
     world.lasso = [...anchorStrokes(1, a), ...marks(1, a), ...anchorStrokes(1, b), ...marks(1, b)];
     expect(await pressAndSee()).toEqual({mode: 'message', message: MSG.oneAnchor, viewShown: true});
   });
-  test('a spot with a text box (REQ-130)', async () => {
+  test('a spot with a text box: Redefine runs directly and takes the text box in (REQ-100, REQ-020)', async () => {
     const a = await makeAnchor(1);
     world.currentPage = 1;
-    world.lasso = [...anchorStrokes(1, a), ...marks(1, a), {type: 500, userData: '', numInPage: 99}];
-    expect(await pressAndSee()).toEqual({mode: 'message', message: MSG.anchorInkOnly, viewShown: true});
+    const t = world.addText(1, {left: 300, top: 400, right: 460, bottom: 450});
+    world.lasso = [...anchorStrokes(1, a), ...marks(1, a), t];
+    await handleAnchorButton();
+    expect(world.note().pages[1].filter((e: any) => e.type === 500 && e.userData === `SL_A:${a}`)).toHaveLength(1);
   });
   // Reference: the note as it was before the press.
   const snapshot = (page: number) => JSON.stringify(world.note().pages[page]);

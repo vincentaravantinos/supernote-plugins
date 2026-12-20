@@ -66,11 +66,6 @@ test('link ink erased meanwhile → refused, nothing written (REQ-440)', async (
   expect(links(2)).toHaveLength(0);
 });
 
-test('something other than handwriting can\'t be linked (REQ-450)', async () => {
-  expect(await startLink(world.currentFile, 2, [{type: 200, numInPage: 5}])).toBe(MSG.cantLink);
-  expect(linkStartedIn(world.currentFile)).toBe(false);
-});
-
 test('following a link to a moved anchor goes to its page and repoints the link (REQ-500)', async () => {
   const id = await makeAnchor(1);
   const src = writeInk(2, 3000, 3000);

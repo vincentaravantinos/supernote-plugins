@@ -23,6 +23,8 @@ TC-009
 TC-011
 TC-013
 TC-012
+TC-019
+TC-020
 
 ## 3. Robustness
 TC-003

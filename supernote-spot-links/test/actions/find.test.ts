@@ -30,7 +30,7 @@ test('copy pasted on the same page: the original is the one with the recorded nu
   await copyPaste(1, 1, id);
   expect(marks(1, id)).toHaveLength(2);
   const f: any = await findAnchor(world.currentFile, id, 1);
-  expect(f.inst.strokes.map((e: any) => e.numInPage).sort()).toEqual(original);
+  expect(f.inst.content.map((e: any) => e.numInPage).sort()).toEqual(original);
 });
 
 test('copy pasted on another page: links keep going to the original (REQ-540)', async () => {

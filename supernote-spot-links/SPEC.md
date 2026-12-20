@@ -6,10 +6,9 @@ for *what* the plugin does, not *how* it does it.
 
 ## Overview
 
-The plugin lets a Supernote user make a piece of handwriting an
-**spot**, and turn other content — handwriting, or anything else the
-tablet can link — into a **link** to it. Tapping a
-link opens the spot's page and spotlights the spot, so the user sees
+The plugin lets a Supernote user make any content on a page —
+handwriting, a link, a text box or a shape — a **spot**,
+and turn handwriting into a **link** to it. Tapping a link opens the spot's page and spotlights the spot, so the user sees
 exactly which part of the page the link points to, not just the page.
 
 To make a link, the user lassoes what should become the link
@@ -40,22 +39,19 @@ lassoed.
   navigation, no spotlight, no message about it).
 - **REQ-070**: Tapping the plugin's pop-ups and messages with the pen
   leaves no ink on the page.
-- **REQ-080**: A selection of handwriting only, with no spot in it,
-  applies "Create spot".
-- **REQ-090**: Any selection with no spot in it applies "Link to
-  spot"; what the tablet can't link is then refused (REQ-450).
+- **REQ-080**: Any selection with no spot in it applies "Create
+  spot".
+- **REQ-090**: A selection of handwriting only (linked or not), with
+  no spot in it, applies "Link to spot".
 - **REQ-100**: A selection that includes a spot — its ⊙ marker or
-  its own ink — applies "Redefine spot", unless, ⊙ marker aside, it is empty
-  or exactly the spot's current ink.
+  its own content — applies "Redefine spot", unless, ⊙ marker aside, it
+  is empty or exactly the spot's current content.
 - **REQ-110**: If a link has been started in the same note ("Link to
   spot") and not yet completed, a selection that includes a spot
   applies "Link there".
 - **REQ-120**: A selection that includes more than one spot is
   refused, with a message asking the user to lasso one spot at a
   time.
-- **REQ-130**: A selection that includes a spot and anything other
-  than handwriting (a text box, a picture, a shape) is refused, with a
-  message saying a spot can only be handwriting.
 - **REQ-140**: Pressing Spot on a selection that no operation applies
   to shows a message saying there is nothing to do.
 
@@ -64,29 +60,33 @@ lassoed.
 **Trigger**: "Create spot" (REQ-080).
 
 **Outcome**:
-- **REQ-200**: The lassoed strokes become a new spot.
+- **REQ-200**: The lassoed content becomes a new spot.
 - **REQ-210**: The spot's ⊙ marker sits immediately to the right of
-  the spot's current ink, vertically centered relative to it — from
-  the moment it is made, and after each redefine.
+  the spot's current content, vertically centered relative to it —
+  from the moment it is made, and after each redefine.
 - **REQ-220**: An operation that would leave a spot's ⊙ marker no
   room before the page's right edge is refused, with a message asking
-  the user to move the ink further left; the note is left unchanged.
+  the user to move the content further left; the note is left
+  unchanged.
+- **REQ-230**: Content that becomes part of a spot, when the spot is
+  created or redefined, looks and works as before: a link in it still
+  goes where it went.
 
 ## Redefine a spot
 
 **Trigger**: "Redefine spot" (REQ-100). The user can, for instance,
-lasso the ⊙ marker with more ink to grow the spot, or with only part
-of its ink to shrink it.
+lasso the ⊙ marker with more content to grow the spot, or with only
+part of its content to shrink it.
 
 **Outcome**:
-- **REQ-300**: The spot's ink becomes exactly the lassoed handwriting
+- **REQ-300**: The spot's content becomes exactly the lassoed content
   (its ⊙ marker excluded).
-- **REQ-310**: Strokes of the old spot left out of the lasso stay on
-  the page as ordinary handwriting.
+- **REQ-310**: Content of the old spot left out of the lasso stays on
+  the page as it was, no longer part of the spot.
 
 ## Link to a spot
 
-**Trigger**: "Link to spot" (REQ-090) on the ink that should become
+**Trigger**: "Link to spot" (REQ-090) on the handwriting that should become
 the link, then, on the spot's page, "Link there" (REQ-110) on the
 spot.
 
@@ -104,9 +104,6 @@ spot.
 - **REQ-440**: If the content lassoed for "Link to spot" no longer
   exists when "Link there" is chosen, linking is refused with a message
   saying so; the note is left unchanged.
-- **REQ-450**: If the tablet can't make the lassoed content a link,
-  linking is refused with a message saying so; the note is left
-  unchanged.
 
 ## Follow a link or show a spot
 
@@ -117,12 +114,12 @@ spot.
   wherever it is in the note.
 - **REQ-510**: On arrival, a spotlight appears immediately, with no
   extra touch: the rest of the screen is dimmed and only the spot's
-  current ink is left clear, with a thin outline around it.
+  current content is left clear, with a thin outline around it.
 - **REQ-520**: Tapping anywhere while the spotlight shows dismisses it;
   that tap doesn't reach the note underneath.
 - **REQ-530**: If the spot no longer exists anywhere in the note, a
   message says so.
-- **REQ-540**: If a spot's ink and ⊙ marker are copied and pasted
+- **REQ-540**: If a spot's content and ⊙ marker are copied and pasted
   while the original is still in the note, existing links keep going
   to the original.
 - **REQ-550**: Such a pasted copy is a spot of its own: it can be
