@@ -82,6 +82,20 @@ last_result:
   checks: null
 ```
 
+### TC-021 — Nothing to do on an unchanged spot
+
+```yaml
+id: TC-021
+title: Lassoing a spot as it is, or only its ⊙, says there is nothing to do
+traces_to: [REQ-100, REQ-140]
+outline: |
+  With spot S made and no link started: lasso exactly S with its ⊙, then
+  only S's ⊙, pressing Spot each time. Each time a message says there is
+  nothing to do, with no pop-up, and S is unchanged (one ⊙, same place).
+  The direct "Link there" when a link is started (REQ-110) is observed in
+  TC-007. Flag: TC-004 step 2 checks the same lasso today; it moves here.
+```
+
 ### TC-018 — Tap the ⊙ to see the spot
 
 ```yaml

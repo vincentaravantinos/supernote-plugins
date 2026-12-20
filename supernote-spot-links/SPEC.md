@@ -45,16 +45,19 @@ lassoed.
 - **REQ-090**: Any selection with no spot in it applies "Link to
   spot"; what the tablet can't link is then refused (REQ-450).
 - **REQ-100**: A selection that includes a spot — its ⊙ marker or
-  its own ink — applies "Redefine spot".
+  its own ink — applies "Redefine spot", unless, ⊙ marker aside, it is empty
+  or exactly the spot's current ink.
 - **REQ-110**: If a link has been started in the same note ("Link to
-  spot") and not yet completed, such a selection also applies "Link
-  there".
+  spot") and not yet completed, a selection that includes a spot
+  applies "Link there".
 - **REQ-120**: A selection that includes more than one spot is
   refused, with a message asking the user to lasso one spot at a
   time.
 - **REQ-130**: A selection that includes a spot and anything other
   than handwriting (a text box, a picture, a shape) is refused, with a
   message saying a spot can only be handwriting.
+- **REQ-140**: Pressing Spot on a selection that no operation applies
+  to shows a message saying there is nothing to do.
 
 ## Create a spot
 
