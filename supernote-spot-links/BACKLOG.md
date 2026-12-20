@@ -19,3 +19,4 @@
 | [B-005](BUGS/B-005.md) | Bug | Duplicate | Link to a spot lassoed with extra ink has no spotlight (= B-002, B-001) |
 | [B-007](BUGS/B-007.md) | Bug | Fixed | Shrinking a spot deletes nearby ink |
 | [B-002](BUGS/B-002.md) | Bug | Fixed | First tap after a spotlight held until the next touch |
+| [B-001](BUGS/B-001.md) | Bug | Not reproduced | A new link written from another page isn't drawn until the page redraws |
