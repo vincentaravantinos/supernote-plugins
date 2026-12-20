@@ -75,22 +75,35 @@ async function logAfter(filePath: string, page: number, num: number): Promise<vo
   console.log(`${S} after stroke num=${num} own=${back.maxX}x${back.maxY} p0=${JSON.stringify(d?.points[0])}`);
 }
 
-async function tagOne(filePath: string, page: number, el: any, tag: string): Promise<boolean> {
-  await toPageScale(filePath, page, el);
-  el.userData = tag;
-  el.pageNum = page;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const res: any = await PluginFileAPI.modifyElements(filePath, page, [el]);
-    console.log(`${S} modify ${tname(el)} num=${el.numInPage} attempt=${attempt} res=${JSON.stringify(res)}`);
-    if (!res?.success) return false;
-    for (let r = 0; r < 3; r++) {
-      await reloadNote();
-      const back = await readBack(filePath, page, el.numInPage);
-      if (back?.userData === tag) { await logAfter(filePath, page, el.numInPage); return true; }
-      console.log(`${S} readback ${tname(el)} num=${el.numInPage} got=${ud(back)}`);
+// Batched, as the real code will be (SDK_DOC §1): one modify for all
+// non-link elements, one for the link(s), one reload, then read back. One
+// call + reload per element stacked up the host queue (PendingQueue timeout
+// → current page -1, 2026-12-20).
+async function tagAll(filePath: string, page: number, els: any[], tagOf: (e: any) => string): Promise<string[]> {
+  for (const e of els) { await toPageScale(filePath, page, e); e.userData = tagOf(e); }
+  const groups = [els.filter(e => e.type !== ELEMENT_TYPES.LINK), els.filter(e => e.type === ELEMENT_TYPES.LINK)];
+  let missing = els;
+  for (let attempt = 0; attempt < 3 && missing.length > 0; attempt++) {
+    for (const g of groups) {
+      const todo = g.filter(e => missing.includes(e));
+      if (todo.length === 0) continue;
+      const res: any = await PluginFileAPI.modifyElements(filePath, page, todo);
+      console.log(`${S} modify batch n=${todo.length} types=${todo.map(tname).join(',')} attempt=${attempt} res=${JSON.stringify(res)}`);
     }
+    await reloadNote();
+    const cur: any = await PluginCommAPI.getCurrentPageNum();
+    console.log(`${S} after reload currentPage=${JSON.stringify(cur)}`);
+    const r: any = await getElements(filePath, page);
+    const back: any[] = r?.success ? (r.result ?? []) : [];
+    const tags = new Set(back.map(e => e.userData));
+    missing = missing.filter(e => !tags.has(e.userData));
+    for (const b of back.filter(e => e.type === ELEMENT_TYPES.STROKE && typeof e.userData === 'string' && e.userData.startsWith('SPIKE:')).slice(0, 3)) {
+      const d = await serializeStroke(b);
+      console.log(`${S} after stroke num=${b.numInPage} tag=${b.userData} own=${b.maxX}x${b.maxY} p0=${JSON.stringify(d?.points[0])}`);
+    }
+    if (missing.length) console.log(`${S} attempt ${attempt}: ${missing.length} tags not read back: ${missing.map(e => `${tname(e)}#${e.numInPage}`).join(',')}`);
   }
-  return false;
+  return missing.map(e => `${tname(e)} #${e.numInPage}`);
 }
 
 export async function runSpike(filePath: string, page: number, selection: any[]): Promise<string> {
@@ -137,16 +150,10 @@ async function runSpikeBody(filePath: string, page: number, selection: any[]): P
   } else {
     const foreign = resolved.filter(e => e.userData && !String(e.userData).startsWith('SPIKE:'));
     if (foreign.length) summary.push('Other data seen, left alone: ' + foreign.map(e => `${tname(e)}=${String(e.userData).slice(0, 20)}`).join('; '));
-    let ok = 0;
     const stamp = Date.now().toString(36);
     const todo = resolved.filter(e => !foreign.includes(e));
-    // Links last and alone (a link and its strokes can't share a call).
-    todo.sort((a, b) => (a.type === ELEMENT_TYPES.LINK ? 1 : 0) - (b.type === ELEMENT_TYPES.LINK ? 1 : 0));
-    const failed: string[] = [];
-    for (const e of todo) {
-      if (await tagOne(filePath, page, e, `SPIKE:${stamp}:${tname(e)}:${e.numInPage}`)) ok++;
-      else failed.push(`${tname(e)} #${e.numInPage}`);
-    }
+    const failed = await tagAll(filePath, page, todo, e => `SPIKE:${stamp}:${tname(e)}:${e.numInPage}`);
+    const ok = todo.length - failed.length;
     summary.push(`Tagged ${ok}/${todo.length}.` + (failed.length ? ` Failed: ${failed.join(', ')}.` : ''));
   }
   const msg = summary.join('\n');
