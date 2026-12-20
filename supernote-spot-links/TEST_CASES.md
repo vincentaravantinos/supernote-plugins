@@ -88,13 +88,13 @@ steps:
   - Note where S's ⊙ sits (e.g. mark the spot just above it with a small dot).
   - do: Lasso S with its ⊙ and press "Spot".
     expect:
-      - No pop-up shows.
+      - No list of operations to choose from shows.
       - A message says there is nothing to do.
   - do: Close the message.
     expect: S still has exactly one ⊙, at the marked place.
   - do: Lasso only S's ⊙ (none of S's ink) and press "Spot".
     expect:
-      - No pop-up shows.
+      - No list of operations to choose from shows.
       - A message says there is nothing to do.
   - do: Close the message and erase the dot.
     expect: S still has exactly one ⊙, right of it.
@@ -221,7 +221,7 @@ steps:
       "Link there".
   - Close the message and go to page 1.
   - do: Lasso S with its ⊙ and press "Spot".
-    expect: No pop-up shows ("Link there" runs directly).
+    expect: No list of operations to choose from shows; "Link there" runs directly.
   - Go to page 2.
   - do: Look at L.
     expect: L is marked as a link (underlined), and the underline reaches the
