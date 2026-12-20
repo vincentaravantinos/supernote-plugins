@@ -4,6 +4,7 @@
 
 | ID                      | Type | Status    | Summary                                                        |
 |-------------------------|------|-----------|----------------------------------------------------------------|
+| [B-001](BUGS/B-001.md)  | Bug  | Pending   | A new link written from another page isn't drawn until the page redraws |
 
 ---
 
