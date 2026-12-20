@@ -62,3 +62,27 @@ fallback glyph overflows its line and the tablet cuts its top off,
 whatever the box size (two on-device tries); ⚓ drawn as plugin strokes —
 more code for a picture Vincent was ready to change; ※ and § (Vincent
 picked ⊙: "target", and it sits in the same Unicode block as ≝).
+
+## 2026-12-20 — B-007: match the lasso onto the page after the save
+
+**Decision**: `writeAnchor` reads the lassoed points before closing the
+lasso, re-reads the page after its save, and matches each lassoed stroke
+there by tag + shape (points as fractions of the element's EMR space,
+±0.5 %). The spot, its ⊙ and the delete list come from that read; the new
+strokes' numbers from the read right after the insert. Nothing matched →
+refuse, nothing written.
+
+**Alternatives rejected**: deleting by lasso / pre-save numbers (B-007:
+the save renumbered the lasso and inserts reused the freed numbers);
+saving before reading the lasso (untested on-device whether a save with
+the lasso open behaves better); matching by uuid (new on every read).
+
+**Pruned (bug-investigation step 10)**: first attempt (10db072) read
+points through the fake SDK's `_data`, absent on the tablet — every
+Redefine refused. Replaced by the accessor read; structure check
+`test/structure/sdk-accessors.test.ts` keeps `_data` out of `src/`.
+Kept, with log evidence (run 2026-12-19 21:41:39–44): fake rules "save
+renumbers a lassoed selection" and "inserts reuse freed numbers"; the
+"new strokes all found or keep the originals" guard (⊙ was written with
+no strokes).
+
