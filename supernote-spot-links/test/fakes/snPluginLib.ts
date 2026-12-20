@@ -243,6 +243,9 @@ export const PluginCommAPI = {
   async getCurrentFilePath() { log('getCurrentFilePath'); return ok(world.currentFile); },
   async getCurrentPageNum() {
     log('getCurrentPageNum');
+    // MODELLED: a real IPC round trip (~8 ms) lets other work run; an
+    // await loop on this call must not starve it (B-002 timer-free wait).
+    await new Promise(r => setImmediate(r));
     if (world.pendingJump && --world.pendingJump.reads <= 0) { world.currentPage = world.pendingJump.page; world.pendingJump = null; }
     if (world.hostJump && Date.now() >= world.hostJump.at) { world.currentPage = world.hostJump.page; world.hostJump = null; }
     return ok(world.currentPage);
