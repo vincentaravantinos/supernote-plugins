@@ -28,7 +28,14 @@ confirmed here.
   - Never re-insert just because a re-read looked stale (see 2).
 - **Read-back is a snapshot.** Lassoed elements (`getLassoElements`) have
   stale position/`numInPage`/`uuid` — re-resolve from `getElements` by
-  your own `userData` id. `PEN_UP`'s `numInPage` is a session counter —
+  your own `userData` id.
+- **Saving with a lasso open can renumber it.** `saveCurrentNote()` after
+  `setLassoBoxState(2)` may commit the lasso as moved: the lassoed
+  elements come back under new `numInPage`s, ~1 px off, and the next
+  insert reuses the freed numbers. Deleting by numbers read before that
+  save hits the wrong elements. Read the lassoed points before closing the
+  lasso, re-read the page after the save, match by tag + shape, and delete
+  only numbers from that read. `PEN_UP`'s `numInPage` is a session counter —
   match by uuid.
 - **`uuid` is not an identity.** Every lasso read hands out new uuids,
   even for strokes nobody touched. To recognise a stroke later, use its

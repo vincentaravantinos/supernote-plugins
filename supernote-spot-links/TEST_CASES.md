@@ -128,13 +128,16 @@ last_result:
 ```yaml
 id: TC-006
 title: Redefine grows and shrinks a spot; the ⊙ follows
-traces_to: [REQ-210, REQ-300, REQ-310]
+traces_to:
+  - REQ-210
+  - REQ-300
+  - REQ-310
 steps:
   - On page 1, write a second short word E right of S's ⊙, on the same line.
   - do: Lasso S, its ⊙ and E together, press "Spot" (choose "Redefine spot" if
       asked).
-    expect: One ⊙ sits right of E, vertically centered on S and E together;
-      the old ⊙ is gone.
+    expect: One ⊙ sits right of E, vertically centered on S and E together; the old
+      ⊙ is gone.
   - do: Finger-tap the ⊙.
     expect: The spotlight leaves S and E clear.
   - Tap to dismiss the spotlight.
@@ -145,8 +148,16 @@ steps:
     expect: The pop-up offers "Create spot" — E is plain handwriting again.
   - Close the pop-up and erase E.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-20
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-019 — Any content can be a spot
