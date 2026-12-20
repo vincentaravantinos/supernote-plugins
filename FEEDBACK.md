@@ -200,3 +200,13 @@ observed: not selected. Its `recognizeResult` box ends ~35 px further right than
 ---
 
 Doc request: `canHandwrite()` — is it meant to read false while the sidebar's plugin list is open? It reads false for some taps on a plugin-list button and true for most, so a plugin can't use it to ignore those taps.
+
+---
+
+Bug: saving with a lasso open renumbers the lassoed elements even though nothing was moved.
+
+1. Lasso some strokes and a text box (no drag).
+2. Plugin calls `setLassoBoxState(2)`, then `saveCurrentNote()`.
+3. Plugin calls `getElements` on the page.
+4. expected: the lassoed elements keep their `numInPage` and position.
+5. observed: sometimes (host logs `shifted true`) they come back under new `numInPage`s, about 1 px off, and the next `insertElements` reuses the old numbers.

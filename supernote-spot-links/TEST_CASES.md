@@ -1,0 +1,442 @@
+# Test Cases
+
+The run order is the file order (also listed in `scripts/test-order.txt`).
+The whole run uses one test note with 4 pages, set up in the first cases
+and reused by every later case:
+- Spot S on page 1 (a short word), with a link to it from word L on
+  page 2.
+- Spot T on page 3 (another short word), used by the cases that copy
+  a spot.
+
+Install the build on a fresh tablet state: no SpotLinks installed before,
+so the first button press asks for permission.
+
+---
+
+## Group 1: Spots
+
+### TC-017 — Permissions
+
+```yaml
+id: TC-017
+title: An operation without permission asks for it, and is cancelled if refused
+traces_to: [REQ-800, REQ-810]
+steps:
+  - Create a new note with 4 pages — the test note for the whole run. On page 1,
+    write a short word — this is S.
+  - do: Lasso S and press "Spot".
+    expect: A permission dialog shows before anything else happens.
+  - do: Refuse the permission.
+    expect:
+      - Nothing else happens; S is unchanged.
+      - The lasso toolbar still shows "Spot".
+  - do: Lasso S, press "Spot" again and this time grant the permission.
+    expect: The plugin carries on with the next step of its own (a pop-up or a
+      message), with no second permission dialog.
+  - Close whatever the plugin shows without choosing anything.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-001 — The Spot button and its pop-up
+
+```yaml
+id: TC-001
+title: The plugin's only button, its pop-up, and closing it
+traces_to: [REQ-010, REQ-030, REQ-050, REQ-080, REQ-090]
+steps:
+  - do: Lasso S and look at the lasso toolbar.
+    expect: The plugin shows exactly one button, "Spot".
+  - do: Open the toolbar.
+    expect: It has no SpotLinks button.
+  - do: Lasso S and press "Spot".
+    expect: A pop-up lists "Create spot" and "Link to spot".
+  - do: Close the pop-up without choosing, tapping its close control with the
+      pen.
+    expect:
+      - S is unchanged, with no marker next to it.
+      - No mark is left where the pen tapped.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-004 — Create a spot
+
+```yaml
+id: TC-004
+title: Create a spot
+traces_to: [REQ-020, REQ-040, REQ-100, REQ-200, REQ-210]
+steps:
+  - do: Lasso S, press "Spot" and choose "Create spot".
+    expect:
+      - A ⊙ marker sits right of S, vertically centered on it, fully visible.
+      - S itself is still on the page.
+  - do: Lasso S with its ⊙ and press "Spot".
+    expect:
+      - No pop-up shows (the only operation, "Redefine spot", runs directly).
+      - S still has exactly one ⊙, right of it.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-018 — Tap the ⊙ to see the spot
+
+```yaml
+id: TC-018
+title: Tapping a spot's ⊙ spotlights that spot in place
+traces_to: [REQ-510, REQ-520]
+steps:
+  - do: Finger-tap S's ⊙.
+    expect:
+      - The page stays the same.
+      - At once, the rest of the screen is dimmed and only S is left clear,
+        with a thin outline around it.
+  - do: Tap anywhere with the pen.
+    expect:
+      - The spotlight goes away.
+      - No mark is left where the pen tapped.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-005 — No room for the marker
+
+```yaml
+id: TC-005
+title: No room for the ⊙ at the right edge
+traces_to: [REQ-220]
+steps:
+  - On page 4, write a short word whose last stroke touches the right edge of
+    the page.
+  - do: Lasso it, press "Spot" and choose "Create spot".
+    expect:
+      - A message says there is no room for the ⊙ and asks to move the ink
+        further left.
+      - The word has no ⊙.
+  - Erase that word.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-006 — Redefine a spot
+
+```yaml
+id: TC-006
+title: Redefine grows and shrinks a spot; the ⊙ follows
+traces_to:
+  - REQ-210
+  - REQ-300
+  - REQ-310
+steps:
+  - On page 1, write a second short word E right of S's ⊙, on the same line.
+  - do: Lasso S, its ⊙ and E together, press "Spot" (choose "Redefine spot" if
+      asked).
+    expect: One ⊙ sits right of E, vertically centered on S and E together; the old
+      ⊙ is gone.
+  - do: Finger-tap the ⊙.
+    expect: The spotlight leaves S and E clear.
+  - Tap to dismiss the spotlight.
+  - do: Lasso only S and the ⊙ (not E), press "Spot" (choose "Redefine spot" if
+      asked).
+    expect: The ⊙ sits right of S again; E has no ⊙.
+  - do: Lasso E alone and press "Spot".
+    expect: The pop-up offers "Create spot" — E is plain handwriting again.
+  - Close the pop-up and erase E.
+last_result:
+  date: 2026-12-20
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+```
+
+### TC-002 — Refused selections
+
+```yaml
+id: TC-002
+title: Two spots, or a spot with a text box, are refused
+traces_to: [REQ-120, REQ-130]
+steps:
+  - On page 3, write a short word — this is T. Lasso it, press "Spot" and
+    choose "Create spot".
+  - Write a third word on page 3 and make it a spot the same way.
+  - do: Lasso both new spots with their ⊙s and press "Spot".
+    expect:
+      - A message asks to lasso one spot at a time.
+      - Each of the two spots still has its own ⊙ next to it.
+  - Erase the third word and its ⊙.
+  - Add a text box on page 3 next to T.
+  - do: Lasso T, its ⊙ and the text box and press "Spot".
+    expect:
+      - A message says a spot can only be handwriting.
+      - T still has its ⊙, and the text box is still there.
+last_result:
+  date: null
+  checks: null
+```
+
+## Group 2: Links
+
+### TC-007 — Link to a spot
+
+```yaml
+id: TC-007
+title: Link to spot, then Link there
+traces_to: [REQ-110, REQ-400, REQ-410, REQ-420]
+steps:
+  - On page 2, write a short word — this is L.
+  - do: Lasso L, press "Spot" and choose "Link to spot".
+    expect: A message says to go to the spot, lasso it, press "Spot" and choose
+      "Link there".
+  - Close the message and go to page 1.
+  - do: Lasso S with its ⊙ and press "Spot".
+    expect: The pop-up offers "Redefine spot" and "Link there".
+  - Choose "Link there" and go to page 2.
+  - do: Look at L.
+    expect: L is marked as a link (underlined), and the underline reaches the
+      end of L.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-010 — Follow a link
+
+```yaml
+id: TC-010
+title: Tapping a link opens the spot's page with the spotlight
+traces_to: [REQ-500, REQ-510, REQ-520, REQ-600]
+steps:
+  - do: Finger-tap L.
+    expect:
+      - A "Working…" indicator shows briefly.
+      - Page 1 opens.
+      - At once, with no extra touch, the screen is dimmed except S, which has
+        a thin outline.
+  - do: Tap anywhere with the pen.
+    expect:
+      - The spotlight goes away.
+      - No mark is left where the pen tapped.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-008 — Relinking and the latest started link
+
+```yaml
+id: TC-008
+title: Only the latest started link is completed; relinking replaces a link
+traces_to: [REQ-410, REQ-430]
+steps:
+  - On page 2, write a short word M below L.
+  - Lasso M, press "Spot", choose "Link to spot" and close the message.
+  - Lasso L, press "Spot", choose "Link to spot" and close the message.
+  - On page 3, lasso T with its ⊙, press "Spot" and choose "Link there".
+  - do: Go to page 2 and look at M.
+    expect: M is not underlined.
+  - do: Finger-tap L.
+    expect: Page 3 opens with the spotlight on T.
+  - Dismiss the spotlight. Go to page 2, lasso L, press "Spot", choose
+    "Link to spot" and close the message.
+  - On page 1, lasso S with its ⊙, press "Spot" and choose "Link there".
+  - do: Go to page 2 and finger-tap L.
+    expect: Page 1 opens with the spotlight on S (not T).
+  - Dismiss the spotlight.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-009 — Linking refused
+
+```yaml
+id: TC-009
+title: Linking erased ink, or something that can't be linked, is refused
+traces_to: [REQ-090, REQ-440, REQ-450]
+steps:
+  - On page 2, lasso M, press "Spot", choose "Link to spot", close the
+    message, then erase M.
+  - do: On page 1, lasso S with its ⊙, press "Spot" and choose "Link there".
+    expect:
+      - A message says the ink chosen for the link is no longer there.
+      - On page 2, L is still a link (tap it to check it opens page 1, then
+        dismiss the spotlight).
+  - Add a text box on page 2.
+  - do: Lasso the text box and press "Spot" (choose "Link to spot" if asked).
+    expect:
+      - A message says this can't be made a link.
+      - The text box is still there and is not underlined.
+  - Erase the text box.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-011 — Links follow the spot
+
+```yaml
+id: TC-011
+title: After a move, a page insert or a redefine, links go to the spot's current place
+traces_to: [REQ-500, REQ-510, REQ-610]
+steps:
+  - On page 1, lasso S with its ⊙, cut, go to page 3 and paste it below T.
+  - do: Go to page 2 and finger-tap L.
+    expect:
+      - The indicator shows which page is being looked through, out of how
+        many.
+      - Page 3 opens with the spotlight on S.
+  - Dismiss the spotlight.
+  - Insert a new page before page 1 (the note now has 5 pages; S is on page 4).
+  - do: Go to page 3 (L's page now) and finger-tap L.
+    expect: Page 4 opens with the spotlight on S.
+  - Dismiss the spotlight. Write a short word right of S's ⊙, lasso S, its ⊙
+    and the new word, press "Spot" (choose "Redefine spot" if asked).
+  - do: Go to page 3 and finger-tap L.
+    expect: Page 4 opens and the spotlight leaves both S and the new word clear.
+  - Dismiss the spotlight.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-013 — Copy-pasted spot
+
+```yaml
+id: TC-013
+title: A pasted copy is a spot of its own; links keep going to the original
+traces_to: [REQ-540, REQ-550]
+steps:
+  - On page 3 (L's page), write a short word N. Lasso it, press "Spot", choose
+    "Link to spot" and close the message. On page 4, lasso T with its ⊙, press
+    "Spot" and choose "Link there".
+  - On page 4, lasso T with its ⊙, copy, go to page 5 and paste. Mark the
+    pasted copy with a small dot next to it.
+  - do: Go to page 3 and finger-tap N.
+    expect: Page 4 opens with the spotlight on T (not the copy on page 5).
+  - Dismiss the spotlight. On page 3, write a short word P. Lasso it, press
+    "Spot", choose "Link to spot" and close the message.
+  - On page 5, lasso the copy with its ⊙, press "Spot" and choose "Link there".
+  - do: Go to page 3 and finger-tap P.
+    expect: Page 5 opens with the spotlight on the copy.
+  - do: Dismiss it, then finger-tap N.
+    expect: Page 4 opens with the spotlight on T.
+  - Dismiss the spotlight.
+  - do: On page 5, write a short word right of the copy's ⊙. Lasso the copy, its
+      ⊙ and the new word, press "Spot" (choose "Redefine spot" if asked).
+    expect:
+      - The copy's ⊙ moves right of the new word.
+      - On page 4, T's ⊙ is still right next to T.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-012 — Deleted spot
+
+```yaml
+id: TC-012
+title: A link to an erased spot says so
+traces_to: [REQ-530]
+steps:
+  - On page 5, erase the copy, its ⊙, the word added to it and the dot.
+  - do: Go to page 3 and finger-tap P.
+    expect: A message says the spot no longer exists.
+  - Close the message.
+last_result:
+  date: null
+  checks: null
+```
+
+## Group 3: Robustness
+
+### TC-003 — The button doesn't trigger what's under it
+
+```yaml
+id: TC-003
+title: Pressing Spot over a link or a ⊙ doesn't make it react
+traces_to: [REQ-060, REQ-070]
+steps:
+  - On page 3, write a short word just above L, so that when it is lassoed the
+    lasso toolbar covers L.
+  - do: Lasso it and press "Spot" where it covers L.
+    expect:
+      - The plugin's pop-up shows.
+      - No page change and no spotlight.
+  - do: Close the pop-up, tapping its controls with the pen.
+    expect: No mark is left where the pen tapped.
+  - Erase the word.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-015 — Survives a restart
+
+```yaml
+id: TC-015
+title: Spots and links work after a restart
+traces_to: [REQ-700]
+steps:
+  - Power the tablet off and on, and open the test note.
+  - do: Go to page 3 and finger-tap L.
+    expect: Page 4 opens with the spotlight on S.
+  - do: Dismiss it and finger-tap S's ⊙.
+    expect: The spotlight shows S.
+  - Dismiss the spotlight.
+last_result:
+  date: null
+  checks: null
+```
+
+### TC-016 — Renamed and copied notes
+
+```yaml
+id: TC-016
+title: Spots and links work in a renamed note and in a copy
+traces_to: [REQ-710]
+steps:
+  - Close the note. In the file manager, rename it, then open it.
+  - do: As the first thing, go to page 3 and finger-tap L.
+    expect: Page 4 opens with the spotlight on S; no "no longer exists" message.
+  - Dismiss the spotlight and close the note. In the file manager, copy it and
+    open the copy.
+  - do: As the first thing, go to page 3 and finger-tap L.
+    expect: Page 4 of the copy opens with the spotlight on S; no "no longer
+      exists" message.
+  - do: Dismiss it, lasso S with its ⊙ and press "Spot".
+    expect:
+      - No pop-up shows.
+      - S still has exactly one ⊙, right of it.
+last_result:
+  date: null
+  checks: null
+```
+
+## Covered without a manual case
+
+### TC-014 — Working and Busy feedback
+
+```yaml
+id: TC-014
+title: The Busy notice shows when Spot is pressed during another operation
+traces_to: [REQ-620]
+verification:
+  methods:
+    - {method: test, manual: TC-010}
+    - {method: test, automated: ["test/actions/button.test.ts — pressing Spot during another operation shows the Busy notice"]}
+  argument: Every operation and link tap takes the one busy guard that TC-010
+    shows working on-device ("Working…"); a second press while it is held
+    can't be caused by hand (the plugin view takes all touches), so the
+    notice itself is shown by the automated test against that guard.
+```
