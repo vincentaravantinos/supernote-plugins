@@ -99,6 +99,7 @@ export const world = {
   // numbers (appended); the next inserts on that page reuse the freed
   // numbers first.
   shiftLassoOnNextSave: 0,
+  lassoShiftEMR: {x: 0, y: 11},                 // how far (1 px; a drag: more)
   freedBySave: new Map<number, number[]>(),     // page -> numbers to reuse
 
   reset(): void {
@@ -129,6 +130,7 @@ export const world = {
     this.failNextPreviews = 0;
     this.failNextCreates = 0;
     this.shiftLassoOnNextSave = 0;
+    this.lassoShiftEMR = {x: 0, y: 11};
     this.freedBySave = new Map<number, number[]>();
   },
 
@@ -328,7 +330,7 @@ export const PluginNoteAPI = {
       let next = p.reduce((m, e) => Math.max(m, e.numInPage), 0);
       for (const el of moved) {
         const c = clone({...el, numInPage: ++next});
-        if (c.stroke) c.stroke.points._data = c.stroke.points._data.map((q: any) => ({x: q.x, y: q.y + 11}));
+        if (c.stroke) c.stroke.points._data = c.stroke.points._data.map((q: any) => ({x: q.x + world.lassoShiftEMR.x, y: q.y + world.lassoShiftEMR.y}));
         world.note().pages[page].push(c);
       }
       const freed = [...nums].sort((a, b) => a - b);

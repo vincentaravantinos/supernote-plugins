@@ -6,9 +6,9 @@ import {serializeStroke, buildStroke, getPageSizeOrDefault} from '../utils/eleme
 import {getOrCreateTable} from './symbolTable';
 import {parseTag} from '../utils/tags';
 import {insertCopies} from './insertCopies';
-import {INK_NOT_COPIED_REFUSAL, INK_KEPT_FAILURE} from './refusals';
+import {INK_NOT_COPIED_REFUSAL, INK_KEPT_FAILURE, LASSO_LOST_REFUSAL} from './refusals';
 import {resolveSymbolElementsOnPageChecked} from './resolve';
-import {resolveLassoAfterSave} from './lassoAfterSave';
+import {resolveLassoAfterSave, movedStrokes} from './lassoAfterSave';
 
 // Assigns a definition to a term, or detaches it (empty contentStrokes,
 // REQ-440). The caller (index.ts) has already filtered contentStrokes to the
@@ -41,13 +41,14 @@ export async function assignDefinitionAction(
   await PluginNoteAPI.saveCurrentNote();
   // B-105: the save may have renumbered the lassoed ink; read after it.
   const lassoed = await resolveLassoAfterSave(filePath, page, contentStrokes, validStrokes);
-  if (!lassoed) return INK_KEPT_FAILURE; // nothing written yet
+  if (!lassoed) return LASSO_LOST_REFUSAL; // nothing written yet
   const old = await resolveSymbolElementsOnPageChecked(filePath, page, symbolId, ['defcontent']);
   if (!old.success) return INK_KEPT_FAILURE;
   const oldContent = old.elements;
 
   const newEls: any[] = [];
-  for (const s of validStrokes) {
+  // A lasso dragged first: the definition is the ink where it is now.
+  for (const s of movedStrokes(validStrokes, lassoed.moved)) {
     const el = await buildStroke(s, page, buildDefContentTag(symbolId), {x: 0, y: 0}, pageSize);
     if (!el) return INK_NOT_COPIED_REFUSAL; // B-102: nothing written yet
     newEls.push(el);

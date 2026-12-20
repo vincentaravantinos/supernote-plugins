@@ -6,12 +6,12 @@ import {
   serializeStroke, buildStroke, serializedScreenRect, buildDefMarkEl, buildDefLineEl,
   getPageSizeOrDefault, capturePreviewPng, defMarkFitsRight,
 } from '../utils/elementSerializer';
-import {RIGHT_EDGE_REFUSAL, INK_NOT_COPIED_REFUSAL, INK_KEPT_FAILURE} from './refusals';
+import {RIGHT_EDGE_REFUSAL, INK_NOT_COPIED_REFUSAL, INK_KEPT_FAILURE, LASSO_LOST_REFUSAL} from './refusals';
 import {insertCopies} from './insertCopies';
 import {upsertSymbol} from './symbolTable';
 import {invalidatePage} from './refRectCache';
 import {getElements} from './resolve';
-import {resolveLassoAfterSave} from './lassoAfterSave';
+import {resolveLassoAfterSave, movedStrokes} from './lassoAfterSave';
 
 function makeSymbolId(): string {
   return 'sym_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -42,8 +42,8 @@ export async function defineAction(
   if (validStrokes.length < strokes.length) return INK_NOT_COPIED_REFUSAL;
 
   // REQ-014: no room for the ≝ right of the ink → refuse before any write.
-  const screenRect = serializedScreenRect(validStrokes, pageSize);
-  if (screenRect && !defMarkFitsRight(screenRect, pageSize)) return RIGHT_EDGE_REFUSAL;
+  const lassoRect = serializedScreenRect(validStrokes, pageSize);
+  if (lassoRect && !defMarkFitsRight(lassoRect, pageSize)) return RIGHT_EDGE_REFUSAL;
 
   // While the lasso is still active.
   const previewPath = await capturePreviewPng('defineAction', id);
@@ -53,13 +53,17 @@ export async function defineAction(
   await PluginNoteAPI.saveCurrentNote();
   // B-105: the save may have renumbered the lassoed ink.
   const lassoed = await resolveLassoAfterSave(filePath, page, strokes, validStrokes);
-  if (!lassoed) return INK_KEPT_FAILURE; // nothing written yet
+  if (!lassoed) return LASSO_LOST_REFUSAL; // nothing written yet
+  // A lasso dragged before Define: the term is made where the ink is now.
+  const ink = movedStrokes(validStrokes, lassoed.moved);
+  const screenRect = serializedScreenRect(ink, pageSize);
+  if (screenRect && !defMarkFitsRight(screenRect, pageSize)) return RIGHT_EDGE_REFUSAL;
 
   // First stroke = anchor (TD_DEF), the rest members.
   const newEls: any[] = [];
-  for (let i = 0; i < validStrokes.length; i++) {
+  for (let i = 0; i < ink.length; i++) {
     const userData = i === 0 ? buildDefTag(id) : buildDefmTag(id);
-    const el = await buildStroke(validStrokes[i], page, userData, {x: 0, y: 0}, pageSize);
+    const el = await buildStroke(ink[i], page, userData, {x: 0, y: 0}, pageSize);
     if (!el) return INK_NOT_COPIED_REFUSAL; // B-102: nothing written yet
     newEls.push(el);
   }

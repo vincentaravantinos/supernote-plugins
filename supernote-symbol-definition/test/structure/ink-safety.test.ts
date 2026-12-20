@@ -48,3 +48,9 @@ test.each([
   expect(resolve).toBeGreaterThan(save);
   expect(src).not.toMatch(/(strokes|newElements|contentStrokes)\.map\([^)]*\.numInPage/);
 });
+
+// `_data` exists only on the fake tablet's point lists; the real SDK's are
+// read through size()/getRange() (serializeStroke).
+test('lassoAfterSave reads points only the way the real SDK supports', () => {
+  expect(read('src/logic/lassoAfterSave.ts')).not.toMatch(/_data/);
+});

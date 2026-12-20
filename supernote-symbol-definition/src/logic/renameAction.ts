@@ -7,11 +7,11 @@ import {
   serializeStroke, buildStroke, strokesBoundingBoxEMR, buildDefMarkEl, buildDefLineEl,
   buildRefPaddingDotEl, serializedScreenRect, getPageSizeOrDefault, defMarkFitsRight, deletePreviewPng,
 } from '../utils/elementSerializer';
-import {RIGHT_EDGE_REFUSAL, INK_NOT_COPIED_REFUSAL, INK_KEPT_FAILURE} from './refusals';
+import {RIGHT_EDGE_REFUSAL, INK_NOT_COPIED_REFUSAL, INK_KEPT_FAILURE, LASSO_LOST_REFUSAL} from './refusals';
 import {insertCopies} from './insertCopies';
 import {getOrCreateTable, upsertSymbol} from './symbolTable';
 import {resolveSymbolElementsOnPage, resolveSymbolElementsOnPageChecked, getElements} from './resolve';
-import {resolveLassoAfterSave} from './lassoAfterSave';
+import {resolveLassoAfterSave, movedStrokes} from './lassoAfterSave';
 import {linkReferences} from './refLinks';
 import {shiftIntoPage} from '../utils/placement';
 import {invalidatePage} from './refRectCache';
@@ -56,8 +56,8 @@ export async function renameAction(
   if (validNew.length < newElements.length) return INK_NOT_COPIED_REFUSAL;
 
   // REQ-014: no room for the ≝ right of the new ink → refuse before any write.
-  const newScreenRect = serializedScreenRect(validNew, defPageSize);
-  if (newScreenRect && !defMarkFitsRight(newScreenRect, defPageSize)) return RIGHT_EDGE_REFUSAL;
+  const lassoRect = serializedScreenRect(validNew, defPageSize);
+  if (lassoRect && !defMarkFitsRight(lassoRect, defPageSize)) return RIGHT_EDGE_REFUSAL;
 
   // The old ink may be gone already (erase-first redefine); only if the ≝ is
   // gone too is the term really not here.
@@ -76,15 +76,19 @@ export async function renameAction(
   // B-105: the save may have renumbered the lassoed ink (old or new), so
   // every number deleted below comes from after it.
   const lassoed = await resolveLassoAfterSave(filePath, defPage, newElements, validNew);
-  if (!lassoed) return INK_KEPT_FAILURE; // nothing written yet
+  if (!lassoed) return LASSO_LOST_REFUSAL; // nothing written yet
+  // A lasso dragged before Redefine: the term is made where the ink is now.
+  const newInk = movedStrokes(validNew, lassoed.moved);
+  const newScreenRect = serializedScreenRect(newInk, defPageSize);
+  if (newScreenRect && !defMarkFitsRight(newScreenRect, defPageSize)) return RIGHT_EDGE_REFUSAL;
   const oldTerm = await resolveSymbolElementsOnPageChecked(filePath, defPage, symbolId, termKinds);
   if (!oldTerm.success) return INK_KEPT_FAILURE;
   const allOldTagged = oldTerm.elements;
 
   const newDefEls: any[] = [];
-  for (let i = 0; i < validNew.length; i++) {
+  for (let i = 0; i < newInk.length; i++) {
     const userData = i === 0 ? buildDefTag(symbolId) : buildDefmTag(symbolId);
-    const el = await buildStroke(validNew[i], defPage, userData, noMove, defPageSize);
+    const el = await buildStroke(newInk[i], defPage, userData, noMove, defPageSize);
     if (!el) return INK_NOT_COPIED_REFUSAL; // B-102: nothing written yet
     newDefEls.push(el);
   }
