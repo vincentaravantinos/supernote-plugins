@@ -4,8 +4,9 @@
 
 | ID                      | Type | Status    | Summary                                                        |
 |-------------------------|------|-----------|----------------------------------------------------------------|
-| [CR-003](CRS/CR-003.md) | CR   | Escalated | Spot any content, not just handwriting                         |
-| [B-006](BUGS/B-006.md)  | Bug  | Parked    | Spot with linked ink refused as not handwriting                |
+
+- Glitch (Vincent, 2026-12-20, TC-020 step 3): the first finger-tap on the ⊙ of a just-spotted link word didn't spotlight it; the next tap did.
+- Glitch (Vincent, 2026-12-20, TC-020 step 7): a native link (tablet link tool) made part of a spot loses its padding — its ∞ marker sits on the ink. Our own links use a padding dot; native ones could get one too.
 
 ---
 
@@ -22,3 +23,5 @@
 | [B-008](BUGS/B-008.md) | Bug | Fixed | Lassoing only a spot's marker gives a read error (by CR-002) |
 | [B-002](BUGS/B-002.md) | Bug | Fixed | First tap after a spotlight held until the next touch |
 | [B-001](BUGS/B-001.md) | Bug | Not reproduced | A new link written from another page isn't drawn until the page redraws |
+| [CR-003](CRS/CR-003.md) | CR | Done | Spot any content, not just handwriting |
+| [B-006](BUGS/B-006.md) | Bug | Fixed | Spot with linked ink refused as not handwriting (by CR-003) |

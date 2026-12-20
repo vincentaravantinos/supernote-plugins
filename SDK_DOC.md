@@ -26,6 +26,16 @@ confirmed here.
   - (documented, easy to miss) writes silently skip elements whose `uuid`
     isn't in the native cache.
   - Never re-insert just because a re-read looked stale (see 2).
+- **Tagging existing content?** `modifyElements` can set `userData` on
+  strokes, text boxes, shapes and links. Batch it (one call for
+  non-links, one for links, one reload): one call + reload per element
+  can jam the host's queue and send the view to page -1.
+- **`modifyElements` moves foreign-scale strokes.** It stores a stroke at
+  the page's `maxX`/`maxY` without rescaling its points. Rescale the
+  points yourself first (see 3). It also gives modified strokes new
+  `numInPage`s (links over them follow); text and shapes keep theirs.
+- **`userData` is private to each plugin.** You never see another
+  plugin's, and writing yours doesn't break theirs.
 - **Read-back is a snapshot.** Lassoed elements (`getLassoElements`) have
   stale position/`numInPage`/`uuid` — re-resolve from `getElements` by
   your own `userData` id.

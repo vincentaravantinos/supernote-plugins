@@ -86,3 +86,19 @@ renumbers a lassoed selection" and "inserts reuse freed numbers"; the
 "new strokes all found or keep the originals" guard (⊙ was written with
 no strokes).
 
+## 2026-12-20 — CR-003 spots tag content in place
+
+**Decision**: Create/Redefine set `SL_A:<id>` on the lassoed strokes, text
+boxes and shapes with one batched `modifyElements` (links and our padding
+dots untouched, strokes rescaled to page scale first), read back by shape
+and retried; the ⊙ records the numbers read after tagging.
+
+**Alternatives rejected**: rewriting strokes as tagged copies (CR-001) —
+deletes links over them and can't carry text boxes or shapes; one write +
+reload per element — jammed the host's queue (current page went to -1,
+spike); excluding content another plugin tags (draft REQ-150/240) — a
+plugin can't see another's `userData`, and TermDefinition kept working.
+
+**Verification argument**: every content type goes through `tagContent`
+(structure check `test/structure/tag-in-place.test.ts`); manual TC-019
+(mixed content) and TC-020 (links) cover the host side.

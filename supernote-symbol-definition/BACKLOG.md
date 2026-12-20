@@ -17,6 +17,7 @@
 | [B-095](BUGS/B-095.md)  | Bug  | Parked  | First "Terms" press in a new, empty note shows nothing and blocks the page (TC-054) |
 | [B-103](BUGS/B-103.md)  | Bug  | Parked  | Cut-short record file loses every other note's records |
 | [CR-031](CRS/CR-031.md) | CR   | Logged  | Broaden REQ-091 to allow text boxes as a symbol's identifying ink                                                |
+| —        | Idea | Logged  | Revisit terms/references on text boxes, shapes and links: SpotLinks CR-003 found modifyElements can tag them in place (SDK_DOC §1) — may lift REQ-091's ink-only limit (see CR-031) |
 | [CR-047](CRS/CR-047.md) | CR   | Logged  | Audit write-success-lies / alert-suppression / reloadFile-hang patterns from collapse_expand (see COLLAPSE_EXPAND_FINDINGS.md) |
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
