@@ -221,7 +221,7 @@ steps:
       "Link there".
   - Close the message and go to page 1.
   - do: Lasso S with its ⊙ and press "Spot".
-    expect: No list of operations to choose from shows; "Link there" runs directly.
+    expect: No list of operations to choose from shows.
   - Go to page 2.
   - do: Look at L.
     expect: L is marked as a link (underlined), and the underline reaches the
