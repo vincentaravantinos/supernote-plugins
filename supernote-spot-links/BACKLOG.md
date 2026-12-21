@@ -13,6 +13,7 @@
 
 | ID | Type | Status | Summary |
 |----|------|--------|---------|
+| [B-014](BUGS/B-014.md)  | Bug  | Fixed     | Linking to a copy on the same page removes the original's ⊙   |
 | [B-013](BUGS/B-013.md)  | Bug  | Fixed     | Linking to a pasted spot leaves its old ⊙ behind               |
 | [B-012](BUGS/B-012.md)  | Bug  | Fixed     | Tapping a link sometimes opens the page without the spotlight  |
 | [B-011](BUGS/B-011.md)  | Bug  | Fixed     | Tapping a moved spot's link can lose the link                  |
