@@ -59,6 +59,26 @@ test('redefine grows the anchor; ⊙ follows; id kept (REQ-300, REQ-210)', async
   expect(isOriginalHere(await inst(1, id))).toBe(true);
 });
 
+test('redefine: a delete of the old ⊙ that reports success but lands nothing is retried (REQ-300, B-013)', async () => {
+  const id = await makeAnchor(1);
+  const extra = writeInk(1, 3000, 6500);
+  const old = await inst(1, id);
+  world.dropNextDeletes = 1;
+  const r = await redefineAnchor(world.currentFile, 1, [...old.content, old.mark, extra], old, true);
+  expect(r.message).toBeNull();
+  expect(marks(1, id)).toHaveLength(1);
+});
+
+test('redefine of a pasted copy: its old ⊙ goes even if the first delete lands nothing (REQ-550, B-013)', async () => {
+  const id = await makeAnchor(1);
+  const old = await inst(1, id);
+  world.dropNextDeletes = 1;
+  const r = await redefineAnchor(world.currentFile, 1, [...old.content, old.mark], old, false);
+  expect(r.message).toBeNull();
+  expect(marks(1, id)).toHaveLength(0);
+  expect(marks(1, r.id)).toHaveLength(1);
+});
+
 test('redefine shrinks: left-out strokes stay as plain ink (REQ-300/310)', async () => {
   const id = await makeAnchor(1);
   const old = await inst(1, id);
