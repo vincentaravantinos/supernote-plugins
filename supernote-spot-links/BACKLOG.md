@@ -6,6 +6,7 @@
 |-------------------------|------|-----------|----------------------------------------------------------------|
 | [B-009](BUGS/B-009.md)  | Bug  | Parked    | First tap on a spotted link's ⊙ shows no spotlight              |
 | [B-010](BUGS/B-010.md)  | Bug  | Parked    | Native link made part of a spot loses its padding              |
+| [B-012](BUGS/B-012.md)  | Bug  | Pending   | Tapping a link sometimes opens the page without the spotlight  |
 
 ---
 
