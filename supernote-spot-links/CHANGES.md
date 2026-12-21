@@ -8,6 +8,8 @@
   follow their ink when it's cut and pasted, when pages are inserted,
   and when the spot is redefined; a pasted copy becomes a spot of its
   own.
+- Tapping a link no longer sometimes opens the page without the
+  spotlight when other plugins are installed.
 - Shrinking a spot no longer deletes nearby handwriting or leaves a second ⊙.
 - Lassoing a spot as it is, or only its ⊙, now says "Nothing to do here."
 - Tapping a link to a moved spot no longer risks losing the link when the

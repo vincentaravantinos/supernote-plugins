@@ -26,6 +26,10 @@ confirmed here.
   - (documented, easy to miss) writes silently skip elements whose `uuid`
     isn't in the native cache.
   - Never re-insert just because a re-read looked stale (see 2).
+- **Empty page from `getElements` on a tap?** Another plugin may have
+  read at the same moment: reads share one host temp file, and a late
+  reader gets success with `[]`. Re-read at once (after a page check),
+  before a tapped link turns the page.
 - **Tagging existing content?** `modifyElements` can set `userData` on
   strokes, text boxes, shapes and links. Batch it (one call for
   non-links, one for links, one reload): one call + reload per element

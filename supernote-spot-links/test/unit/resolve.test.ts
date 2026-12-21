@@ -44,3 +44,13 @@ test('re-reads stop when the shown page changes (no read during a page turn)', a
   expect(res.result).toEqual([]);
   expect(world.calls.filter(c => c === 'getElements:1').length).toBe(1);
 });
+
+test('a read lost to another plugin is re-read before the link turns the page', async () => {
+  const id = await makeAnchor(1);
+  world.currentPage = 1;
+  world.lostNextReads = 1;                         // another plugin took the temp file
+  world.hostJump = {page: 0, at: Date.now() + 100}; // the native link jumps soon after
+  await ensurePageLoaded(world.currentFile, 1);
+  const r = marks(1, id)[0].textBox.textRect;
+  expect(hitTestMark(1, (r.left + r.right) / 2, (r.top + r.bottom) / 2)).not.toBeNull();
+});

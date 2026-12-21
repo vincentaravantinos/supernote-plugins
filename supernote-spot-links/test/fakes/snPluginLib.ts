@@ -68,6 +68,9 @@ export const world = {
   // …but only as it happens on the tablet: a read of the current page right
   // after a write to it (B-084: "only the current page, only right after a write").
   writtenSinceRead: new Set<number>(),
+  // B-012: plugins' reads share one host temp file; when several read on
+  // one tap, a late reader gets success with [] — on any page, any time.
+  lostNextReads: 0,
   dropNextWrites: 0,                      // insert/modify reports success, lands nothing
   dropNextDeletes: 0,                     // delete reports success, lands nothing (B-079 page 1)
   hangNextReloads: 0,                     // reloadFile never resolves (B-086)
@@ -114,6 +117,7 @@ export const world = {
     this.canHandwrite = true;
     this.failNextReads = 0;
     this.emptyNextReads = 0;
+    this.lostNextReads = 0;
     this.writtenSinceRead = new Set<number>();
     this.dropNextWrites = 0;
     this.dropNextDeletes = 0;
@@ -178,6 +182,7 @@ export const PluginFileAPI = {
   async getElements(page: number, path: string) {
     log(`getElements:${page}`);
     if (world.failNextReads > 0) { world.failNextReads--; return fail('read failed (injected)'); }
+    if (world.lostNextReads > 0) { world.lostNextReads--; return ok([]); }
     // The reload lasts while there are empty reads left to give.
     const midReload = page === world.currentPage && world.writtenSinceRead.has(page);
     if (midReload && world.emptyNextReads > 0) { world.emptyNextReads--; return ok([]); }

@@ -210,3 +210,12 @@ Bug: saving with a lasso open renumbers the lassoed elements even though nothing
 3. Plugin calls `getElements` on the page.
 4. expected: the lassoed elements keep their `numInPage` and position.
 5. observed: sometimes (host logs `shifted true`) they come back under new `numInPage`s, about 1 px off, and the next `insertElements` reuses the old numbers.
+
+---
+
+Bug: two plugins calling `getElements` on the same page at the same moment can lose one read, reported as success with an empty page.
+
+1. Install two plugins that both call `getElements` on the current page when a finger lifts.
+2. Tap the page a few times.
+expected: both get the page's elements.
+observed: sometimes one gets `success: true` with `[]`. Both responses name the same `plugin_temp/trails_temp.dat`; the first load deletes it, and the host logs `FileNotFoundException` for the second.
