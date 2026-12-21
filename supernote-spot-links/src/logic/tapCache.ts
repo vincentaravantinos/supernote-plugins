@@ -43,7 +43,7 @@ export function invalidatePage(page: number): void { _cache.delete(page); _marks
 export function invalidateAll(): void { _cache.clear(); _marks.clear(); }
 
 export async function ensurePageLoaded(filePath: string, page: number): Promise<void> {
-  if (_cache.has(page)) { console.log(`${LOG} B012 D cached page=${page} links=${_cache.get(page)!.length}`); return; }
+  if (_cache.has(page)) return;
   // Right after a page change or a reload the host can report success with
   // an empty page (SDK_DOC.md §3; seen on-device after following a link):
   // re-read briefly, and never keep an empty read — a page with an anchor
@@ -51,7 +51,6 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
   // to another plugin reading on the same tap (shared host temp file):
   // re-read at once, before the native link turns the page (~240 ms).
   const res: any = await getElementsUntil(filePath, page, all => all.length > 0, 4, 200, 0);
-  console.log(`${LOG} B012 E read page=${page} success=${res?.success} n=${(res?.result ?? []).length}`);
   if (!res?.success || (res.result ?? []).length === 0) {
     if (!res?.success) console.warn(`${LOG} tapCache: read failed page=${page} — will retry on next tap`, res);
     return;

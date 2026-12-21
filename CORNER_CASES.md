@@ -408,3 +408,12 @@ to as well as its buttons. Verify that:
   gone" (no warning marks added, no "deleted" messages, nothing removed),
 - the first entry point that does recover the state still leaves every
   other one working afterwards.
+
+---
+
+## Another plugin reacting to the same tap
+
+For any plugin that reads the page on a finger tap: enable at least one
+other plugin that also reacts to taps, then tap the plugin's tap targets
+10 times, some right away and some after the tablet has been idle ~10 s.
+Verify every tap does what it should; none is silently ignored.

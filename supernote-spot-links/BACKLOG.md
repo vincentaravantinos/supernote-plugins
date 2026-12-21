@@ -6,7 +6,6 @@
 |-------------------------|------|-----------|----------------------------------------------------------------|
 | [B-009](BUGS/B-009.md)  | Bug  | Parked    | First tap on a spotted link's ⊙ shows no spotlight              |
 | [B-010](BUGS/B-010.md)  | Bug  | Parked    | Native link made part of a spot loses its padding              |
-| [B-012](BUGS/B-012.md)  | Bug  | Pending   | Tapping a link sometimes opens the page without the spotlight  |
 
 ---
 
@@ -14,6 +13,7 @@
 
 | ID | Type | Status | Summary |
 |----|------|--------|---------|
+| [B-012](BUGS/B-012.md)  | Bug  | Fixed     | Tapping a link sometimes opens the page without the spotlight  |
 | [B-011](BUGS/B-011.md)  | Bug  | Fixed     | Tapping a moved spot's link can lose the link                  |
 | [CR-001](CRS/CR-001.md) | CR | Done | First version: spots on ink, links to them, spotlight |
 | [B-003](BUGS/B-003.md) | Bug | Fixed | Lassoing two spots and pressing Spot shows nothing (no refusal) |

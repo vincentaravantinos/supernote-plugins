@@ -1,5 +1,4 @@
 import {PluginCommAPI, PluginFileAPI} from 'sn-plugin-lib';
-import {LOG} from '../constants';
 // PluginFileAPI.getElements takes (page, notePath) — reversed vs. every other
 // file API (SDK_DOC.md).
 export function getElements(filePath: string, page: number) {
@@ -21,11 +20,9 @@ export async function getElementsUntil(
 ): Promise<any> {
   let res: any;
   const shown = await currentPage();
-  console.log(`${LOG} B012 U start page=${page} shown=${shown}`);
   for (let i = 0; i < tries; i++) {
-    if (i > 0 && !(await waitOnPage(shown, i === 1 ? firstDelayMs : delayMs))) { console.log(`${LOG} B012 U${i} page changed, give up`); return res; }
+    if (i > 0 && !(await waitOnPage(shown, i === 1 ? firstDelayMs : delayMs))) return res;
     res = await getElements(filePath, page);
-    console.log(`${LOG} B012 U${i} read success=${res?.success} n=${(res?.result ?? []).length}`);
     if (res?.success && accept(res.result ?? [])) return res;
   }
   return res;
