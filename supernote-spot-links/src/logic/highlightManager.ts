@@ -76,9 +76,12 @@ let _hlGeneration = 0;
 // hostLookup: the link names another path (renamed note) — the tablet looks
 // it up before jumping; jumping ourselves meanwhile crashes the Note app
 // (B-015), so only wait.
+let hostLookupMs = HOST_LOOKUP_MS;
+export function setHostLookupMs(ms: number): void { hostLookupMs = ms; } // tests only
+
 export async function navigateTo(defPage: number, hostLookup = false): Promise<boolean> {
   console.log(`${LOG} navigateTo: page=${defPage} hostLookup=${hostLookup}`);
-  let landed = await pollForPage(defPage, 5, hostLookup ? HOST_LOOKUP_MS : 0);
+  let landed = await pollForPage(defPage, 5, hostLookup ? hostLookupMs : 0);
   if (!landed && !hostLookup) {
     // B-060: the host sometimes doesn't follow a link it knows about, even
     // with the tap inside it (cause unknown). Jump ourselves — with our

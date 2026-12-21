@@ -49,9 +49,10 @@ export const MARK_OFFSET_X  = 56; // px
 // B-091 (TermDefinition): how long a finger tap waits for one of our buttons
 // to be pressed before reacting.
 export const TAP_BUTTON_WINDOW_MS = 250;
-// B-015: in a renamed note the tablet looks a link's old path up (~1.6 s)
-// before jumping; wait this long for it.
-export const HOST_LOOKUP_MS = 5000;
+// B-015: a link naming another path (renamed/copied note): the tablet looks
+// it up (1.6 s to 5 s+ seen) and, for a copy, asks which note; wait this
+// long for its jump, then step aside.
+export const HOST_LOOKUP_MS = 15000;
 // B-015: a tap still short of its spotlight after this long is dead (e.g.
 // the Note app crashed under it); the next tap clears it.
 export const TAP_STALE_MS = 10000;

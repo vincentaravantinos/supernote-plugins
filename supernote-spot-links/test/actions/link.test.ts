@@ -153,3 +153,20 @@ test('same path, the tablet doesn\'t follow the link: we still jump ourselves', 
   expect(world.calls).toContain('jumpToPage:1');
   expect(world.currentPage).toBe(1);
 });
+
+test('copied note: the tablet asks which note and doesn\'t jump in time → we step aside: no jump, no write, no spotlight (REQ-710)', async () => {
+  const {setHostLookupMs} = require('../../src/logic/highlightManager');
+  const {getPickerState} = require('../../src/logic/pickerBridge');
+  const id = await makeAnchor(1);
+  const src = writeInk(2, 3000, 3000);
+  await cutPaste(1, 3, id); // a repair would be due if we went on
+  world.currentPage = 2;
+  world.calls = [];
+  setHostLookupMs(200);
+  try {
+    await followLink(world.currentFile, 2, {anchorId: id, destPage: 1, strokeNums: [src.numInPage], destPath: '/note/original.note'});
+  } finally { setHostLookupMs(15000); }
+  expect(world.calls.filter(c => /^(jumpToPage|insert|modify|delete|replace)/i.test(c))).toEqual([]);
+  expect(world.currentPage).toBe(2);
+  expect(getPickerState().mode).not.toBe('highlight');
+});

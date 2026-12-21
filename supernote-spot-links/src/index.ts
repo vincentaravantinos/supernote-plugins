@@ -153,14 +153,20 @@ export async function followLink(filePath: string, linkPage: number, hit: {ancho
   try { await PluginManager.showPluginView(); } catch {}
   let inst: Instance | null = null;
   let message: string | null = null;
+  let stepAside = false;
   try {
     // The native link jumps to its stored page; we jump ourselves if it didn't.
-    // B-015: a link naming another path (renamed note): the tablet looks it
-    // up and jumps itself; jumping ourselves meanwhile crashes the Note app.
-    const landed = await navigateTo(hit.destPage, !!hit.destPath && hit.destPath !== filePath);
-    const found = await findAnchor(filePath, hit.anchorId, landed ? hit.destPage : -1, progress('Looking for the spot'));
-    if (found.status === 'gone') message = MSG.anchorGone;   // REQ-530
-    if (found.status === 'found') {
+    // B-015: a link naming another path (renamed/copied note): the tablet
+    // looks it up (and for a copy asks which note) and updates the link on
+    // the page shown when it's done. Any jump of ours before that crashes
+    // the Note app, so we touch nothing until it has jumped, else step aside.
+    const hostLookup = !!hit.destPath && hit.destPath !== filePath;
+    const landed = await navigateTo(hit.destPage, hostLookup);
+    stepAside = hostLookup && !landed;
+    if (stepAside) console.warn(`${LOG} followLink: the tablet hasn't jumped for a link to another path — stepping aside (B-015)`);
+    const found = stepAside ? null : await findAnchor(filePath, hit.anchorId, landed ? hit.destPage : -1, progress('Looking for the spot'));
+    if (found?.status === 'gone') message = MSG.anchorGone;   // REQ-530
+    if (found?.status === 'found') {
       inst = found.inst;
       // B-011: repairs delete then re-insert; skip them unless every
       // permission is granted (DELETE without WRITE would lose the element).
@@ -182,6 +188,7 @@ export async function followLink(filePath: string, linkPage: number, hit: {ancho
     releaseBusy(token);
   }
   if (gen !== undefined && !isCurrentTap(gen)) return;    // B-015: dead tap woke up
+  if (stepAside) { setIdle(); try { await PluginManager.closePluginView(); } catch {} return; }
   if (gen !== undefined) reachedSpotlight(gen);
   if (message) { await showResultMessage(message, true); return; }
   if (inst && (await spotlightAnchor(filePath, inst))) return; // REQ-510/520
