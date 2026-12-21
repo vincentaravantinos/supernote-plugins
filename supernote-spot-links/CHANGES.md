@@ -10,6 +10,8 @@
   own.
 - Shrinking a spot no longer deletes nearby handwriting or leaves a second ⊙.
 - Lassoing a spot as it is, or only its ⊙, now says "Nothing to do here."
+- Tapping a link to a moved spot no longer risks losing the link when the
+  plugin isn't allowed to write to the note.
 - A spot can now be any content: handwriting, a link, a text box or a
   shape. Making something a spot no longer moves it or removes its link.
   instead of redefining it or showing a read error. With a link started,

@@ -159,9 +159,12 @@ export async function followLink(filePath: string, linkPage: number, hit: {ancho
     if (found.status === 'gone') message = MSG.anchorGone;   // REQ-530
     if (found.status === 'found') {
       inst = found.inst;
-      if (found.heal) await healMark(filePath, inst);
+      // B-011: repairs delete then re-insert; skip them unless every
+      // permission is granted (DELETE without WRITE would lose the element).
+      const canRepair = (found.heal || inst.page !== hit.destPage) && (await hasPermissions());
+      if (canRepair && found.heal) await healMark(filePath, inst);
       // Moved: point this link at the anchor's page now (TermDefinition CR-062).
-      if (inst.page !== hit.destPage) await writeLink(filePath, linkPage, hit.strokeNums, hit.anchorId, inst.page);
+      if (canRepair && inst.page !== hit.destPage) await writeLink(filePath, linkPage, hit.strokeNums, hit.anchorId, inst.page);
       const cur: any = await PluginCommAPI.getCurrentPageNum();
       if (!(cur?.success && cur.result === inst.page)) {
         if (!(await jumpToPageAndWait(inst.page, 'followLink'))) inst = null;

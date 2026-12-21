@@ -33,8 +33,8 @@ export async function ensureNotePermission(): Promise<boolean> {
 
 // Check only, no prompt — for the every-tap path, where a dialog the user
 // didn't ask for would be spam. A plain tap navigates and needs READ only;
-// its rare moved-definition repair rewrites a link delete-then-insert, so it
-// checks every permission first (DELETE without WRITE would lose the link).
+// its rare moved-spot repair rewrites a link/⊙ delete-then-insert, so
+// followLink checks every permission first (DELETE without WRITE would lose the link).
 export async function hasPermissions(names: string[] = PERMS): Promise<boolean> {
   for (const name of names) {
     try {
