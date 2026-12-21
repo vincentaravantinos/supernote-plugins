@@ -21,6 +21,9 @@ confirmed here.
     insert batch — use `0xFE`.
   - `insertElements`' result can be `null` even when a stroke-link
     insert worked.
+  - `deleteElements` can return success without deleting (seen right
+    after a `modifyElements` + reload with no save in between): save
+    first, then re-read until the element is gone.
   - `batchUpdatePageElements`' delete half does nothing (still reports
     success) — use separate insert/delete calls.
   - (documented, easy to miss) writes silently skip elements whose `uuid`

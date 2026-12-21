@@ -11,6 +11,8 @@
 - Tapping a link no longer sometimes opens the page without the
   spotlight when other plugins are installed.
 - Shrinking a spot no longer deletes nearby handwriting or leaves a second ⊙.
+- Linking to a pasted spot no longer leaves its old ⊙ behind (which then
+  blocked redefining it).
 - Lassoing a spot as it is, or only its ⊙, now says "Nothing to do here."
 - Tapping a link to a moved spot no longer risks losing the link when the
   plugin isn't allowed to write to the note.
