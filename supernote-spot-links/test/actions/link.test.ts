@@ -86,6 +86,29 @@ test('following a link to a moved anchor goes to its page and repoints the link 
   expect(t.page).toBe(3); // ⊙ healed
 });
 
+test('write refused: following a link to a moved anchor still spotlights it and changes nothing (B-011)', async () => {
+  const id = await makeAnchor(1);
+  const src = writeInk(2, 3000, 3000);
+  await startLink(world.currentFile, 2, [src]);
+  await linkThere(world.currentFile, id, 1);
+  await cutPaste(1, 3, id);
+  const markBefore = marks(3, id).map(m => m.userData);
+  const linkBefore = linkTo(2);
+  world.permissions.set('plugin.permission.FILE:WRITE', 0);
+  world.currentPage = 2;
+  world.hostJump = {page: 1, at: 0};
+  const {getPickerState, dismissHighlight} = require('../../src/logic/pickerBridge');
+  const done = followLink(world.currentFile, 2, {anchorId: id, destPage: 1, strokeNums: [src.numInPage]});
+  for (let i = 0; i < 100 && getPickerState().mode !== 'highlight'; i++) await new Promise(r => setTimeout(r, 20));
+  expect(getPickerState().mode).toBe('highlight');
+  dismissHighlight();
+  await done;
+  expect(world.currentPage).toBe(3);
+  expect(linkTo(2)).toEqual(linkBefore); // link kept, not repointed
+  expect(linkBefore[0].dest).toBe(1);
+  expect(marks(3, id).map(m => m.userData)).toEqual(markBefore);      // ⊙ kept as it was
+});
+
 test('following a link whose anchor is gone says so (REQ-530)', async () => {
   const {getPickerState, dismissMessage} = require('../../src/logic/pickerBridge');
   const id = await makeAnchor(1);
