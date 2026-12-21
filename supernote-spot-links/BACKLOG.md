@@ -4,9 +4,8 @@
 
 | ID                      | Type | Status    | Summary                                                        |
 |-------------------------|------|-----------|----------------------------------------------------------------|
+| [B-009](BUGS/B-009.md)  | Bug  | Parked    | First tap on a spotted link's ⊙ shows no spotlight              |
 | [B-010](BUGS/B-010.md)  | Bug  | Parked    | Native link made part of a spot loses its padding              |
-
-- Glitch (Vincent, 2026-12-20, TC-020 step 3): the first finger-tap on the ⊙ of a just-spotted link word didn't spotlight it; the next tap did.
 
 ---
 
