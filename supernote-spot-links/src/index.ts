@@ -98,9 +98,10 @@ export async function onMotionDown(): Promise<void> {
 // Every finger lift. Guards ported from TermDefinition's reference tap.
 export async function onMotionUp(x: number, y: number): Promise<void> {
   const liftAt = Date.now();
+  console.log(`${LOG} B012 A lift (${x},${y}) inFlight=${_tapInFlight}`);
   if (_tapInFlight) return;
-  if (!(await _downOnPage)) return;                         // B-091: a tablet panel/menu
-  if (!(await hasPermissions([PERM_FILE_READ]))) return;
+  if (!(await _downOnPage)) { console.log(`${LOG} B012 A2 not on page`); return; }                         // B-091: a tablet panel/menu
+  if (!(await hasPermissions([PERM_FILE_READ]))) { console.log(`${LOG} B012 A3 no FILE:READ`); return; }
 
   const [pageRes, pathRes]: any[] = await Promise.all([
     PluginCommAPI.getCurrentPageNum(),
@@ -108,6 +109,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   ]);
   const page: number = pageRes?.success ? pageRes.result : -1;
   const filePath: string = pathRes?.success ? pathRes.result : '';
+  console.log(`${LOG} B012 B page=${page} motionPage=${_motionPage}`);
   if (!filePath || page < 0) return;
   if (page !== _motionPage || filePath !== _motionFile) return;
 
@@ -121,6 +123,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   // B-027: getElements during a page transition crashes the host; re-check
   // right before the read.
   const recheckRes: any = await PluginCommAPI.getCurrentPageNum();
+  console.log(`${LOG} B012 C recheck=${JSON.stringify(recheckRes)} awaiting=${isAwaitingInput()}`);
   if (!recheckRes?.success || recheckRes.result !== page) return;
   // B-064: a pop-up is waiting for its own tap.
   if (isAwaitingInput()) return;
@@ -128,6 +131,7 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   await ensurePageLoaded(filePath, page);
   const hit = hitTest(page, x, y);
   const markHit = hit ? null : hitTestMark(page, x, y);
+  console.log(`${LOG} B012 F hit=${!!hit} markHit=${!!markHit}`);
   if (!hit && !markHit) return;
   if (await buttonPressedAfter(liftAt)) return;             // REQ-060
 
