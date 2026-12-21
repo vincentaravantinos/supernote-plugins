@@ -4,8 +4,8 @@
 
 | ID                      | Type | Status    | Summary                                                        |
 |-------------------------|------|-----------|----------------------------------------------------------------|
-| [B-009](BUGS/B-009.md)  | Bug  | Parked    | First tap on a spotted link's ⊙ shows no spotlight              |
-| [B-010](BUGS/B-010.md)  | Bug  | Parked    | Native link made part of a spot loses its padding              |
+| [B-009](BUGS/B-009.md)  | Bug  | Pending   | First tap on a spotted link's ⊙ shows no spotlight              |
+| [B-010](BUGS/B-010.md)  | Bug  | Pending   | Native link made part of a spot loses its padding              |
 
 ---
 
