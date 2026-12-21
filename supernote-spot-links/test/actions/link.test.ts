@@ -120,3 +120,36 @@ test('following a link whose anchor is gone says so (REQ-530)', async () => {
   dismissMessage();
   await done;
 });
+
+// B-015: in a renamed note the link still names the old path; the tablet
+// looks it up (~1.6 s on-device) before jumping. Jumping ourselves meanwhile
+// crashes the Note app.
+async function followAndDismiss(hit: any): Promise<void> {
+  const {getPickerState, dismissHighlight} = require('../../src/logic/pickerBridge');
+  const done = followLink(world.currentFile, 2, hit);
+  for (let i = 0; i < 100 && getPickerState().mode !== 'highlight'; i++) await new Promise(r => setTimeout(r, 20));
+  expect(getPickerState().mode).toBe('highlight'); // REQ-510
+  dismissHighlight();
+  await done;
+}
+
+test('renamed note: a link naming the old path waits for the tablet\'s own jump, never jumps itself (REQ-710)', async () => {
+  const id = await makeAnchor(1);
+  const src = writeInk(2, 3000, 3000);
+  world.currentPage = 2;
+  world.hostJump = {page: 1, at: Date.now() + 300}; // late: lookup of the old path
+  world.calls = [];
+  await followAndDismiss({anchorId: id, destPage: 1, strokeNums: [src.numInPage], destPath: '/note/old-name.note'});
+  expect(world.calls.filter(c => c.startsWith('jumpToPage'))).toEqual([]);
+  expect(world.currentPage).toBe(1);
+});
+
+test('same path, the tablet doesn\'t follow the link: we still jump ourselves', async () => {
+  const id = await makeAnchor(1);
+  const src = writeInk(2, 3000, 3000);
+  world.currentPage = 2;
+  world.calls = [];
+  await followAndDismiss({anchorId: id, destPage: 1, strokeNums: [src.numInPage], destPath: world.currentFile});
+  expect(world.calls).toContain('jumpToPage:1');
+  expect(world.currentPage).toBe(1);
+});

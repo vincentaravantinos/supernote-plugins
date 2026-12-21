@@ -4,6 +4,7 @@
 
 | ID                      | Type | Status    | Summary                                                        |
 |-------------------------|------|-----------|----------------------------------------------------------------|
+| [B-015](BUGS/B-015.md)  | Bug  | Pending   | Tapping a link in a renamed note crashes the Note app          |
 | [B-009](BUGS/B-009.md)  | Bug  | Pending   | First tap on a spotted link's ⊙ shows no spotlight              |
 | [B-010](BUGS/B-010.md)  | Bug  | Pending   | Native link made part of a spot loses its padding              |
 

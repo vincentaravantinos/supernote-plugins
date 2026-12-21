@@ -11,6 +11,7 @@ export interface LinkHit {
   anchorId: string;
   destPage: number;
   linkNum: number;         // the link element's numInPage
+  destPath?: string;       // the note path stored in the link (old one after a rename)
   strokeNums: number[];    // the strokes it covers
   left: number; top: number; right: number; bottom: number;
 }
@@ -66,7 +67,7 @@ export async function ensurePageLoaded(filePath: string, page: number): Promise<
     const strokes = els.filter(s => s?.type === ELEMENT_TYPES.STROKE && strokeNums.includes(s.numInPage));
     const box = await strokesScreenRect(strokes, pageSize, 300);
     if (!box) continue;
-    entries.push({anchorId: t.id, destPage: el.link?.destPage ?? -1, linkNum: el.numInPage, strokeNums, ...box});
+    entries.push({anchorId: t.id, destPage: el.link?.destPage ?? -1, destPath: el.link?.destPath, linkNum: el.numInPage, strokeNums, ...box});
   }
   const markEntries: MarkHit[] = [];
   for (const el of els) {
