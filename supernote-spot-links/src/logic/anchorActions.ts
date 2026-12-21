@@ -9,7 +9,7 @@ import {buildAnchorTag, buildMarkTag, makeAnchorId, parseTag} from '../utils/tag
 import {buildMarkEl, getPageSizeOrDefault, markFitsRight, serializeStroke, contentScreenRect, toPageScale} from '../utils/elementSerializer';
 import {PageSize} from '../model/types';
 import {MSG} from './refusals';
-import {getElements} from './resolve';
+import {getElements, getElementsUntil} from './resolve';
 import {reloadNote} from './reload';
 import {Instance, instancesOnPage, instanceOfSelection, isContent} from './anchors';
 import {invalidatePage} from './tapCache';
@@ -161,9 +161,8 @@ export async function writeAnchor(
   const newNums = tagged.slice(0, chosen.length).map(e => e.numInPage as number);
 
   // The ⊙ records the numbers as they are after tagging (it renumbers strokes).
-  if (now?.mark) {
-    await PluginFileAPI.deleteElements(filePath, page, [now.mark.numInPage]);
-    await PluginNoteAPI.saveCurrentNote();
+  if (now?.mark && !(await deleteMark(filePath, page, now.mark))) {
+    console.error(`${LOG} writeAnchor: old ⊙ not removed id=${old?.id} page=${page}`);
   }
   const mark = await buildMarkEl(buildMarkTag(id, page, newNums), rect, page, pageSize);
   if (mark) {
@@ -174,6 +173,29 @@ export async function writeAnchor(
   await reloadNote();
   console.log(`${LOG} writeAnchor: id=${id} page=${page} content=${newNums.join(',')} leftOut=${leftOut.length}`);
   return {message: null, id};
+}
+
+// Removes a ⊙ (found by its tag, so renumbering doesn't matter) and reads
+// back until it's gone, up to 3 tries (B-013: a delete can report success
+// and land nothing). Saves before each delete (SDK_DOC §1: save before a
+// write) and after it (else the ⊙ insert that follows lands nothing). An
+// empty read is a read mid-reload, not proof (the spot's content is there).
+async function deleteMark(filePath: string, page: number, mark: any): Promise<boolean> {
+  const tag = mark.userData;
+  const isOld = (el: any) => el?.type === mark.type && el?.userData === tag;
+  let nums = [mark.numInPage as number];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await PluginNoteAPI.saveCurrentNote();
+    await PluginFileAPI.deleteElements(filePath, page, nums);
+    await PluginNoteAPI.saveCurrentNote();
+    const res: any = await getElementsUntil(filePath, page, all => all.length > 0 && !all.some(isOld));
+    const left: any[] = res?.success ? (res.result ?? []) : [];
+    if (left.length > 0 && !left.some(isOld)) return true;
+    nums = left.filter(isOld).map(el => el.numInPage as number);
+    if (nums.length === 0) nums = [mark.numInPage as number];
+    console.warn(`${LOG} deleteMark: ⊙ still there page=${page} attempt=${attempt}`);
+  }
+  return false;
 }
 
 // REQ-200
@@ -197,10 +219,9 @@ export async function healMark(filePath: string, inst: Instance): Promise<void> 
   const mark = await buildMarkEl(buildMarkTag(inst.id, inst.page, nums), rect, inst.page, pageSize);
   if (!mark) return;
   if (inst.mark?.textBox?.textRect) mark.textBox.textRect = {...inst.mark.textBox.textRect}; // keep where it is
-  await PluginNoteAPI.saveCurrentNote();
-  if (inst.mark) {
-    await PluginFileAPI.deleteElements(filePath, inst.page, [inst.mark.numInPage]);
-    await PluginNoteAPI.saveCurrentNote();
+  if (!inst.mark) await PluginNoteAPI.saveCurrentNote();
+  if (inst.mark && !(await deleteMark(filePath, inst.page, inst.mark))) {
+    console.error(`${LOG} healMark: old ⊙ not removed id=${inst.id} page=${inst.page}`);
   }
   const res: any = await PluginFileAPI.insertElements(filePath, inst.page, [mark]);
   if (!res?.success) console.error(`${LOG} healMark: insert failed id=${inst.id} page=${inst.page}`, res);
