@@ -180,19 +180,29 @@ export async function writeAnchor(
 // and land nothing). Saves before each delete (SDK_DOC §1: save before a
 // write) and after it (else the ⊙ insert that follows lands nothing). An
 // empty read is a read mid-reload, not proof (the spot's content is there).
+// A pasted copy's ⊙ has the same tag as the original's (B-014): gone means
+// one fewer with that tag, and a retry deletes only the one nearest `mark`.
 async function deleteMark(filePath: string, page: number, mark: any): Promise<boolean> {
   const tag = mark.userData;
   const isOld = (el: any) => el?.type === mark.type && el?.userData === tag;
+  const at = mark.textBox?.textRect;
+  const dist = (el: any) => {
+    const r = el.textBox?.textRect;
+    return at && r ? Math.abs(r.left - at.left) + Math.abs(r.top - at.top) : 0;
+  };
+  const pre: any = await getElementsUntil(filePath, page, all => all.length > 0);
+  const before = pre?.success && (pre.result ?? []).length > 0 ? (pre.result as any[]).filter(isOld).length : null;
+  const gone = (left: any[]) => left.length > 0 && (before === null || left.filter(isOld).length < before);
   let nums = [mark.numInPage as number];
   for (let attempt = 0; attempt < 3; attempt++) {
     await PluginNoteAPI.saveCurrentNote();
     await PluginFileAPI.deleteElements(filePath, page, nums);
     await PluginNoteAPI.saveCurrentNote();
-    const res: any = await getElementsUntil(filePath, page, all => all.length > 0 && !all.some(isOld));
+    const res: any = await getElementsUntil(filePath, page, gone);
     const left: any[] = res?.success ? (res.result ?? []) : [];
-    if (left.length > 0 && !left.some(isOld)) return true;
-    nums = left.filter(isOld).map(el => el.numInPage as number);
-    if (nums.length === 0) nums = [mark.numInPage as number];
+    if (gone(left)) return true;
+    const near = left.filter(isOld).sort((a, b) => dist(a) - dist(b))[0];
+    nums = [near ? near.numInPage as number : mark.numInPage as number];
     console.warn(`${LOG} deleteMark: ⊙ still there page=${page} attempt=${attempt}`);
   }
   return false;

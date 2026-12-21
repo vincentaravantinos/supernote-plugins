@@ -1,12 +1,13 @@
 // REQ-200–230, REQ-300–310: create and redefine. Reference: the user's own
 // stroke points (ink never moves) and numbers read back from the fake note.
 import {world} from '../fakes/snPluginLib';
-import {freshWorld, writeInk, makeAnchor, anchorStrokes, marks, els, kind, idOf, links} from '../helpers/scenario';
+import {freshWorld, writeInk, makeAnchor, copyPaste, anchorStrokes, marks, els, kind, idOf, links} from '../helpers/scenario';
 import {PAGE_EMR} from '../fakes/snPluginLib';
 import {PluginFileAPI} from 'sn-plugin-lib';
-import {createAnchor, redefineAnchor} from '../../src/logic/anchorActions';
+import {createAnchor, redefineAnchor, healMark} from '../../src/logic/anchorActions';
 import {instancesOnPage, isOriginalHere} from '../../src/logic/anchors';
 import {parseTag} from '../../src/utils/tags';
+import {contentScreenRect, getPageSizeOrDefault} from '../../src/utils/elementSerializer';
 import {MSG} from '../../src/logic/refusals';
 
 jest.setTimeout(20000);
@@ -77,6 +78,50 @@ test('redefine of a pasted copy: its old ⊙ goes even if the first delete lands
   expect(r.message).toBeNull();
   expect(marks(1, id)).toHaveLength(0);
   expect(marks(1, r.id)).toHaveLength(1);
+});
+
+// A copy pasted on the same page, moved below the original (the tablet pastes
+// where the user drops it; the fake pastes in place).
+async function samePageCopy(id: string) {
+  const orig = [...anchorStrokes(1, id), ...marks(1, id)];
+  await copyPaste(1, 1, id);
+  const pasted = els(1).filter(e => (anchorStrokes(1, id).includes(e) || marks(1, id).includes(e)) && !orig.includes(e));
+  for (const e of pasted) {
+    if (e.type === 0) for (const q of e.stroke.points._data) q.x += 4000;
+  }
+  const strokes = pasted.filter(e => e.type === 0);
+  const box = (await contentScreenRect(strokes, await getPageSizeOrDefault(world.currentFile, 1)))!;
+  const r = pasted.find(e => e.type === 500).textBox.textRect;
+  const h = r.bottom - r.top, cy = (box.top + box.bottom) / 2;
+  Object.assign(r, {top: cy - h / 2, bottom: cy + h / 2});
+  return (await instancesOnPage(world.currentFile, 1, els(1), id)).find(i => !isOriginalHere(i))!;
+}
+
+test('redefine of a copy on the same page: the original keeps its ⊙ (REQ-550, B-014)', async () => {
+  const id = await makeAnchor(1);
+  const copy = await samePageCopy(id);
+  const r = await redefineAnchor(world.currentFile, 1, [...copy.content, copy.mark], copy, false);
+  expect(r.message).toBeNull();
+  expect(marks(1, id)).toHaveLength(1);
+  expect(marks(1, r.id)).toHaveLength(1);
+});
+
+test('redefine of a copy on the same page, first delete lands nothing: only the copy\'s old ⊙ goes (REQ-550, B-014)', async () => {
+  const id = await makeAnchor(1);
+  const copy = await samePageCopy(id);
+  const origMark = marks(1, id).find(m => m !== copy.mark);
+  world.dropNextDeletes = 1;
+  const r = await redefineAnchor(world.currentFile, 1, [...copy.content, copy.mark], copy, false);
+  expect(r.message).toBeNull();
+  expect(marks(1, id)).toEqual([origMark]);
+  expect(marks(1, r.id)).toHaveLength(1);
+});
+
+test('heal of a copy on the same page: the original keeps its ⊙ (B-014)', async () => {
+  const id = await makeAnchor(1);
+  const copy = await samePageCopy(id);
+  await healMark(world.currentFile, copy);
+  expect(marks(1, id)).toHaveLength(2);
 });
 
 test('redefine shrinks: left-out strokes stay as plain ink (REQ-300/310)', async () => {

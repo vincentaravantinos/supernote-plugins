@@ -390,6 +390,30 @@ last_result:
   checks: null
 ```
 
+### TC-022 — Copy on the same page
+
+```yaml
+id: TC-022
+title: Linking to a copy pasted on the same page leaves the original's ⊙ in place
+traces_to: [REQ-550]
+steps:
+  - On page 5, write a short word U. Lasso it and press "Spot".
+  - Lasso U with its ⊙, copy, and paste it lower on page 5. Mark the pasted
+    copy with a small dot next to it.
+  - On page 3, write a short word Q. Lasso it, press "Spot", choose "Link to
+    spot" and close the message.
+  - do: On page 5, lasso the copy (the one with the dot) with its ⊙, press
+      "Spot" (choose "Link there" if asked).
+    expect:
+      - U still has its ⊙ right next to it.
+      - The copy has exactly one ⊙ next to it.
+  - do: Go to page 3 and finger-tap Q.
+    expect: Page 5 opens with the spotlight on the copy, not on U.
+last_result:
+  date: null
+  checks: null
+```
+
 ### TC-019 — Any content can be a spot
 
 ```yaml
