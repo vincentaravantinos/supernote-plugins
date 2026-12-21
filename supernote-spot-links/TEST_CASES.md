@@ -542,9 +542,12 @@ steps:
     expect: Page 4 opens with the spotlight on S; no "no longer exists" message.
   - Dismiss the spotlight and close the note. In the file manager, copy it and
     open the copy.
-  - do: As the first thing, go to page 3 and finger-tap L.
-    expect: Page 4 of the copy opens with the spotlight on S; no "no longer
-      exists" message.
+  - Go to page 3 and finger-tap L. If the tablet asks which note the link
+    should open, pick the copy within 10 seconds.
+  - do: Wait until the tablet stops changing pages.
+    expect:
+      - Page 4 of the copy shows the spotlight on S; no "no longer exists" message.
+      - The Note app stays open (it doesn't close or restart).
   - Dismiss it. Write a short word right of S's ⊙.
   - do: Lasso S, its ⊙ and the new word, press "Spot" (choose "Redefine spot" if
       asked).
