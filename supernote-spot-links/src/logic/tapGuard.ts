@@ -19,6 +19,7 @@ export function beginTap(now = Date.now()): number {
 
 export function reachedSpotlight(gen: number): void { if (gen === _active) _spotlit = true; }
 export function isCurrentTap(gen: number): boolean { return gen === _active; }
+export function noTapRunning(): boolean { return !_active; }
 export function endTap(gen: number): void { if (gen === _active) _active = 0; }
 
 // Whether a running tap blocks a new one; clears a dead one (onStale then

@@ -11,7 +11,7 @@ import {createAnchor, redefineAnchor, healMark} from './logic/anchorActions';
 import {startLink, linkThere, linkStartedIn, writeLink} from './logic/linkActions';
 import {getElements} from './logic/resolve';
 import {MSG} from './logic/refusals';
-import {beginTap, endTap, reachedSpotlight, isCurrentTap, tapBlocked} from './logic/tapGuard';
+import {beginTap, endTap, reachedSpotlight, isCurrentTap, tapBlocked, noTapRunning} from './logic/tapGuard';
 
 // Messages use the plugin's own view, never a native dialog: a pen tap on a
 // native OK button leaves ink on the page (B-026/B-036). `viewAlreadyOpen`:
@@ -98,8 +98,8 @@ export async function onMotionDown(): Promise<void> {
 // Every finger lift. Guards ported from TermDefinition's reference tap.
 export async function onMotionUp(x: number, y: number): Promise<void> {
   const liftAt = Date.now();
-  if (tapBlocked(liftAt, () => releaseBusy())) return;      // B-015: a dead tap is cleared
   if (!(await _downOnPage)) return;                         // B-091: a tablet panel/menu
+  if (tapBlocked(liftAt, () => releaseBusy())) return;      // B-015: a dead tap is cleared
   if (!(await hasPermissions([PERM_FILE_READ]))) return;
 
   const [pageRes, pathRes]: any[] = await Promise.all([
@@ -187,7 +187,10 @@ export async function followLink(filePath: string, linkPage: number, hit: {ancho
     // not leave "Busy" behind (B-039).
     releaseBusy(token);
   }
-  if (gen !== undefined && !isCurrentTap(gen)) return;    // B-015: dead tap woke up
+  if (gen !== undefined && !isCurrentTap(gen)) {           // B-015: dead tap woke up
+    if (noTapRunning()) { setIdle(); try { await PluginManager.closePluginView(); } catch {} }
+    return;
+  }
   if (stepAside) { setIdle(); try { await PluginManager.closePluginView(); } catch {} return; }
   if (gen !== undefined) reachedSpotlight(gen);
   if (message) { await showResultMessage(message, true); return; }
