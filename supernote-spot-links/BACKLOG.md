@@ -6,7 +6,6 @@
 |-------------------------|------|-----------|----------------------------------------------------------------|
 | [B-009](BUGS/B-009.md)  | Bug  | Pending   | First tap on a spotted link's ⊙ shows no spotlight              |
 | [B-010](BUGS/B-010.md)  | Bug  | Pending   | Native link made part of a spot loses its padding              |
-| [B-014](BUGS/B-014.md)  | Bug  | Pending   | Linking to a copy on the same page removes the original's ⊙   |
 
 ---
 
@@ -14,6 +13,7 @@
 
 | ID | Type | Status | Summary |
 |----|------|--------|---------|
+| [B-014](BUGS/B-014.md)  | Bug  | Fixed     | Linking to a copy on the same page removes the original's ⊙   |
 | [B-013](BUGS/B-013.md)  | Bug  | Fixed     | Linking to a pasted spot leaves its old ⊙ behind               |
 | [B-012](BUGS/B-012.md)  | Bug  | Fixed     | Tapping a link sometimes opens the page without the spotlight  |
 | [B-011](BUGS/B-011.md)  | Bug  | Fixed     | Tapping a moved spot's link can lose the link                  |
