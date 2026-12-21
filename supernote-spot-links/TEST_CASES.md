@@ -542,7 +542,7 @@ steps:
     expect: Page 4 opens with the spotlight on S; no "no longer exists" message.
   - Dismiss the spotlight and close the note. In the file manager, copy it and
     open the copy.
-  - Go to page 3 and finger-tap L. If the tablet asks which note the link
+  - As the first thing, go to page 3 and finger-tap L. If the tablet asks which note the link
     should open, pick the copy within 10 seconds.
   - do: Wait until the tablet stops changing pages.
     expect:
