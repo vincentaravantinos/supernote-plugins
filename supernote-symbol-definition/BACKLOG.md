@@ -5,7 +5,7 @@
 | ID                      | Type | Status  | Summary                                                                                                          |
 |-------------------------|------|---------|------------------------------------------------------------------------------------------------------------------|
 | [B-104](BUGS/B-104.md)  | Bug  | Parked  | Tapped reference opens the term's page but shows no spotlight (read failed during the tap)                     |
-| [B-106](BUGS/B-106.md)  | Bug  | Parked  | Tapped reference shows no spotlight when another plugin reads the page on the same tap (empty read) |
+| [B-106](BUGS/B-106.md)  | Bug  | Pending | Tapped reference shows no spotlight when another plugin reads the page on the same tap (empty read) |
 | [B-015](BUGS/B-015.md)  | Bug  | Parked  | Orphan report false-positive orphans (streak-limit hypothesis weakened by non-repro, symptom 2 already fixed)    |
 | [B-027](BUGS/B-027.md)  | Bug  | Parked  | Native crash (std::out_of_range SIGABRT) — 8 recurrences, generic native-side defect, mitigated not eliminated   |
 | [B-031](BUGS/B-031.md)  | Bug  | Parked  | Symbol preview sometimes crops a border stroke (native lasso capture, no plugin-side lever)                      |
