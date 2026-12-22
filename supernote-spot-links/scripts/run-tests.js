@@ -9,9 +9,13 @@ const YAML = require('yaml');
 const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
 const { spawn, spawnSync } = require('node:child_process');
+const { loadedBuild, buildRecord, stepsFingerprint } = require('../../scripts/test-record');
 const { isIsolated, needsText, progress, celebration, expectations, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive } = require('./test-cases-lib');
 
-const FILE = path.join(__dirname, '..', 'TEST_CASES.md');
+const APP_DIR = path.join(__dirname, '..');
+const APP = path.basename(APP_DIR);
+const CONFIG = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'PluginConfig.json'), 'utf8').replace(/^\uFEFF/, ''));
+const FILE = path.join(APP_DIR, 'TEST_CASES.md');
 const ORDER_FILE = path.join(__dirname, 'test-order.txt');
 const LOG_DIR = path.join(__dirname, '..', 'test-logs');
 const BLOCK_RE = /```yaml\n([\s\S]*?)\n```/g;
@@ -80,26 +84,78 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
+// CR-076: the build the tablet runs, from the plugin's last start-up line.
+// It is read from the log before the run clears it, then from the run's own
+// capture as it grows. Null while no start was seen.
+function buildWatch() {
+  let seen = null;
+  let file = null;
+  let offset = 0;
+  const read = text => { seen = loadedBuild(text, CONFIG.pluginKey) ?? seen; };
+  const readCapture = () => {
+    if (!file) return;
+    const fd = fs.openSync(file, 'r');
+    const added = Buffer.alloc(fs.fstatSync(fd).size - offset);
+    fs.readSync(fd, added, 0, added.length, offset);
+    fs.closeSync(fd);
+    const end = added.lastIndexOf('\n') + 1; // a half-written line waits for the next read
+    offset += end;
+    read(added.toString('utf8', 0, end));
+  };
+  return {
+    follow: f => { file = f; },
+    // What the tablet's log holds now. Newer than the capture so far.
+    readTablet: () => {
+      readCapture();
+      read(spawnSync('adb', ['logcat', '-d', '-v', 'time'], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout ?? '');
+    },
+    current: () => { readCapture(); return seen; },
+  };
+}
+
+// The version as the tester reads it on the tablet, when nothing else tells.
+// One without a known commit (a typo?) has to be typed twice. Null if stdin
+// is closed.
+async function askBuild(prompt) {
+  let previous = null;
+  while (true) {
+    const line = await prompt(
+      `\nWhich version of ${CONFIG.name} does the tablet show under Settings → Apps → Plugins? `,
+    );
+    if (line === null) return null;
+    const version = line.trim();
+    if (!version) continue;
+    if (version === previous || buildRecord(APP, version, null).code) return version;
+    console.log(`There is no commit for ${version} here, so its results won't count for a release. If it is right, type it again.`);
+    previous = version;
+  }
+}
+
 // CR-053: continuous logcat for the whole run (device + plugin lines),
 // started before the first case so no repro is lost to the ring buffer.
-function startCapture() {
+function startCapture(watch) {
   const state = spawnSync('adb', ['get-state'], { encoding: 'utf8' });
   if (state.status !== 0 || !state.stdout.includes('device')) {
     console.log('No device connected — logcat is not captured for this run.');
     return null;
   }
   spawnSync('adb', ['logcat', '-G', '16M']);
+  watch.readTablet();
   spawnSync('adb', ['logcat', '-c']);
   fs.mkdirSync(LOG_DIR, { recursive: true });
   const file = path.join(LOG_DIR, `run-${stamp()}.log`);
   // Survives the tablet dropping off: resumes once it's back (on resume,
   // only new lines — -T 1 — not the whole buffer again).
   const capture = keepAlive({
-    start: resumed => spawn('adb', ['logcat', '-v', 'time', ...(resumed ? ['-T', '1'] : [])],
-      { stdio: ['ignore', fs.openSync(file, 'a'), 'ignore'] }),
+    start: resumed => {
+      if (resumed) watch.readTablet(); // the plugin may have started meanwhile
+      return spawn('adb', ['logcat', '-v', 'time', ...(resumed ? ['-T', '1'] : [])],
+        { stdio: ['ignore', fs.openSync(file, 'a'), 'ignore'] });
+    },
     waitForDevice: () => new Promise(resolve => spawn('adb', ['wait-for-device'], { stdio: 'ignore' }).on('exit', resolve)),
     note: text => fs.appendFileSync(file, `${text}\n`),
   });
+  watch.follow(file);
   console.log(`Capturing logcat to ${path.relative(process.cwd(), file)}`);
   return { file, stop: () => capture.stop() };
 }
@@ -159,30 +215,53 @@ async function askOne(prompt, checkText, index, total) {
 // CR-051: walks the case step by step — the actions leading up to each
 // expectation, then that expectation, asked right there. Resumes at the
 // next unanswered check if an earlier run stopped partway.
+// CR-076: all of a case's answers are for one build and one version of its
+// steps, stored with them; if either changes partway, the case starts over.
 async function ask(prompt, tc, ctx, where, isolated) {
   if (ctx.capture) mark(START(tc.data.id));
   printCase(tc, where);
+  let build = null; // the one the answers so far are for
+  if (tc.data.last_result?.checks?.length > 0) {
+    build = await ctx.build();
+    const last = tc.data.last_result;
+    const why = !last.build || last.build !== build
+      ? `was partly tested on ${last.build ?? 'an unknown build'}, and the tablet now runs ${build ?? 'an unknown build'}`
+      : last.steps !== stepsFingerprint(tc.data.steps) ? 'was partly tested, and its steps changed since' : null;
+    if (why) {
+      console.log(`\n${tc.data.id} ${why}: it starts over.`);
+      tc.data.last_result = { date: null, checks: null };
+    }
+  }
   if (isolated) console.log(`\n${needsText(tc)}`);
   const total = expectations(tc).length;
   const checks = tc.data.last_result?.checks ? [...tc.data.last_result.checks] : [];
+  const save = async () => {
+    tc.data.last_result = { date: today(), checks, ...buildRecord(APP, build ?? await ctx.build(), tc.data.steps) };
+    tc.touched = true;
+  };
   for (const chunk of remainingChunks(tc)) {
     console.log('');
     for (const { n, text } of chunk.steps) console.log(`  ${n}. ${text}`);
     for (let i = 0; i < chunk.expect.length; i++) {
       const result = await askOne(prompt, `Expect: ${chunk.expect[i]}`, chunk.firstCheck + i + 1, total);
+      const now = ctx.knownBuild();
+      if (checks.length > 0 && build && now !== build) {
+        console.log(`\nThe tablet switched from ${build} to ${now} during this case.`);
+        if (result === 'quit') return 'quit'; // nothing to save: no single build
+        console.log(`${tc.data.id} starts over.`);
+        tc.data.last_result = { date: null, checks: null };
+        return ask(prompt, tc, ctx, where, true);
+      }
+      build = now;
       if (result === 'quit') {
-        if (checks.length > 0) {
-          tc.data.last_result = { date: today(), checks };
-          tc.touched = true;
-        }
+        if (checks.length > 0) await save();
         return 'quit';
       }
       checks.push(result);
       if (result.status === 'fail') await handOff(prompt, ctx, tc, chunk, chunk.expect[i], result.note);
     }
   }
-  tc.data.last_result = { date: today(), checks };
-  tc.touched = true;
+  await save();
   return 'done';
 }
 
@@ -315,7 +394,11 @@ async function main() {
     return;
   }
 
-  const ctx = { capture: startCapture() };
+  const watch = buildWatch();
+  let toldBuild = process.env.TEST_BUILD || null; // set by try-branch.sh
+  const ctx = { capture: startCapture(watch) };
+  ctx.knownBuild = () => watch.current() ?? toldBuild;
+  ctx.build = async () => ctx.knownBuild() ?? (toldBuild = await askBuild(prompt));
   let casesRecorded = 0;
   let checksPass = 0, checksFail = 0, checksSkip = 0;
   let quit = false;
