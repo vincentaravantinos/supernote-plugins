@@ -6,6 +6,7 @@
 |-------------------------|------|-----------|----------------------------------------------------------------|
 | [B-009](BUGS/B-009.md)  | Bug  | Pending   | First tap on a spotted link's ⊙ shows no spotlight              |
 | [B-010](BUGS/B-010.md)  | Bug  | Pending   | Native link made part of a spot loses its padding              |
+| [B-017](BUGS/B-017.md)  | Bug  | Pending   | Same-page link in a renamed note may crash the Note app        |
 
 ---
 
