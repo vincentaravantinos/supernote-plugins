@@ -32,6 +32,7 @@ traces_to:
   - REQ-480
   - REQ-490
   - B-078 (no REQ — pen/host input robustness, not plugin behavior)
+needs: []
 steps:
   - Create a new note with 6 pages — the test note for the whole run. On page 1,
     write a short word (a few connected strokes) — this is term A.
@@ -81,6 +82,8 @@ id: TC-064
 title: Define and redefine refuse ink that leaves no room for the ≝ on the right
 traces_to:
   - REQ-014
+needs:
+  - A note with 6 pages.
 steps:
   - On page 6, write a short word whose last stroke touches the right edge of
     the page.
@@ -119,6 +122,10 @@ traces_to:
   - B-073 (no REQ — same reason as CR-041 above; a narrow term specifically is
     what exposed the underline-width regression)
   - B-078 (no REQ — pen/host input robustness, not plugin behavior)
+needs:
+  - A note with 5 pages.
+  - 'Term A near the top of page 1: write a short word, lasso it, press "Term
+    Operations".'
 steps:
   - On page 1, below term A, write a single short symbol (one or two strokes).
     Lasso it and press "Term Operations" — this is term B.
@@ -176,6 +183,12 @@ traces_to:
   - REQ-034
   - REQ-110
   - B-078 (no REQ — pen/host input robustness, not plugin behavior)
+needs:
+  - A note with 3 pages.
+  - 'Term A on page 1: write a short word, lasso it, press "Term Operations".
+    Give it no definition.'
+  - 'A reference to A on page 3: on page 3, press "Terms" and tap A, then lasso
+    the inserted reference and drag it away from the centre of the page.'
 steps:
   - do: On page 3, finger-tap the reference to A.
     expect:
@@ -228,6 +241,13 @@ traces_to:
   - REQ-370
   - REQ-380
   - REQ-390
+needs:
+  - A note with 2 pages.
+  - 'Term A in the upper half of page 1: write a short word, lasso it, press
+    "Term Operations". Give it no definition.'
+  - "A reference to A on page 2: on page 2, press \"Terms\" and tap A, then
+    lasso the inserted reference and drag it away from the centre of the page.
+    This is A's original reference."
 steps:
   - On page 1, write a few words in the lower half of the page — this will be
     A's definition.
@@ -279,6 +299,13 @@ title: Detaching a definition keeps its ink as ordinary writing, without asking
 traces_to:
   - REQ-440
   - REQ-119
+needs:
+  - A note.
+  - 'Term A in the upper half of page 1: write a short word, lasso it, press
+    "Term Operations".'
+  - "A's definition: write a few words in the lower half of page 1, lasso them
+    together with A's ≝, press \"Term Operations\", choose \"Assign
+    definition\"."
 steps:
   - do: Dismiss the spotlight. On page 1, lasso just A's ≝ marker (no definition
       ink) and press "Term Operations".
@@ -315,6 +342,13 @@ traces_to:
   - REQ-280
   - REQ-360
   - REQ-410
+needs:
+  - A note with 3 pages.
+  - 'Term B on page 1: write a single short symbol, lasso it, press "Term
+    Operations". Give it no definition.'
+  - 'A reference to B on each of pages 2 and 3: on each page, press "Terms" and
+    tap B, then lasso the inserted reference and drag it to a free spot away
+    from the centre of the page.'
 steps:
   - do: Dismiss the spotlight. On page 1, lasso just B's ≝ marker and press "Term
       Operations".
@@ -358,6 +392,19 @@ traces_to:
   - REQ-109
   - REQ-020
   - REQ-023
+needs:
+  - A note with 3 pages.
+  - 'Term A in the upper half of page 1, with free space around it: write a
+    short word, lasso it, press "Term Operations".'
+  - "A's definition: write a few words in the lower half of page 1, lasso them
+    together with A's ≝, press \"Term Operations\", choose \"Assign
+    definition\"."
+  - 'A reference to A on each of pages 2 and 3: on each page, press "Terms" and
+    tap A, then lasso the inserted reference and drag it to a free spot away
+    from the centre of the page.'
+  - "A pasted copy of A's reference on page 2 (the original): lasso the
+    reference, copy and paste it with the device's own copy and paste to a free
+    spot on page 2, then draw a small dot just above the copy."
 steps:
   - Dismiss the spotlight. On page 1, erase A's own ink by hand, leaving its ≝
     marker and its definition. Write new ink in its place, not touching the ≝.
@@ -414,6 +461,16 @@ traces_to:
   - REQ-044
   - REQ-107
   - REQ-020
+needs:
+  - A note with 2 pages.
+  - 'Term A in the upper half of page 1, with free space above it and on both
+    sides: write a short word, lasso it, press "Term Operations".'
+  - "A's definition: write a few words in the lower half of page 1, lasso them
+    together with A's ≝, press \"Term Operations\", choose \"Assign
+    definition\"."
+  - "A reference to A on page 2: on page 2, press \"Terms\" and tap A, then
+    lasso the inserted reference and drag it away from the centre of the page.
+    Leave free space above it and to its right. This is A's original reference."
 steps:
   - Close the list. To remember positions, draw two short vertical lines about 1
     cm above A on page 1, in line with its left and right edges, and one about 1
@@ -476,6 +533,13 @@ title: Pressing Terms or Term Operations over a reference doesn't make the
 traces_to:
   - REQ-505
   - REQ-385
+needs:
+  - A note with 2 pages.
+  - 'Term B on page 1: write a single short symbol, lasso it, press "Term
+    Operations".'
+  - 'A reference to B on page 2: on page 2, press "Terms" and tap B, then lasso
+    the inserted reference and drag it away from the centre of the page.'
+  - A few strokes of ordinary writing on page 2, apart from the reference.
 steps:
   - Close the list. On page 2, open the sidebar's plugin list and note where the
     "Terms" button sits. Close the list.
@@ -513,6 +577,12 @@ title: Survives a page insert/delete elsewhere in the note
 traces_to:
   - REQ-092
   - REQ-020
+needs:
+  - A note with 2 pages.
+  - 'Term B on page 1: write a single short symbol, lasso it, press "Term
+    Operations".'
+  - 'A reference to B on page 2: on page 2, press "Terms" and tap B, then lasso
+    the inserted reference and drag it away from the centre of the page.'
 steps:
   - do: Dismiss the spotlight. With the device's own page management, insert a
       page between pages 1 and 2. Go to the new page 3 (the former page 2) and
@@ -543,6 +613,17 @@ traces_to:
   - REQ-164
   - REQ-490
   - B-036 (no REQ — pure hardware/robustness detail, not plugin behavior)
+needs:
+  - A note with 4 pages.
+  - 'Term A in the upper half of page 1, with an empty spot elsewhere on the
+    page to move it to: write a short word, lasso it, press "Term Operations".'
+  - "A's definition: write a few words in the lower half of page 1, lasso them
+    together with A's ≝, press \"Term Operations\", choose \"Assign
+    definition\"."
+  - 'Term B on page 1: write a single short symbol, lasso it, press "Term
+    Operations".'
+  - 'A reference to B on page 3: on page 3, press "Terms" and tap B, then lasso
+    the inserted reference and drag it away from the centre of the page.'
 steps:
   - Close the list. On page 1, draw a small cross just beside A, to remember its
     position. Lasso the whole term (its ink, underline and ≝), without the
@@ -609,6 +690,11 @@ title: A selection spanning two terms is refused
 traces_to:
   - REQ-111
   - REQ-118
+needs:
+  - A note.
+  - 'Term A on page 1: write a short word, lasso it, press "Term Operations".'
+  - 'Term B on page 1, close to A: write a single short symbol, lasso it, press
+    "Term Operations".'
 steps:
   - On page 1, write a few new strokes next to A.
   - do: Lasso A (ink and ≝), B (ink and ≝) and the new strokes together, press
@@ -630,6 +716,12 @@ id: TC-017
 title: Assign refuses on a duplicated term
 traces_to:
   - REQ-113
+needs:
+  - A note with 6 pages.
+  - 'Term B on page 1: write a single short symbol, lasso it, press "Term
+    Operations". Give it no definition.'
+  - 'A reference to B on page 2: on page 2, press "Terms" and tap B, then lasso
+    the inserted reference and drag it away from the centre of the page.'
 steps:
   - On page 1, lasso B's own ink together with its ≝ marker, copy it, and paste
     the copy on page 6 — two physical copies now share one identity.
@@ -660,6 +752,9 @@ traces_to:
   - B-057 (no REQ — view-lifecycle robustness/implementation detail, not plugin
     behavior)
   - B-045 (no REQ — same reason)
+needs:
+  - A note with 6 pages.
+  - A few strokes of ordinary writing on page 6.
 steps:
   - Close the list. On page 6, add a text box.
   - do: Lasso only the text box, press "Term Operations" and dismiss the message.
@@ -698,6 +793,13 @@ traces_to:
   - REQ-130
   - REQ-131
   - REQ-135
+needs:
+  - A note with 6 pages.
+  - 'Term B on page 1: write a single short symbol, lasso it, press "Term
+    Operations".'
+  - 'A reference to B on each of pages 2 and 3: on each page, press "Terms" and
+    tap B, then lasso the inserted reference and drag it to a free spot away
+    from the centre of the page.'
 steps:
   - Dismiss the message. On page 1, draw a small circle just beside B, to
     remember its position. Cut
@@ -739,6 +841,21 @@ traces_to:
   - REQ-052
   - REQ-053
   - REQ-054
+needs:
+  - A note with 6 pages.
+  - 'Term A in the upper half of page 1: write a short word, lasso it, press
+    "Term Operations".'
+  - "A's definition: write a few words in the lower half of page 1, lasso them
+    together with A's ≝, press \"Term Operations\", choose \"Assign
+    definition\"."
+  - "A reference to A on page 2: on page 2, press \"Terms\" and tap A, then
+    lasso the inserted reference and drag it away from the centre of the page.
+    This is A's original reference."
+  - "A pasted copy of A's reference on page 2 (the original): lasso the
+    reference, copy and paste it with the device's own copy and paste to a free
+    spot on page 2, then draw a small dot just above the copy."
+  - 'Term B on page 6: write a single short symbol, lasso it, press "Term
+    Operations".'
 steps:
   - On page 1, draw a small square just beside A, to remember where it is.
     Erase A's own ink and ≝ by hand (not via any plugin button), leaving its
@@ -785,6 +902,23 @@ traces_to:
   - REQ-300
   - REQ-480
   - B-078 (no REQ — pen/host input robustness, not plugin behavior)
+needs:
+  - A note with 6 pages.
+  - 'Term A on page 1: write a short word, lasso it, press "Term Operations".'
+  - 'Term B on page 1: write a single short symbol, lasso it, press "Term
+    Operations".'
+  - 'A reference to A on each of pages 2, 3, 4 and 5: on each page, press
+    "Terms" and tap A, then lasso the inserted reference and drag it to a free
+    spot away from the centre of the page.'
+  - 'A reference to B on each of pages 2 and 3: on each page, press "Terms" and
+    tap B, then lasso the inserted reference and drag it to a free spot away
+    from the centre of the page.'
+  - "A pasted copy of A's reference on page 2 (the original): lasso the
+    reference, copy and paste it with the device's own copy and paste to a free
+    spot on page 2, then draw a small dot just above the copy."
+  - A word of ordinary writing just left of A's reference on page 4.
+  - "A and B gone: on page 1, erase the ink and ≝ of both by hand. Don't tap any
+    reference afterwards."
 steps:
   - do: Go to page 6. Press "Terms", then "Find orphans", and watch the "Working…"
       indicator.
@@ -851,6 +985,28 @@ traces_to:
   - REQ-114
   - REQ-142
   - REQ-340
+needs:
+  - A note with 5 pages.
+  - 'Term A in the upper half of page 1: write a short word, lasso it, press
+    "Term Operations".'
+  - "A's definition: write at least three separate words in the lower half of
+    page 1, lasso them together with A's ≝, press \"Term Operations\", choose
+    \"Assign definition\"."
+  - 'Term B on page 1: write a single short symbol, lasso it, press "Term
+    Operations".'
+  - 'A reference to A on each of pages 2, 3, 4 and 5: on each page, press
+    "Terms" and tap A, then lasso the inserted reference and drag it to a free
+    spot away from the centre of the page.'
+  - "A reference to B on page 2, close enough to A's to lasso both together:
+    press \"Terms\" and tap B, then lasso the inserted reference and drag it
+    there."
+  - "A pasted copy of A's reference on page 2 (the original): lasso the
+    reference, copy and paste it with the device's own copy and paste to a free
+    spot on page 2, then draw a small dot just above the copy."
+  - "A and B gone: on page 1, erase the ink and ≝ of both by hand, leaving A's
+    definition."
+  - 'A ⚠ on every reference: press "Terms", then "Find orphans", and close the
+    list.'
 steps:
   - do: On page 1, lasso one word of A's old definition (leave the rest untouched)
       and press "Term Operations".
@@ -904,6 +1060,22 @@ traces_to:
   - REQ-250
   - REQ-260
   - REQ-310
+needs:
+  - A note with 3 pages.
+  - 'Term A on page 1: write a short word, lasso it, press "Term Operations".'
+  - 'Term B on page 1: write a single short symbol, lasso it, press "Term
+    Operations".'
+  - 'A reference to A on page 2: on page 2, press "Terms" and tap A, then lasso
+    the inserted reference and drag it away from the centre of the page.'
+  - 'A reference to B on page 3: on page 3, press "Terms" and tap B, then lasso
+    the inserted reference and drag it away from the centre of the page.'
+  - "A and B gone: on page 1, erase the ink and ≝ of both by hand."
+  - 'A list of orphans gathered earlier: press "Terms", then "Find orphans",
+    write down the time (the steps call this the Find orphans case), and close
+    the list.'
+  - "A recovered: on page 2, lasso A's reference, press \"Term Operations\" and
+    confirm. Then wait until at least two minutes have passed since the time you
+    wrote down."
 steps:
   - do: Dismiss the spotlight. Note the page you are on, then press "Terms" →
       "Find orphans".
@@ -931,6 +1103,11 @@ id: TC-032
 title: Persistence across restart
 traces_to:
   - REQ-080
+needs:
+  - "The test note: a note with 4 pages."
+  - 'Term A on page 1: write a short word, lasso it, press "Term Operations".'
+  - 'A reference to A on page 4: on page 4, press "Terms" and tap A, then lasso
+    the inserted reference and drag it away from the centre of the page.'
 steps:
   - Press "Terms" and write down how many terms the picker lists. Cancel.
   - Power off the device (or force-stop the note app), power it back on, and
@@ -954,6 +1131,15 @@ title: A copied, then renamed, note gets its terms back, with their previews
 traces_to:
   - REQ-100
   - REQ-164
+needs:
+  - "The test note: a note with 4 pages."
+  - 'Term A on page 1: write a short word, lasso it, press "Term Operations".'
+  - 'Term B on page 1: write a single short symbol, lasso it, press "Term
+    Operations".'
+  - 'A reference to A on page 4: on page 4, press "Terms" and tap A, then lasso
+    the inserted reference and drag it away from the centre of the page.'
+  - 'The number of terms in the note: press "Terms", count the terms listed,
+    write the number down (the steps call this the restart case), and cancel.'
 steps:
   - Close the note. Copy the test note's `.note` file directly (the device's
     file manager or any copy method other than Supernote's own "duplicate note")
@@ -998,6 +1184,9 @@ traces_to:
   - B-057 (no REQ — view-lifecycle robustness/implementation detail, not plugin
     behavior)
   - B-045 (no REQ — same reason)
+needs:
+  - 'The test note: any other note with at least one term (write a short word,
+    lasso it, press "Term Operations").'
 steps:
   - Create a new note with 4 pages.
   - do: Press "Terms", then Cancel. Do this three times in a row, at your normal
@@ -1030,6 +1219,9 @@ traces_to:
   - REQ-170
   - REQ-180
   - REQ-200
+needs:
+  - 'The test note: a note with at least one term (write a short word, lasso it,
+    press "Term Operations").'
 steps:
   - In the device settings, remove all of the plugin's permissions.
   - do: Open the test note. Press "Terms".
@@ -1060,6 +1252,9 @@ title: With many terms, the picker's list scrolls and its buttons stay in view
 traces_to:
   - REQ-480
   - REQ-490
+needs:
+  - "The long-list note: a note with 15 or more terms, kept on the tablet from
+    run to run. Step 1 says how to create it if it's missing."
 steps:
   - Open the long-list note — a note kept on the tablet from run to run, holding
     15 or more terms. If it doesn't exist yet, create it once (define terms
