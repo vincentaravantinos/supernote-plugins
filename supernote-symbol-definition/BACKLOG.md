@@ -31,6 +31,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-076](CRS/CR-076.md) | CR   | Done   | Record the build, code and steps with each test result (runner part of PCR-017) |
 | [CR-075](CRS/CR-075.md) | CR   | Done   | Show prerequisites for test cases run in isolation |
 | [B-105](BUGS/B-105.md)  | Bug  | Fixed  | Define/redefine/assign could delete the new copies instead of the lassoed ink (moved/renumbered lasso) |
 | [B-102](BUGS/B-102.md)  | Bug  | Fixed  | Define/redefine/assign delete the original ink without checking the copy landed (data loss) |
