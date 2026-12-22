@@ -1,5 +1,12 @@
 # Method: Build and deploy
 
+**Default: the user runs both steps with one command.** Run `npm test`
+and the static analysis (e.g. TypeScript type check) yourself, push the
+branch, then give the user the `scripts/try-branch.sh` command (CLAUDE.md,
+"Branches, builds and the tablet"), with the test cases to run, if any.
+It builds, says what to install, and checks the installed version. The
+table below is for a Claude session already working on the Mac.
+
 | # | Step              | Role       | Instructions                                                                                                                                                                                            |
 |---|-------------------|------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 1 | Build             | Developer  | In the branch's own worktree (CLAUDE.md, "Branches, builds and the tablet"), run `scripts/build-branch.sh <app>` from the repo root — never `./buildPlugin.sh` directly. Also run any relevant static analysis (e.g. TypeScript type check) and `npm test` if the project has one.                                                                                                             |

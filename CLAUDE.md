@@ -161,8 +161,24 @@ is installed, and test results must never be hidden by a branch switch.
 - **The main folder stays on `main`.** `~/Desktop/supernote-plugins` on
   the Mac is never switched to another branch. Full test runs
   (`testing.md`) happen only there, against a `main` build.
-- **One worktree per branch.** A thread that builds or tests on the Mac
-  works in its own worktree, created from the main folder:
+- **The user runs `try-branch`, not a Claude session.** To get a branch
+  built, installed and tested, push it, then post one command in a
+  fenced code block:
+  ```
+  cd ~/Desktop/supernote-plugins && scripts/try-branch.sh <app> <branch> TC-NNN
+  ```
+  It makes the worktree, runs `npm test`, builds, waits for the install,
+  checks the installed version, runs the cases (several allowed; none =
+  stop once installed) and pushes the results to the branch as a commit
+  `<app>: on-device results on <version>`. Start a Remote Control
+  session for this only when Claude has to look at the Mac or tablet
+  itself: reading logs, a diagnosis, a script that stopped.
+- **Read the results commit before merging.** The user's 👍 on the test
+  request counts as passed only if that commit is on the branch, says
+  `pass` for every case asked, and names the last commit that changed
+  the app. Otherwise say what is missing.
+- **One worktree per branch**, which `try-branch` creates. A Claude
+  session on the Mac uses the same one; if it isn't there yet:
   `git worktree add ../supernote-plugins-wt/<short> <branch>` (`<short>`
   = branch name after `project-thread-`), then `npm install` in the app
   folder. Nothing else touches that worktree.
@@ -171,15 +187,18 @@ is installed, and test results must never be hidden by a branch switch.
   version and the `.snplg` name (not committed). An install request
   names the file and the version to check under Settings → Apps →
   Plugins.
-- **Branch checks stay on the branch.** Single-case checks
-  (`--case TC-NNN`) run in the branch's worktree, so their results ride
-  in its PR.
-- **Clean up when its PR merges** (or the branch is dropped), from the
-  main folder: `scripts/build-branch.sh --clean <app> <branch>` (deletes
-  the branch's builds from the tablet), then `git worktree remove`, then
-  bring the main folder up to date on `main`. The installed plugin stays
-  until the next install; a rebuild already replaces the branch's older
-  builds on the tablet.
+- **Branch checks stay on the branch.** Single-case checks run in the
+  branch's worktree, so their results ride in its PR.
+- **Clean up when its PR merges** (or the branch is dropped). If the
+  branch was built on the Mac, the thread's closing reply gives the
+  command, again in a fenced code block:
+  ```
+  cd ~/Desktop/supernote-plugins && scripts/try-branch.sh --clean <app> <branch>
+  ```
+  It deletes the branch's builds from the tablet, keeps its test logs in
+  the main folder, removes the worktree and updates the main folder. It
+  can wait, so the thread resolves without waiting for it. The installed
+  plugin stays until the next install.
 - **Never two copies side by side.** A second `pluginID` is a different
   plugin, not the build that ships.
 
