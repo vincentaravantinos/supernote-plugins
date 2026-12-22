@@ -6,6 +6,7 @@ import {startLink, linkThere, linkStartedIn, clearPendingLink} from '../../src/l
 import {followLink} from '../../src/index';
 import {parseTag} from '../../src/utils/tags';
 import {MSG} from '../../src/logic/refusals';
+import {HOST_LOOKUP_MS} from '../../src/constants';
 
 jest.setTimeout(20000);
 beforeEach(() => { freshWorld(); clearPendingLink(); });
@@ -165,8 +166,20 @@ test('copied note: the tablet asks which note and doesn\'t jump in time → we s
   setHostLookupMs(200);
   try {
     await followLink(world.currentFile, 2, {anchorId: id, destPage: 1, strokeNums: [src.numInPage], destPath: '/note/original.note'});
-  } finally { setHostLookupMs(15000); }
-  expect(world.calls.filter(c => /^(jumpToPage|insert|modify|delete|replace)/i.test(c))).toEqual([]);
+  } finally { setHostLookupMs(HOST_LOOKUP_MS); }
+  expect(world.calls.filter(c => /^(jumpToPage|insert|modify|delete|replace|reload)/i.test(c))).toEqual([]);
   expect(world.currentPage).toBe(2);
   expect(getPickerState().mode).not.toBe('highlight');
+});
+
+// B-016: the tablet's question sits under our view while we wait.
+test('copied note: "Working…" is gone within about 3 s, so the tablet\'s question can be answered', async () => {
+  const {getPickerState} = require('../../src/logic/pickerBridge');
+  const id = await makeAnchor(1);
+  const src = writeInk(2, 3000, 3000);
+  world.currentPage = 2;
+  const start = Date.now();
+  await followLink(world.currentFile, 2, {anchorId: id, destPage: 1, strokeNums: [src.numInPage], destPath: '/note/original.note'});
+  expect(Date.now() - start).toBeLessThan(4000);
+  expect(getPickerState().mode).toBe('idle');
 });

@@ -50,9 +50,10 @@ export const MARK_OFFSET_X  = 56; // px
 // to be pressed before reacting.
 export const TAP_BUTTON_WINDOW_MS = 250;
 // B-015: a link naming another path (renamed/copied note): the tablet looks
-// it up (1.6 s to 5 s+ seen) and, for a copy, asks which note; wait this
-// long for its jump, then step aside.
-export const HOST_LOOKUP_MS = 15000;
+// it up (~1.6 s, 5 s+ seen) and, for a copy, asks which note; wait this
+// long for its jump, then step aside. Kept short: our "Working…" view covers
+// that question meanwhile (B-016).
+export const HOST_LOOKUP_MS = 3000;
 // B-015: a tap still short of its spotlight after this long is dead (e.g.
 // the Note app crashed under it); the next tap clears it.
 export const TAP_STALE_MS = 30000; // > HOST_LOOKUP_MS + the work after it

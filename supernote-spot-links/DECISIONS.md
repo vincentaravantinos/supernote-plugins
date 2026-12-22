@@ -119,3 +119,14 @@ the found spot crashed the Note app the same way.
 aside (copy crash, log 2026-12-21 07:51:13), stale-tap clearing (dead taps
 after the crash, log 07:39:45; not re-seen since the crash is gone).
 Nothing dropped: the first attempt's wait was kept and lengthened.
+
+## 2026-12-22 — B-016: wait 3 s, not 15 s, for the tablet's jump
+
+**Decision**: `HOST_LOOKUP_MS` = 3 s (was 15 s, B-015). "Working…" covers the
+tablet's which-note question during that wait; 3 s is acceptable for so rare
+a case, and a lookup slower than that just gets no spotlight.
+
+**Alternatives rejected**: hiding "Working…" until the tablet has jumped and
+waiting 15 s — keeps the spotlight more often, but more code and a REQ-600
+exception; detecting the question — the SDK reports neither the tablet's
+pop-ups nor the file id behind the question.

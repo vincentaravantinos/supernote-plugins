@@ -541,11 +541,17 @@ steps:
   - Close the note. In the file manager, rename it, then open it.
   - do: As the first thing, go to page 3 and finger-tap L.
     expect: Page 4 opens with the spotlight on S; no "no longer exists" message.
-  - Dismiss the spotlight and close the note. In the file manager, copy it and
-    open the copy.
-  - As the first thing, go to page 3 and finger-tap L. If the tablet asks which
-    note the link should open, pick the copy within 10 seconds.
-  - do: Wait until the tablet stops changing pages.
+  - Dismiss the spotlight and close the note. In the file manager, rename it
+    again. Without opening it, copy it, then open the copy.
+  - do: As the first thing, go to page 3 and finger-tap L. The tablet asks which
+      note the link should open.
+    expect: Any "Working…" goes away within about 3 seconds, and the question can
+      be answered.
+  - do: Pick the copy and choose to replace the link.
+    expect:
+      - Page 4 of the copy opens (the spotlight may be missing).
+      - The Note app stays open (it doesn't close or restart).
+  - do: Dismiss the spotlight if there is one. Go to page 3 and finger-tap L again.
     expect:
       - Page 4 of the copy shows the spotlight on S; no "no longer exists"
         message.
@@ -557,18 +563,8 @@ steps:
       - One ⊙ sits right of the new word.
       - The old ⊙ is gone.
 last_result:
-  date: 2026-12-22
-  checks:
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
-    - status: pass
-      note: null
+  date: null
+  checks: null
 ```
 
 ## Covered without a manual case
