@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## v0.1.0
 
 - First version: make any content a spot, marked ⊙. Link other
   handwriting in the same note to this spot, and tap the link to open the

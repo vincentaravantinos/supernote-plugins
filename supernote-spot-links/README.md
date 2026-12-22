@@ -12,9 +12,9 @@ and its links still find it.
 
 ## Install
 
-Download the `.snplg` file from the app's release, copy it to your
-tablet's `MyStyle` folder, then go to Settings → Apps → Plugins →
-Add Plugin and pick it.
+Download [spot_links.snplg](https://github.com/vincentaravantinos/supernote-plugins/releases/download/supernote-spot-links-v0.1.0/spot_links.snplg),
+copy it to your tablet's `MyStyle` folder, then go to Settings → Apps →
+Plugins → Add Plugin and pick it.
 
 ## Use
 
