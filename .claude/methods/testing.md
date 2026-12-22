@@ -24,12 +24,13 @@ The runner also captures logcat for the whole run, marks each case's
 start, and on a Fail saves a report (case, steps done, failed check,
 note, logs) under `test-logs/`, then tells the tester how to discuss it:
 write "some test failed" in the test-run thread of the Claude app. That
-thread reads the newest fail reports in `test-logs/` and asks the
-coordinator for one bug thread per fail, which starts its bug
-investigation from the report — no re-telling. Claude stays out of the
+thread reads the newest fail reports in `test-logs/`, logs one bug per
+fail from its report — no re-telling — and asks the user for each: fix
+now or later (CLAUDE.md, "One issue, one thread"). Only a "now" gets a
+bug thread. Claude stays out of the
 test execution itself, so a run is deterministic and auditable.
 
 | # | Step                  | Role          | Instructions                                                                                                                                                                                                                                                                                                                                                                                                    |
 |---|-----------------------|---------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 0 | Run automated tests   | Developer     | Only in the main folder, on `main`, with a stamped `main` build installed (CLAUDE.md, "Branches, builds and the tablet") — check the installed version shows `main` and the current commit. Run `npm test` (if the project has one). All green before any manual testing — a red automated test is a bug investigation first; a structure-check failure also voids the `verification` entries whose argument relies on it until fixed. |
-| 1 | Verify all test cases | Test Engineer | Run the test-case script (e.g. `npm run test:cases`; `--pending` to skip already-recorded cases, `--case TC-NNN` for a single one) so the user can execute each case on-device and record Pass/Fail as they go. Afterward, review the results: for each Fail, open a bug investigation and link it into that test case's recorded note. If a traced `REQ-NNN` no longer exists (requirement changed/removed): update or remove the test case and note why. |
+| 1 | Verify all test cases | Test Engineer | Run the test-case script (e.g. `npm run test:cases`; `--pending` to skip already-recorded cases, `--case TC-NNN` for a single one) so the user can execute each case on-device and record Pass/Fail as they go. Afterward, review the results: for each Fail, log a bug (`bug-lifecycle.md` step 1) and link it into that test case's recorded note. If a traced `REQ-NNN` no longer exists (requirement changed/removed): update or remove the test case and note why. |
