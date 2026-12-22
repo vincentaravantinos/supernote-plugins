@@ -27,7 +27,7 @@ jobs:
         with: {persist-credentials: false}
       - id: list
         run: |
-          apps=$(ls */package.json | xargs -n1 dirname | grep -vx scripts | jq -Rnc '[inputs]')
+          apps=$(ls */package.json | xargs -n1 dirname | jq -Rnc '[inputs]')
           echo "apps=$apps" | tee -a "$GITHUB_OUTPUT"
 
   app-tests:
@@ -59,8 +59,7 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-node@v7
         with: {node-version: 22, package-manager-cache: false}
-      - run: npm ci --no-audit --no-fund --prefix scripts
-      # The release script's test uses an app's packages.
+      # The scripts have no packages of their own: they use an app's.
       - run: npm ci --no-audit --no-fund --prefix supernote-spot-links
       - name: Tracking files
         shell: bash
@@ -70,7 +69,7 @@ jobs:
         shell: bash
         run: |
           failed=0
-          npm test --prefix scripts || failed=1
+          node --test scripts/*.test.js || failed=1
           for t in scripts/*.test.sh; do echo "== $t"; "$t" || failed=1; done
           exit $failed
 

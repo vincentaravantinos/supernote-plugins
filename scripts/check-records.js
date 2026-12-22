@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Checks that the tracking files agree with each other and with the code:
 // SPEC.md requirements <-> TEST_CASES.md <-> code, and BUGS/, CRS/ <-> BACKLOG.md.
-// Usage: npm ci --prefix scripts (once), then node scripts/check-records.js [repo root]
+// Usage: node scripts/check-records.js [repo root]
+// Needs one app with its packages installed (npm ci), for the YAML reader.
 //
 // Exits 1 on any problem not listed in known-gaps.yaml, and on any entry of
 // that list that no longer applies: a fixed gap can't silently come back.
@@ -10,7 +11,18 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('node:child_process');
-const YAML = require('yaml');
+const YAML = require(yamlDir());
+
+// The repo root has no packages of its own, so borrow an app's.
+function yamlDir() {
+  const repo = path.join(__dirname, '..');
+  const dir = fs.readdirSync(repo).map(d => path.join(repo, d, 'node_modules', 'yaml')).find(d => fs.existsSync(d));
+  if (!dir) {
+    console.error('Run npm ci in one of the apps first.');
+    process.exit(1);
+  }
+  return dir;
+}
 
 const OPEN = ['Pending', 'Parked', 'Logged', 'Analyzed', 'Escalated', 'Blocked'];
 const CLOSED = ['Fixed', 'Done', 'Closed', 'Rejected', 'Not a bug', 'Not pursued', 'Not reproduced',

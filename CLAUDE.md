@@ -212,9 +212,9 @@ SPEC.md, TEST_CASES.md, the code, `BUGS/`, `CRS/` and BACKLOG.md.
 
 - **Merge only once `checks` has passed on the PR's last commit.** Not
   run, still running or cancelled is not passed. Never merge around it.
-- **Before pushing**, run it yourself: `npm ci --prefix scripts` (once),
-  then `node scripts/check-records.js`. A branch may be red while work is
-  in progress.
+- **Before pushing**, run `node scripts/check-records.js` yourself (it
+  needs `npm ci` done in one app). A branch may be red while work is in
+  progress.
 - **Fix what it reports.** Never weaken a check or a test to get green.
 - **`scripts/known-gaps.yaml`** lists the accepted gaps, which don't
   block. Fixed one: delete it there in the same PR, or the check fails.
