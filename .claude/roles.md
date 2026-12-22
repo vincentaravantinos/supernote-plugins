@@ -123,7 +123,7 @@ Each step in a method names a role. Impersonate that role for the duration of th
   steps and an unambiguous expected result, the same communication
   standard as Test Manager's on-device instructions.
 - Each test case is a fenced ```yaml block (`id`, `title`, `traces_to`,
-  `steps`, `last_result`), not free prose — this is what lets a script
+  `needs`, `steps`, `last_result`), not free prose — this is what lets a script
   (e.g. `scripts/run-tests.js`) present cases and record results
   deterministically instead of an LLM narrating them. Keep new entries in
   this format; a heading above the block is still fine for human
@@ -151,6 +151,23 @@ Each step in a method names a role. Impersonate that role for the duration of th
     - do: Tap the dot on page 1.
       expect: Nothing opens.
   ```
+- **Every manual case lists what it needs** (`needs`), so it can be run
+  alone without looking at earlier cases: each thing that must already
+  be there, and how to make it from a new note.
+  ```yaml
+  needs:
+    - A note with 4 pages.
+    - "Spot S on page 4: write a short word, lasso it, press \"Spot\",
+      choose \"Create spot\"."
+    - "Word L on page 3, linked to S: lasso L, press \"Spot\", choose
+      \"Link to spot\"; then lasso S with its ⊙ and press \"Spot\"."
+  ```
+  Names and page numbers match the case's steps. List only what this
+  case uses, not everything earlier cases left behind. A case that needs
+  nothing says `needs: []`. The runner shows `needs` only when the case
+  doesn't follow on from the one before it (`testing.md`), so steps never
+  repeat it. When a change to a case alters what it leaves behind, update
+  the `needs` of the later cases that use it.
 - Writes **test outlines** right after requirements approval (Feature
   step 4), as entries in `TEST_CASES.md` — plain text, no UI-level steps
   yet (those depend on design decisions still to come):
@@ -162,11 +179,11 @@ Each step in a method names a role. Impersonate that role for the duration of th
     <what is observed, from which starting state, via which paths>
   ```
   Flags apparent redundancy for the Architect. At Feature step 7 the
-  same entry (same id) has its `outline` replaced by `steps`
+  same entry (same id) has its `outline` replaced by `needs` and `steps`
   or by `verification` — outlines are never deleted, only completed.
   The runner skips them but reports how many remain.
 - A requirement verified by something other than (or besides) a manual
-  case gets a `verification` entry — same yaml block, no `steps` or
+  case gets a `verification` entry — same yaml block, no `needs`, `steps` or
   `last_result`:
   ```yaml
   id: TC-NNN
@@ -294,7 +311,9 @@ Each step in a method names a role. Impersonate that role for the duration of th
   `SPEC.md`/`BUGS/`; steps are atomic and executable without
   interpretation; each expectation is unambiguous pass/fail, not vague,
   and sits at the step where it's checked; any check against an earlier
-  state has an earlier step telling the tester to note or mark it.
+  state has an earlier step telling the tester to note or mark it;
+  `needs` is present, and with it alone the steps can be run from a new
+  note.
   Flags issues back to Test Engineer (switch role for the fix) and
   re-reviews after the rewrite, same discipline as the SPEC.md pass
   below. For a `verification` entry, checks instead: every listed

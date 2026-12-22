@@ -13,6 +13,13 @@ verbatim (not paraphrased), asking for each result at its step, and writes `last
 which is a stronger reproducibility story than an LLM re-describing the
 same entry differently each run.
 
+A full run goes through the cases in order, each starting from the state
+the previous one left, so the runner doesn't show their prerequisites
+(`needs`). It shows them before the first step whenever a case is run out
+of that sequence: always with `--case`; with `--pending` or a resumed
+run, for each case whose predecessor in the suite order wasn't run just
+before it.
+
 The runner also captures logcat for the whole run, marks each case's
 start, and on a Fail saves a report (case, steps done, failed check,
 note, logs) under `test-logs/`, then tells the tester how to discuss it:
