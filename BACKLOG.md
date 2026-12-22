@@ -7,6 +7,7 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 
 | ID                          | Type | Status | Summary                                              |
 |-----------------------------|------|--------|------------------------------------------------------|
+| [PCR-012](CRS/PCR-012.md)   | PCR  | Analyzed | Show prerequisites for isolated test cases         |
 
 ## Closed
 
