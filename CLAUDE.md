@@ -43,8 +43,7 @@ straight to Implementation skips it.
 the middle of other work — is a process CR, `PCR-NNN`, handled by
 Change Request's process track (`.claude/methods/change-request.md`).
 Never edit `CLAUDE.md` or `.claude/` outside a PCR. Asked mid-work: a
-project thread asks the coordinator for a PCR thread (see "One issue,
-one thread"); a local session pushes to `STACK.md` and switches.
+project thread follows "One issue, one thread"; a local session pushes to `STACK.md` and switches.
 
 | Process           | Triggers                                          | Inputs                           | Outputs                                                                                                                  | Method                                 |
 |-------------------|---------------------------------------------------|----------------------------------|--------------------------------------------------------------------------------------------------------------------------|----------------------------------------|
@@ -332,6 +331,11 @@ An issue is a `B-NNN` or `CR-NNN` in an app folder, or a `PCR-NNN`
   `process PCR-NNN: <change>` for a process change. Other threads
   (discussions, test runs, releases) are fine, but never carry an issue:
   they may log a bug (below), not analyse or fix it.
+- **A small follow-up stays in the thread.** If a change or process
+  request builds on what the thread just did and is small, do it there,
+  reopening the thread if needed. It still gets its own number (from the
+  coordinator), CR file and PR. It gets its own thread only if it is
+  unrelated, concerns another app, or needs the full Feature process.
 - **The coordinator assigns the number** before the thread starts or the
   bug is logged, after checking the highest `B-`/`CR-` number in the app
   folder (for a `PCR-`: in the root `CRS/`) on `main`, in open thread
@@ -358,21 +362,22 @@ An issue is a `B-NNN` or `CR-NNN` in an app folder, or a `PCR-NNN`
 - **Exception: a bug caused by a fix that isn't merged yet** stays in
   that fix's thread. It still gets its own number and file, on the fix's
   branch; don't ask now or later, the fix can't merge without it.
-- **A change request found mid-work**: don't switch. Ask the coordinator
+- **Any other change request found mid-work**: don't switch. Ask the coordinator
   for a new thread (request + app), which opens the CR file (CR step 1)
   itself, then carry on with your own issue.
-- **A process request mid-work is a new issue too**, even a one-line
-  tweak the user calls "in parallel" or "while you're at it": ask the
-  coordinator for a PCR thread, attaching the user's message, and tell
-  the user in one line. Don't edit `CLAUDE.md` or `.claude/` in your
-  own thread.
+- **Any other process request mid-work is a new issue too**, even a
+  one-line tweak the user calls "in parallel" or "while you're at it":
+  ask the coordinator for a PCR thread, attaching the user's message, and
+  tell the user in one line. Never edit `CLAUDE.md` or `.claude/` as part
+  of another issue.
 - **The thread resolves when the issue does**: Fixed/Done, or Parked
   (bug-lifecycle step 2 — parking is a decision). It also resolves when
   the user leaves the issue for later: the issue stays Open in
   `BACKLOG.md`, not Parked, with its file up to date and merged. Taking
   the issue up again reopens the same thread.
 - **When it resolves, report back and stop.** The coordinator decides
-  the next thread (e.g. a test run); don't start the next work yourself.
+  the next thread (e.g. a test run); don't start the next work yourself,
+  except a small follow-up the user asks for.
 - **A Fail in a test-run or release thread** is a bug found mid-work:
   log it and ask now or later, as above. In a release, "now" holds the
   release until the fix is merged and re-tested; "later" lets it go out
