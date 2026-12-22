@@ -203,7 +203,8 @@ are compatibility-only — this section then no longer applies (but see 9).
   up first (seconds), and for a copy asks the user which note to use; then
   it rewrites the link's path on the page shown and jumps. Don't jump,
   write or reload until it has jumped: if another page is showing by then,
-  the Note app crashes. Wait (~15 s), else do nothing.
+  the Note app crashes. Wait ~3 s, else do nothing: a view of
+  yours open meanwhile covers the question.
 - **A stroke-link tap sometimes never navigates**, even with the link in
   place and the tap inside it, until the note is reopened. Need the jump?
   When the page doesn't change, close your view and `jumpToPage` yourself.

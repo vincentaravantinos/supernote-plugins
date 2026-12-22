@@ -13,6 +13,7 @@
 
 | ID | Type | Status | Summary |
 |----|------|--------|---------|
+| [B-016](BUGS/B-016.md)  | Bug  | Fixed     | "Working…" blocks the tablet's which-note question             |
 | [B-015](BUGS/B-015.md)  | Bug  | Fixed     | Tapping a link in a renamed note crashes the Note app          |
 | [B-014](BUGS/B-014.md)  | Bug  | Fixed     | Linking to a copy on the same page removes the original's ⊙   |
 | [B-013](BUGS/B-013.md)  | Bug  | Fixed     | Linking to a pasted spot leaves its old ⊙ behind               |

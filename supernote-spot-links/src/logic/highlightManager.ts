@@ -94,6 +94,8 @@ export async function navigateTo(defPage: number, hostLookup = false): Promise<b
     landed = await pollForPage(defPage, JUMP_POLLS);
     try { await PluginManager.showPluginView(); } catch {}
   }
+  // Still looking up, or asking which note: a reload is unsafe too (B-015).
+  if (hostLookup && !landed) return false;
   console.log(`${LOG} [B-070] navigateTo: pollForPage returned landed=${landed}, calling reloadFile next`);
   await reloadNote();
   console.log(`${LOG} [B-070] navigateTo: returning landed=${landed}`);
