@@ -1,6 +1,6 @@
-# Every pull request, and main after each merge: all apps' tests, the scripts'
-# own tests, and check-records.js. The repo setting that blocks merges names
-# only the last job, "checks": keep that name.
+# Every pull request, and main after each merge: all apps' type checks and
+# tests, the scripts' own tests, and check-records.js. The repo setting that
+# blocks merges names only the last job, "checks": keep that name.
 name: Checks
 
 on:
@@ -47,8 +47,13 @@ jobs:
       - uses: actions/setup-node@v7
         with: {node-version: 22, package-manager-cache: false}
       - run: npm ci --no-audit --no-fund
+      # --no-install: only the app's own TypeScript version counts.
+      - name: Types
+        run: npx --no-install tsc --noEmit
       # An app without tests passes here; check-records.js reports it.
-      - run: npm test -- --passWithNoTests
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: npm test -- --passWithNoTests
 
   records:
     name: tracking files and scripts

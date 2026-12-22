@@ -205,15 +205,16 @@ is installed, and test results must never be hidden by a branch switch.
 
 ## Pull request checks
 
-GitHub runs `.github/workflows/checks.yml` on every PR: all apps' tests,
-the scripts' own tests, and `scripts/check-records.js`, which compares
-SPEC.md, TEST_CASES.md, the code, `BUGS/`, `CRS/` and BACKLOG.md.
+GitHub runs `.github/workflows/checks.yml` on every PR: all apps' tests
+and TypeScript checks (`npx tsc --noEmit`), the scripts' own tests, and
+`scripts/check-records.js`, which compares SPEC.md, TEST_CASES.md, the
+code, `BUGS/`, `CRS/` and BACKLOG.md.
 
 - **Merge only once `checks` has passed on the PR's last commit.** Not
   run, still running or cancelled is not passed. Never merge around it.
 - **Before pushing**, run `node scripts/check-records.js` yourself (it
-  needs `npm ci` done in one app). A branch may be red while work is in
-  progress.
+  needs `npm ci` done in one app), and `npx tsc --noEmit` in each app you
+  changed. A branch may be red while work is in progress.
 - **Fix what it reports.** Never weaken a check or a test to get green.
 - **`scripts/known-gaps.yaml`** lists the accepted gaps, which don't
   block. Fixed one: delete it there in the same PR, or the check fails.
