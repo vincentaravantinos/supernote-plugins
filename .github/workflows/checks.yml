@@ -60,6 +60,8 @@ jobs:
       - uses: actions/setup-node@v7
         with: {node-version: 22, package-manager-cache: false}
       - run: npm ci --no-audit --no-fund --prefix scripts
+      # The release script's test uses an app's packages.
+      - run: npm ci --no-audit --no-fund --prefix supernote-spot-links
       - name: Tracking files
         shell: bash
         run: node scripts/check-records.js | tee -a "$GITHUB_STEP_SUMMARY"
