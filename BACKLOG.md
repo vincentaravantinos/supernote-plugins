@@ -7,6 +7,7 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 
 | ID                          | Type | Status | Summary                                              |
 |-----------------------------|------|--------|------------------------------------------------------|
+| [PCR-018](CRS/PCR-018.md)   | PCR  | Analyzed | Block merges on TypeScript errors                  |
 
 ## Closed
 
