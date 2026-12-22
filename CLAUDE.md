@@ -234,7 +234,7 @@ When executing multiple steps in one reply (e.g. the user says "do all steps at 
 
 # Process interruption
 
-When a new topic arises mid-process (e.g. a bug discovered while testing a feature) — and you are not a Claude project thread (those hand it off instead, see "One issue, one thread") — push the current context to `STACK.md` before switching, then start the new process. When the new process completes, read the top frame of `STACK.md`, remove it, and offer to resume.
+When a new topic arises mid-process (e.g. a bug discovered while testing a feature) — and you are not a Claude project thread (those log it or hand it off instead, see "One issue, one thread") — push the current context to `STACK.md` before switching, then start the new process. When the new process completes, read the top frame of `STACK.md`, remove it, and offer to resume.
 
 **Push** — append a frame to `STACK.md`:
 ```
@@ -289,19 +289,40 @@ this file wins over that.
 An issue is a `B-NNN` or `CR-NNN` in an app folder, or a `PCR-NNN`
 (process change) at the repo root.
 
-- **One thread per issue**, titled `<app> B-NNN: <symptom>` (e.g.
-  `collapse-expand B-028: Fold arrow ignores tap`), or
+- **One thread per issue being worked on**, titled
+  `<app> B-NNN: <symptom>` (e.g. `collapse-expand B-028: Fold arrow ignores tap`), or
   `process PCR-NNN: <change>` for a process change. Other threads
-  (discussions, test runs, releases) are fine, but never carry an issue.
-- **The coordinator assigns the number** before starting the thread,
-  after checking the highest `B-`/`CR-` number in the app folder (for a
-  `PCR-`: in the root `CRS/`) on `main` *and* in open thread titles — parallel threads on separate
-  branches would otherwise both create the same `B-NNN`.
-- **A new issue found mid-work** replaces the STACK.md push/switch of
-  "Process interruption": don't switch. Ask the coordinator for a new
-  thread (symptom + app + where found), then carry on with your own
-  issue. The new thread opens the bug/CR file (bug-lifecycle step 1 /
-  CR step 1) itself. STACK.md stays for local single-session work.
+  (discussions, test runs, releases) are fine, but never carry an issue:
+  they may log a bug (below), not analyse or fix it.
+- **The coordinator assigns the number** before the thread starts or the
+  bug is logged, after checking the highest `B-`/`CR-` number in the app
+  folder (for a `PCR-`: in the root `CRS/`) on `main`, in open thread
+  titles *and* among the numbers it already gave out (it notes each in
+  project memory) — parallel threads on separate branches would
+  otherwise both create the same `B-NNN`.
+- **A bug found mid-work is logged first; it gets a thread only if it is
+  fixed now.** This holds in every thread, test runs and releases
+  included, and replaces the STACK.md push/switch of "Process
+  interruption" (STACK.md stays for local single-session work):
+  1. Ask the coordinator for a number (symptom + app).
+  2. Log the bug (bug-lifecycle step 1) with what you already know. No
+     further analysis. Commit it on its own branch from `main`, not on
+     your issue's branch, and open a PR.
+  3. Ask the user one question: **fix now or later?** Say in a sentence
+     or two what goes wrong and when, and that either answer also merges
+     the bug file. Several bugs at once: one message, one answer each.
+     Carry on with your own work meanwhile.
+  4. Merge the bug file, then:
+     - **Later:** the bug stays Open in `BACKLOG.md`, not Parked. No
+       thread; the coordinator starts one if the user takes it up.
+     - **Now**, or the user can't tell without analysis: ask the
+       coordinator for its thread, where analysis and discussion happen.
+- **Exception: a bug caused by a fix that isn't merged yet** stays in
+  that fix's thread. It still gets its own number and file, on the fix's
+  branch; don't ask now or later, the fix can't merge without it.
+- **A change request found mid-work**: don't switch. Ask the coordinator
+  for a new thread (request + app), which opens the CR file (CR step 1)
+  itself, then carry on with your own issue.
 - **A process request mid-work is a new issue too**, even a one-line
   tweak the user calls "in parallel" or "while you're at it": ask the
   coordinator for a PCR thread, attaching the user's message, and tell
@@ -312,4 +333,7 @@ An issue is a `B-NNN` or `CR-NNN` in an app folder, or a `PCR-NNN`
   same thread.
 - **When it resolves, report back and stop.** The coordinator decides
   the next thread (e.g. a test run); don't start the next work yourself.
-- **A Fail in a test-run thread** is a new issue → new thread, as above.
+- **A Fail in a test-run or release thread** is a bug found mid-work:
+  log it and ask now or later, as above. In a release, "now" holds the
+  release until the fix is merged and re-tested; "later" lets it go out
+  with the bug known and Open.
