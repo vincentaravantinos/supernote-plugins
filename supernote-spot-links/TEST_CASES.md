@@ -35,8 +35,16 @@ steps:
       message), with no second permission dialog.
   - Close whatever the plugin shows without choosing anything.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-001 — The Spot button and its pop-up
@@ -58,8 +66,18 @@ steps:
       - S is unchanged, with no marker next to it.
       - No mark is left where the pen tapped.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-004 — Create a spot
@@ -74,8 +92,12 @@ steps:
       - A ⊙ marker sits right of S, vertically centered on it, fully visible.
       - S itself is still on the page.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-021 — Nothing to do on an unchanged spot
@@ -99,7 +121,7 @@ steps:
   - do: Close the message and erase the dot.
     expect: S still has exactly one ⊙, right of it.
 last_result:
-  date: 2026-12-20
+  date: 2026-12-21
   checks:
     - status: pass
       note: null
@@ -120,20 +142,30 @@ last_result:
 ```yaml
 id: TC-018
 title: Tapping a spot's ⊙ spotlights that spot in place
-traces_to: [REQ-510, REQ-520]
+traces_to:
+  - REQ-510
+  - REQ-520
 steps:
   - do: Finger-tap S's ⊙.
     expect:
       - The page stays the same.
-      - At once, the rest of the screen is dimmed and only S is left clear,
-        with a thin outline around it.
+      - At once, the rest of the screen is dimmed and only S is left clear, with
+        a thin outline around it.
   - do: Tap anywhere with the pen.
     expect:
       - The spotlight goes away.
       - No mark is left where the pen tapped.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-22
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-005 — No room for the marker
@@ -152,8 +184,12 @@ steps:
       - The word has no ⊙.
   - Erase that word.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-006 — Redefine a spot
@@ -181,7 +217,7 @@ steps:
     expect: The pop-up offers "Create spot" — E is plain handwriting again.
   - Close the pop-up and erase E.
 last_result:
-  date: 2026-12-20
+  date: 2026-12-21
   checks:
     - status: pass
       note: null
@@ -209,8 +245,12 @@ steps:
       - Each of the two spots still has its own ⊙ next to it.
   - Erase the third word and its ⊙.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ## Group 2: Links
@@ -234,7 +274,7 @@ steps:
     expect: L is marked as a link (underlined), and the underline reaches the
       end of L.
 last_result:
-  date: 2026-12-20
+  date: 2026-12-21
   checks:
     - status: pass
       note: null
@@ -266,8 +306,20 @@ steps:
     expect: Within about a second, with no extra touch, page 1 opens with the spotlight on S.
   - Tap anywhere with the pen to close the spotlight.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-008 — Relinking and the latest started link
@@ -292,8 +344,14 @@ steps:
     expect: Page 1 opens with the spotlight on S (not T).
   - Dismiss the spotlight.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-009 — Linking refused
@@ -311,8 +369,12 @@ steps:
       - On page 2, L is still a link (tap it to check it opens page 1, then
         dismiss the spotlight).
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-011 — Links follow the spot
@@ -338,8 +400,16 @@ steps:
     expect: Page 4 opens and the spotlight leaves both S and the new word clear.
   - Dismiss the spotlight.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-013 — Copy-pasted spot
@@ -370,8 +440,18 @@ steps:
       - The copy's ⊙ moves right of the new word.
       - On page 4, T's ⊙ is still right next to T.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-012 — Deleted spot
@@ -386,8 +466,10 @@ steps:
     expect: A message says the spot no longer exists.
   - Close the message.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
 ```
 
 ### TC-022 — Copy on the same page
@@ -410,8 +492,14 @@ steps:
   - do: Go to page 3 and finger-tap Q.
     expect: Page 5 opens with the spotlight on the copy, not on U.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-019 — Any content can be a spot
@@ -453,8 +541,28 @@ steps:
     expect: A pop-up lists "Create spot" and "Link to spot".
   - Close the pop-up without choosing.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-020 — Spotting a link keeps it working
@@ -485,8 +593,22 @@ steps:
   - do: Finger-tap K itself.
     expect: The note opens page 1.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ## Group 3: Robustness
@@ -508,8 +630,14 @@ steps:
     expect: No mark is left where the pen tapped.
   - Erase the word.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-21
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-015 — Survives a restart
@@ -517,7 +645,8 @@ last_result:
 ```yaml
 id: TC-015
 title: Spots and links work after a restart
-traces_to: [REQ-700]
+traces_to:
+  - REQ-700
 steps:
   - Power the tablet off and on, and open the test note.
   - do: Go to page 3 and finger-tap L.
@@ -526,8 +655,12 @@ steps:
     expect: The spotlight shows S.
   - Dismiss the spotlight.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-22
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ### TC-016 — Renamed and copied notes
@@ -545,13 +678,13 @@ steps:
     again. Without opening it, copy it, then open the copy.
   - do: As the first thing, go to page 3 and finger-tap L. The tablet asks which
       note the link should open.
-    expect: Any "Working…" goes away within about 3 seconds, and the question can
-      be answered.
+    expect: Any "Working…" goes away within about 3 seconds, and the question can be
+      answered.
   - do: Pick the copy and choose to replace the link.
     expect:
-      - Page 4 of the copy opens (the spotlight may be missing).
+      - The page stays the same (replacing a link doesn't open it).
       - The Note app stays open (it doesn't close or restart).
-  - do: Dismiss the spotlight if there is one. Go to page 3 and finger-tap L again.
+  - do: On page 3, finger-tap L again.
     expect:
       - Page 4 of the copy shows the spotlight on S; no "no longer exists"
         message.
@@ -563,8 +696,24 @@ steps:
       - One ⊙ sits right of the new word.
       - The old ⊙ is gone.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-22
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ## Covered without a manual case
