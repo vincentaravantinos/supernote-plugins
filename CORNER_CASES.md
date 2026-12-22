@@ -407,7 +407,9 @@ to as well as its buttons. Verify that:
 - no entry point treats "no state for this note" as "the note's content is
   gone" (no warning marks added, no "deleted" messages, nothing removed),
 - the first entry point that does recover the state still leaves every
-  other one working afterwards.
+  other one working afterwards,
+- tapping a link made before the rename or copy (the tablet looks the note
+  up first, and for a copy asks which note) never closes the Note app.
 
 ---
 

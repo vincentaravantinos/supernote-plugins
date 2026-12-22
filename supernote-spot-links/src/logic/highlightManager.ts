@@ -1,7 +1,7 @@
 import {PixelRatio} from 'react-native';
 import {reloadNote} from './reload';
 import {PluginCommAPI, PluginManager} from 'sn-plugin-lib';
-import {LOG} from '../constants';
+import {LOG, HOST_LOOKUP_MS} from '../constants';
 import {contentScreenRect, getPageSizeOrDefault} from '../utils/elementSerializer';
 import {showHighlight, cancelPending, setIdle, HighlightRect} from './pickerBridge';
 import type {Instance} from './anchors';
@@ -25,10 +25,11 @@ const JUMP_POLLS = 300;
 // it has landed by the first one or never does (B-070). No timer between
 // checks — JS timers don't fire while the tablet is idle (SDK_DOC.md §6);
 // each check is ~8 ms of IPC.
-async function pollForPage(targetPage: number, maxPolls = 5): Promise<boolean> {
+// With maxMs, polls until that much time has passed instead (B-015).
+async function pollForPage(targetPage: number, maxPolls = 5, maxMs = 0): Promise<boolean> {
   // [B-070] explicit timing/outcome lines for logcat.
   const startedAt = Date.now();
-  for (let i = 0; i < maxPolls; i++) {
+  for (let i = 0; maxMs ? Date.now() - startedAt < maxMs : i < maxPolls; i++) {
     const res: any = await getCurrentPageNumTimeout();
     if (res?.success && res.result === targetPage) {
       console.log(`${LOG} [B-070] pollForPage: succeeded at i=${i} elapsedMs=${Date.now() - startedAt} target=${targetPage}`);
@@ -72,10 +73,16 @@ let _hlGeneration = 0;
 // Navigate to defPage; returns whether it landed (B-052). Callers release
 // their busy token right after: if the view is torn down while the spotlight
 // shows (screen sleep, B-039), the next button press must not see "Busy".
-export async function navigateTo(defPage: number): Promise<boolean> {
-  console.log(`${LOG} navigateTo: page=${defPage}`);
-  let landed = await pollForPage(defPage);
-  if (!landed) {
+// hostLookup: the link names another path (renamed note) — the tablet looks
+// it up before jumping; jumping ourselves meanwhile crashes the Note app
+// (B-015), so only wait.
+let hostLookupMs = HOST_LOOKUP_MS;
+export function setHostLookupMs(ms: number): void { hostLookupMs = ms; } // tests only
+
+export async function navigateTo(defPage: number, hostLookup = false): Promise<boolean> {
+  console.log(`${LOG} navigateTo: page=${defPage} hostLookup=${hostLookup}`);
+  let landed = await pollForPage(defPage, 5, hostLookup ? hostLookupMs : 0);
+  if (!landed && !hostLookup) {
     // B-060: the host sometimes doesn't follow a link it knows about, even
     // with the tap inside it (cause unknown). Jump ourselves — with our
     // view closed, as jumpToPage requires (SDK_DOC.md §6) — then reopen it

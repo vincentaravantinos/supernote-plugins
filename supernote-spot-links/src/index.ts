@@ -11,6 +11,7 @@ import {createAnchor, redefineAnchor, healMark} from './logic/anchorActions';
 import {startLink, linkThere, linkStartedIn, writeLink} from './logic/linkActions';
 import {getElements} from './logic/resolve';
 import {MSG} from './logic/refusals';
+import {beginTap, endTap, reachedSpotlight, isCurrentTap, tapBlocked, noTapRunning} from './logic/tapGuard';
 
 // Messages use the plugin's own view, never a native dialog: a pen tap on a
 // native OK button leaves ink on the page (B-026/B-036). `viewAlreadyOpen`:
@@ -58,7 +59,6 @@ let _motionPage = -1;
 let _motionFile: string | null = null;
 let _pageCount = -1;
 let _countFile: string | null = null;
-let _tapInFlight = false;
 // B-091: whether the page took this touch (false while a tablet panel/menu
 // is open). Asked at finger-down: by the lift the panel may have closed.
 let _downOnPage: Promise<boolean> = Promise.resolve(true);
@@ -98,8 +98,8 @@ export async function onMotionDown(): Promise<void> {
 // Every finger lift. Guards ported from TermDefinition's reference tap.
 export async function onMotionUp(x: number, y: number): Promise<void> {
   const liftAt = Date.now();
-  if (_tapInFlight) return;
   if (!(await _downOnPage)) return;                         // B-091: a tablet panel/menu
+  if (tapBlocked(liftAt, () => releaseBusy())) return;      // B-015: a dead tap is cleared
   if (!(await hasPermissions([PERM_FILE_READ]))) return;
 
   const [pageRes, pathRes]: any[] = await Promise.all([
@@ -132,32 +132,41 @@ export async function onMotionUp(x: number, y: number): Promise<void> {
   if (await buttonPressedAfter(liftAt)) return;             // REQ-060
 
   if (markHit) {
-    _tapInFlight = true;
+    const gen = beginTap();
     console.log(`${LOG} onMotionUp: ⊙ of ${markHit.anchorId}`);
-    showAnchor(filePath, page, markHit).finally(() => { _tapInFlight = false; });
+    showAnchor(filePath, page, markHit, gen).finally(() => endTap(gen));
     return;
   }
   if (!hit) return;
 
-  _tapInFlight = true;
+  const gen = beginTap();
   console.log(`${LOG} onMotionUp: link to ${hit.anchorId} → page ${hit.destPage}`);
-  followLink(filePath, page, hit).finally(() => { _tapInFlight = false; });
+  followLink(filePath, page, hit, gen).finally(() => endTap(gen));
 }
 
 // REQ-500–530.
-export async function followLink(filePath: string, linkPage: number, hit: {anchorId: string; destPage: number; strokeNums: number[]}): Promise<void> {
+// gen: the tap's guard generation (tapGuard); a stale flow shows nothing.
+export async function followLink(filePath: string, linkPage: number, hit: {anchorId: string; destPage: number; strokeNums: number[]; destPath?: string}, gen?: number): Promise<void> {
   const token = acquireBusy();
   if (token === false) return;
   showBusy();                                               // REQ-600
   try { await PluginManager.showPluginView(); } catch {}
   let inst: Instance | null = null;
   let message: string | null = null;
+  let stepAside = false;
   try {
     // The native link jumps to its stored page; we jump ourselves if it didn't.
-    const landed = await navigateTo(hit.destPage);
-    const found = await findAnchor(filePath, hit.anchorId, landed ? hit.destPage : -1, progress('Looking for the spot'));
-    if (found.status === 'gone') message = MSG.anchorGone;   // REQ-530
-    if (found.status === 'found') {
+    // B-015: a link naming another path (renamed/copied note): the tablet
+    // looks it up (and for a copy asks which note) and updates the link on
+    // the page shown when it's done. Any jump of ours before that crashes
+    // the Note app, so we touch nothing until it has jumped, else step aside.
+    const hostLookup = !!hit.destPath && hit.destPath !== filePath;
+    const landed = await navigateTo(hit.destPage, hostLookup);
+    stepAside = hostLookup && !landed;
+    if (stepAside) console.warn(`${LOG} followLink: the tablet hasn't jumped for a link to another path — stepping aside (B-015)`);
+    const found = stepAside ? null : await findAnchor(filePath, hit.anchorId, landed ? hit.destPage : -1, progress('Looking for the spot'));
+    if (found?.status === 'gone') message = MSG.anchorGone;   // REQ-530
+    if (found?.status === 'found') {
       inst = found.inst;
       // B-011: repairs delete then re-insert; skip them unless every
       // permission is granted (DELETE without WRITE would lose the element).
@@ -178,6 +187,12 @@ export async function followLink(filePath: string, linkPage: number, hit: {ancho
     // not leave "Busy" behind (B-039).
     releaseBusy(token);
   }
+  if (gen !== undefined && !isCurrentTap(gen)) {           // B-015: dead tap woke up
+    if (noTapRunning()) { setIdle(); try { await PluginManager.closePluginView(); } catch {} }
+    return;
+  }
+  if (stepAside) { setIdle(); try { await PluginManager.closePluginView(); } catch {} return; }
+  if (gen !== undefined) reachedSpotlight(gen);
   if (message) { await showResultMessage(message, true); return; }
   if (inst && (await spotlightAnchor(filePath, inst))) return; // REQ-510/520
   setIdle();
@@ -185,7 +200,7 @@ export async function followLink(filePath: string, linkPage: number, hit: {ancho
 }
 
 // A tapped ⊙: spotlight its own anchor on this page (REQ-510/520).
-export async function showAnchor(filePath: string, page: number, hit: MarkHit): Promise<void> {
+export async function showAnchor(filePath: string, page: number, hit: MarkHit, gen?: number): Promise<void> {
   const token = acquireBusy();
   if (token === false) return;
   let inst: Instance | null = null;
@@ -201,6 +216,8 @@ export async function showAnchor(filePath: string, page: number, hit: MarkHit): 
     releaseBusy(token);
   }
   if (!inst) return;
+  if (gen !== undefined && !isCurrentTap(gen)) return;    // B-015: dead tap woke up
+  if (gen !== undefined) reachedSpotlight(gen);
   try { await PluginManager.showPluginView(); } catch {}
   if (await spotlightAnchor(filePath, inst)) return;
   setIdle();
