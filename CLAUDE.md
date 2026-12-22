@@ -275,6 +275,9 @@ this file wins over that.
   - It goes at the end of *every* such message. If you answer a side
     question while an ask is pending, repeat the ask in full.
   - Several asks: number them, all in that last message.
+  - Nothing of yours lands below it: update the checklist *before*
+    posting the ask. The app's own lines ("… went offline", "paused")
+    can still appear below; don't repost the ask because of them.
   - A choice card counts as the line if it is the last thing posted.
   - Waiting on something else (another thread, a release): write
     `**Nothing needed from you:** waiting for <what>, then I <next step>`.
