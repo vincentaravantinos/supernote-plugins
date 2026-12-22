@@ -141,7 +141,9 @@ spot.
   spots and links keep working after the tablet is powered off or
   the app restarts.
 - **REQ-710**: In a renamed or copied note, spots and links work as in
-  the original, from the first tap or button press.
+  the original, from the first tap or button press, except that no
+  spotlight is required when the tablet takes more than 3 seconds to
+  open a link's page.
 
 ## Plugin permissions
 
