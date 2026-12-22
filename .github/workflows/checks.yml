@@ -1,0 +1,87 @@
+# Every pull request, and main after each merge: all apps' tests, the scripts'
+# own tests, and check-records.js. The repo setting that blocks merges names
+# only the last job, "checks": keep that name.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # A new app is picked up without editing this file.
+  list-apps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      apps: ${{ steps.list.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - id: list
+        run: |
+          apps=$(ls */package.json | xargs -n1 dirname | jq -Rnc '[inputs]')
+          echo "apps=$apps" | tee -a "$GITHUB_OUTPUT"
+
+  app-tests:
+    needs: list-apps
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.list-apps.outputs.apps) }}
+    name: tests (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run: {working-directory: "${{ matrix.app }}"}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: 22, package-manager-cache: false}
+      - run: npm ci --no-audit --no-fund
+      # An app without tests passes here; check-records.js reports it.
+      - run: npm test -- --passWithNoTests
+
+  records:
+    name: tracking files and scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: 22, package-manager-cache: false}
+      # The scripts have no packages of their own: they use an app's.
+      - run: npm ci --no-audit --no-fund --prefix supernote-spot-links
+      - name: Tracking files
+        shell: bash
+        run: node scripts/check-records.js | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The scripts' own tests
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          failed=0
+          node --test scripts/*.test.js || failed=1
+          for t in scripts/*.test.sh; do echo "== $t"; "$t" || failed=1; done
+          exit $failed
+
+  checks:
+    needs: [list-apps, app-tests, records]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # A skipped or cancelled job counts as failed.
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
