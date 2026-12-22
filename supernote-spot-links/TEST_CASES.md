@@ -535,18 +535,20 @@ last_result:
 ```yaml
 id: TC-016
 title: Spots and links work in a renamed note and in a copy
-traces_to: [REQ-710]
+traces_to:
+  - REQ-710
 steps:
   - Close the note. In the file manager, rename it, then open it.
   - do: As the first thing, go to page 3 and finger-tap L.
     expect: Page 4 opens with the spotlight on S; no "no longer exists" message.
   - Dismiss the spotlight and close the note. In the file manager, copy it and
     open the copy.
-  - As the first thing, go to page 3 and finger-tap L. If the tablet asks which note the link
-    should open, pick the copy within 10 seconds.
+  - As the first thing, go to page 3 and finger-tap L. If the tablet asks which
+    note the link should open, pick the copy within 10 seconds.
   - do: Wait until the tablet stops changing pages.
     expect:
-      - Page 4 of the copy shows the spotlight on S; no "no longer exists" message.
+      - Page 4 of the copy shows the spotlight on S; no "no longer exists"
+        message.
       - The Note app stays open (it doesn't close or restart).
   - Dismiss it. Write a short word right of S's ⊙.
   - do: Lasso S, its ⊙ and the new word, press "Spot" (choose "Redefine spot" if
@@ -555,8 +557,18 @@ steps:
       - One ⊙ sits right of the new word.
       - The old ⊙ is gone.
 last_result:
-  date: null
-  checks: null
+  date: 2026-12-22
+  checks:
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
+    - status: pass
+      note: null
 ```
 
 ## Covered without a manual case
