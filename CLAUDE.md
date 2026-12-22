@@ -262,6 +262,22 @@ this file wins over that.
   merge"). Then wrap up (cleanup, docs, close, commit, push, merge)
   without another ask. Ask again only at a later step that is itself a
   stop and wait (e.g. a SPEC.md change), and that ask covers the merge.
+- **An open thread needs something from the user.** Whatever the thread
+  is about (issue, brainstorm, release texts, test run): when nothing is
+  left for the user or for you to do, resolve it. Don't keep it open
+  "in case"; writing in it reopens it.
+- **The last message says what is needed.** Whenever you stop with the
+  thread open, your last message ends with one line:
+  `**Needed from you:** <action>`.
+  - It makes sense on its own, hours later: what to do or decide, on
+    what (link, file, command, version), and how to answer (`👍 = …`).
+    Never "see above", "waiting for your feedback" or "let me know".
+  - It goes at the end of *every* such message. If you answer a side
+    question while an ask is pending, repeat the ask in full.
+  - Several asks: number them, all in that last message.
+  - A choice card counts as the line if it is the last thing posted.
+  - Waiting on something else (another thread, a release): write
+    `**Nothing needed from you:** waiting for <what>, then I <next step>`.
 - A Remote Control session on the Mac follows this file too; the thread
   relaying its result still owns the banner.
 
@@ -289,8 +305,10 @@ An issue is a `B-NNN` or `CR-NNN` in an app folder, or a `PCR-NNN`
   the user in one line. Don't edit `CLAUDE.md` or `.claude/` in your
   own thread.
 - **The thread resolves when the issue does**: Fixed/Done, or Parked
-  (bug-lifecycle step 2 — parking is a decision). Un-parking reopens the
-  same thread.
+  (bug-lifecycle step 2 — parking is a decision). It also resolves when
+  the user leaves the issue for later: the issue stays Open in
+  `BACKLOG.md`, not Parked, with its file up to date and merged. Taking
+  the issue up again reopens the same thread.
 - **When it resolves, report back and stop.** The coordinator decides
   the next thread (e.g. a test run); don't start the next work yourself.
 - **A Fail in a test-run thread** is a new issue → new thread, as above.
