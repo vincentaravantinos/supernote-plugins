@@ -97,6 +97,11 @@ for (const [name, [changes, expected]] of Object.entries(cases)) {
   test(`reports ${name}`, t => assert.deepEqual(run(t, changes).problems, [`app ${expected}`]));
 }
 
+test('a sample test case inside a test file cites nothing, the rest of the file does', t => {
+  const file = `const sample = \`\ntraces_to: [REQ-001]\n\`; // REQ-002\n`;
+  assert.deepEqual(run(t, { 'app/test/b.test.ts': file }).problems, ['app unknown-requirement REQ-002 in test/b.test.ts']);
+});
+
 test('reports a process CR without a row', t => {
   assert.deepEqual(run(t, { 'CRS/PCR-001.md': 'status: Logged\n', 'BACKLOG.md': '## Open\n' }).problems, ['process no-backlog-row PCR-001']);
 });

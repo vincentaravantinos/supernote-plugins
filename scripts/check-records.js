@@ -170,8 +170,9 @@ function checkApp(root, app, files, report) {
   for (const id of new Set(defs.filter((d, i) => defs.indexOf(d) !== i))) report('duplicate-requirement', id, 'defined more than once in SPEC.md');
 
   // Code only: BUGS/, CRS/ and DECISIONS.md are history and may name removed requirements.
+  // A `traces_to:` in code is a sample test case in the runner's tests, not a citation.
   for (const f of mine.filter(x => /\.([jt]sx?|kt)$/.test(x))) {
-    for (const id of citedReqs(read(root, `${app}/${f}`))) {
+    for (const id of citedReqs(read(root, `${app}/${f}`).replace(/^traces_to:.*$/gm, ''))) {
       if (!reqs.has(id)) report('unknown-requirement', `${id} in ${f}`, 'cited, but not in SPEC.md');
     }
   }
