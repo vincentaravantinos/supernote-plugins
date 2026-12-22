@@ -25,3 +25,4 @@ export const ELEMENT_TYPES = {
   LINK: 600,
   GEO: 700,
 };
+export const deliberateTypeError: number = 'PCR-018 trial';
