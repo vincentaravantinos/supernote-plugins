@@ -24,4 +24,3 @@ describe('classifyScribble against the labeled corpus', () => {
     expect(wrong).toEqual([]);
   });
 });
-test('trial failure', () => { expect(1).toBe(2); });
