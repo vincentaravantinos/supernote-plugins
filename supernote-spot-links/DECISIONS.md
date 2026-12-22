@@ -102,3 +102,20 @@ plugin can't see another's `userData`, and TermDefinition kept working.
 **Verification argument**: every content type goes through `tagContent`
 (structure check `test/structure/tag-in-place.test.ts`); manual TC-019
 (mixed content) and TC-020 (links) cover the host side.
+
+## 2026-12-22 — B-015: never act during the tablet's lookup of a link to another path
+
+**Decision**: a tapped link whose stored path isn't the open note's is left
+to the tablet: no jump, search, repair or spotlight until it has jumped
+(up to 15 s), else step aside. A tap still short of its spotlight after
+30 s no longer blocks later taps (`tapGuard.ts`).
+
+**Alternatives rejected**: rewriting every link's path when a renamed note
+opens — writes on a mere open; jumping after a short wait (first fix,
+5 s) — the copy's which-note question outlasts it and our later jump to
+the found spot crashed the Note app the same way.
+
+**Kept after pruning** (two fix attempts): host wait (TC-016 pass), step
+aside (copy crash, log 2026-12-21 07:51:13), stale-tap clearing (dead taps
+after the crash, log 07:39:45; not re-seen since the crash is gone).
+Nothing dropped: the first attempt's wait was kept and lengthened.
