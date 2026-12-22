@@ -1,0 +1,56 @@
+# Problems check-records.js found that are accepted for now. They show in every
+# run but don't block a merge. Anything new does.
+# - Fixed one? Delete it here in the same PR, or the check fails.
+# - Adding one needs Vincent's OK first (CLAUDE.md, "Pull request checks").
+
+supernote-symbol-definition:
+  - rule: untested-requirement
+    ids: [REQ-025, REQ-047, REQ-055, REQ-134]
+    why: found by the first run of the check (PCR-016), not looked at yet
+  - rule: no-backlog-row
+    ids: [CR-044]
+    why: still Logged, row missing; found by the first run (PCR-016)
+  - rule: unknown-trace
+    ids: [TC-003 to CR-041, test-order.txt to TC-021]
+    why: a trace to a CR, and an order line for a case no longer run by hand; harmless
+  - rule: no-backlog-row
+    ids: [B-001, B-002, B-003, B-004, B-005, B-006, B-007, B-008, B-009, B-010,
+      B-011, B-012, B-013, B-014, B-016, B-017, B-018, B-020, B-021, B-022,
+      B-023, B-024, B-025, B-026, B-028, B-029]
+    why: closed before BACKLOG.md kept closed bugs; not backfilled, on purpose
+
+supernote-spot-links:
+  - rule: unknown-requirement
+    ids:
+      - REQ-034 in src/logic/highlightManager.ts
+      - REQ-170 in src/logic/permissions.ts
+      - REQ-180 in src/logic/permissions.ts
+      - REQ-450 in src/logic/linkActions.ts
+      - REQ-130 in test/actions/button.test.ts
+    why: removed or another app's requirements still named in comments and test names
+
+supernote-collapse-expand:
+  - rule: no-automated-tests
+    ids: [npm test]
+    why: none written yet (its BACKLOG.md, item 9)
+  - rule: no-test-cases
+    ids: [TEST_CASES.md]
+    why: none written yet (its BACKLOG.md, item 9)
+  - rule: no-issue-file
+    ids: [B-012]
+    why: open bug without a file; found by the first run (PCR-016)
+  - rule: no-backlog-row
+    ids: [B-001, B-002, B-003, B-004, B-005, B-006, B-007, B-008, B-009, B-010,
+      B-011, B-013]
+    why: closed before BACKLOG.md kept closed bugs; not backfilled, on purpose
+
+scribble:
+  - rule: invalid-test-case
+    ids: [TC-001, TC-002, TC-003, TC-004, TC-005, TC-006, TC-007, TC-008,
+      TC-009, TC-010, TC-011]
+    why: written before the do/expect format; no runner for them yet (its BACKLOG.md)
+
+supernote-plugin-template:
+  - rule: no-automated-tests
+    ids: [npm test]
+    why: a scaffold with almost no logic of its own

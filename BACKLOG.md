@@ -7,6 +7,7 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 
 | ID                          | Type | Status | Summary                                              |
 |-----------------------------|------|--------|------------------------------------------------------|
+| [PCR-016](CRS/PCR-016.md)   | PCR  | Analyzed | Check every pull request before merge              |
 
 ## Closed
 

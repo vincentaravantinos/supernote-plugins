@@ -99,6 +99,7 @@ always wins over a method step's named role.
 | `README.md`       | Technical Writer      |
 | `CORNER_CASES.md`          | Test Manager          |
 | `TEST_CASES.md`            | Test Engineer         |
+| `scripts/known-gaps.yaml`  | Product Owner         |
 | `CLAUDE.md`                | PMT Expert            |
 | `.claude/methods/*.md`     | PMT Expert            |
 | `.claude/roles.md`         | PMT Expert            |
@@ -119,6 +120,7 @@ CLAUDE.md, .claude/          shared processes, roles, methods (this file)
 SDK_DOC.md, CORNER_CASES.md,
 FEEDBACK.md                  shared, cross-plugin knowledge (root only)
 BACKLOG.md, CRS/PCR-NNN.md   process change requests (root only)
+scripts/, .github/           repo-level scripts and the pull request checks
 supernote-plugin-template/   scaffold for new plugins (code + build tooling)
 <app>/                       one self-contained React Native plugin per folder
   CLAUDE.md                  app-specific rules and facts
@@ -201,6 +203,22 @@ is installed, and test results must never be hidden by a branch switch.
   plugin stays until the next install.
 - **Never two copies side by side.** A second `pluginID` is a different
   plugin, not the build that ships.
+
+## Pull request checks
+
+GitHub runs `.github/workflows/checks.yml` on every PR: all apps' tests,
+the scripts' own tests, and `scripts/check-records.js`, which compares
+SPEC.md, TEST_CASES.md, the code, `BUGS/`, `CRS/` and BACKLOG.md.
+
+- **Merge only once `checks` has passed on the PR's last commit.** Not
+  run, still running or cancelled is not passed. Never merge around it.
+- **Before pushing**, run it yourself: `npm ci --prefix scripts` (once),
+  then `node scripts/check-records.js`. A branch may be red while work is
+  in progress.
+- **Fix what it reports.** Never weaken a check or a test to get green.
+- **`scripts/known-gaps.yaml`** lists the accepted gaps, which don't
+  block. Fixed one: delete it there in the same PR, or the check fails.
+  Adding one needs the user's OK first: name the gap and why it can wait.
 
 ---
 

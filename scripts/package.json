@@ -1,0 +1,12 @@
+{
+  "name": "supernote-plugins-scripts",
+  "private": true,
+  "description": "Dependencies of the repo-level scripts only; each app keeps its own.",
+  "scripts": {
+    "check": "node check-records.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "yaml": "^2.8.3"
+  }
+}
