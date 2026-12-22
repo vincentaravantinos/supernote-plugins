@@ -6,8 +6,8 @@
 // content by hand"), so several *instances* can share one id. The original
 // is the one whose content still carries the numbers the ⊙ recorded: a pasted
 // copy gets new numInPage values, the original keeps its own across saves and
-// restarts (PLAN.md step 2 spike, 2026-12-19; uuids change on every read and
-// can't be used). REQ-540/550.
+// restarts (spike, 2026-12-19; uuids change on every read and can't be
+// used). REQ-540/550.
 import {LOG, ELEMENT_TYPES} from '../constants';
 import {parseTag} from '../utils/tags';
 import {getPageSizeOrDefault, contentScreenRect} from '../utils/elementSerializer';

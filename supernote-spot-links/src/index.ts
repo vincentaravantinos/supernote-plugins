@@ -259,7 +259,7 @@ async function selectionUnchanged(filePath: string, page: number, selection: any
 
 // REQ-010–140: one button; the selection decides which operations apply.
 // The message is shown after the cleanup, whichever way the body exits —
-// a `return` inside the try used to skip it (B-003).
+// so keep it out of the try: a `return` there would skip it (B-003).
 export async function handleAnchorButton(): Promise<void> {
   noteButtonPress();
   cleanupOrphanedPicker();
