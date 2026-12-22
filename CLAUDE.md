@@ -208,7 +208,8 @@ is installed, and test results must never be hidden by a branch switch.
 
 GitHub runs `.github/workflows/checks.yml` on every PR: all apps' tests
 and TypeScript checks (`npx tsc --noEmit`), the scripts' own tests, and
-`scripts/check-records.js`, which compares SPEC.md, TEST_CASES.md, the code, `BUGS/`, `CRS/` and BACKLOG.md.
+`scripts/check-records.js`, which compares SPEC.md, TEST_CASES.md, the
+code, `BUGS/`, `CRS/` and BACKLOG.md.
 
 - **Merge only once `checks` has passed on the PR's last commit.** Not
   run, still running or cancelled is not passed. Never merge around it.
