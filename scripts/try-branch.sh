@@ -103,11 +103,12 @@ wait_for_install() {
 # Runs the cases; fills $results, $verdict (passed / failed / unfinished)
 # and $recorded (at least one case fully answered).
 run_cases() {
-  local tc line
+  local tc line version="$1"; shift
   results=""; verdict="passed"; recorded=""
   for tc in "$@"; do
     say "Test case $tc"
-    node scripts/run-tests.js --case "$tc" | tee "$tmp/run" || true
+    # TEST_BUILD: the runner clears logcat, and the start-up line with it.
+    TEST_BUILD="$version" node scripts/run-tests.js --case "$tc" | tee "$tmp/run" || true
     # The runner's own summary, not TEST_CASES.md: after quitting early
     # the file still shows the previous run's result.
     line="$(grep -E '^[0-9]+ case\(s\) fully recorded' "$tmp/run" || true)"
@@ -171,7 +172,7 @@ try_branch() {
     return 0
   fi
 
-  run_cases "$@"
+  run_cases "$version" "$@"
   if [[ -z "$recorded" && -z "$(git -C "$wt" status --porcelain)" ]]; then
     die "nothing recorded. Run the same command again to test."
   fi

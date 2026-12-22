@@ -7,6 +7,7 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 
 | ID                          | Type | Status | Summary                                              |
 |-----------------------------|------|--------|------------------------------------------------------|
+| [PCR-017](CRS/PCR-017.md)   | PCR  | Analyzed | Tie test results to a build for releases           |
 
 ## Closed
 

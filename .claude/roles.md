@@ -200,10 +200,12 @@ Each step in a method names a role. Impersonate that role for the duration of th
   Use only the methods that apply. Specifies what each automated test
   must show; Developer writes it. The runner lists `verification`
   entries as covered and doesn't prompt for them.
-- `last_result` is normally kept current by that script, run per
-  `testing.md`. Still reviews the recorded results afterward: a Fail
-  needs a bug logged (linked into the entry's `note`), and
-  a test case whose traced `REQ-NNN` no longer exists needs updating or
+- `last_result` is only ever written by scripts: the runner (date,
+  checks, build, code and steps fingerprints), run per `testing.md`, and
+  `release-check.js --accept` (`accepted`). By hand, only reset it to
+  not run or link a bug in a `note`. Still reviews the recorded results
+  afterward: a Fail needs a bug logged (linked into the entry's `note`),
+  and a test case whose traced `REQ-NNN` no longer exists needs updating or
   removing.
 - **Narrative text (title/steps) never cites a `B-NNN`/`CR-NNN`**
   — the tester executing a case shouldn't need bug-tracker context to
