@@ -7,7 +7,6 @@
 | [B-009](BUGS/B-009.md)  | Bug  | Pending   | First tap on a spotted link's ⊙ shows no spotlight              |
 | [B-010](BUGS/B-010.md)  | Bug  | Pending   | Native link made part of a spot loses its padding              |
 | [B-017](BUGS/B-017.md)  | Bug  | Pending   | Same-page link in a renamed note may crash the Note app        |
-| [CR-005](CRS/CR-005.md) | CR   | Analyzed  | Record the build with each test result                         |
 
 ---
 
@@ -15,6 +14,7 @@
 
 | ID | Type | Status | Summary |
 |----|------|--------|---------|
+| [CR-005](CRS/CR-005.md) | CR | Done | Record the build with each test result |
 | [CR-004](CRS/CR-004.md) | CR | Done | Show prerequisites for isolated test cases |
 | [B-016](BUGS/B-016.md)  | Bug  | Fixed     | "Working…" blocks the tablet's which-note question             |
 | [B-015](BUGS/B-015.md)  | Bug  | Fixed     | Tapping a link in a renamed note crashes the Note app          |
