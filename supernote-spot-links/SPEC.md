@@ -25,6 +25,7 @@ plugin's only button. Which operations apply depends on what is
 lassoed.
 
 **Outcome**:
+- **REQ-999**: Trial, must be reported.
 - **REQ-010**: The plugin adds exactly one button to the lasso toolbar,
   **Spot**, and no other button anywhere.
 - **REQ-020**: If exactly one operation applies to the selection,
