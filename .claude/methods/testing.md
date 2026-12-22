@@ -20,6 +20,11 @@ of that sequence: always with `--case`; with `--pending` or a resumed
 run, for each case whose predecessor in the suite order wasn't run just
 before it.
 
+With each result the runner stores the build the tablet ran, a
+fingerprint of its code and one of the steps (CRS/PCR-017.md), which
+`release-check.js` compares with the release. It reads the build from the
+plugin's start-up line, or asks for the version if it didn't see one.
+
 The runner also captures logcat for the whole run, marks each case's
 start, and on a Fail saves a report (case, steps done, failed check,
 note, logs) under `test-logs/`, then tells the tester how to discuss it:
