@@ -24,7 +24,6 @@
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
-| [CR-075](CRS/CR-075.md) | CR   | Analyzed | Show prerequisites for test cases run in isolation |
 
 ---
 
@@ -32,6 +31,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-075](CRS/CR-075.md) | CR   | Done   | Show prerequisites for test cases run in isolation |
 | [B-105](BUGS/B-105.md)  | Bug  | Fixed  | Define/redefine/assign could delete the new copies instead of the lassoed ink (moved/renumbered lasso) |
 | [B-102](BUGS/B-102.md)  | Bug  | Fixed  | Define/redefine/assign delete the original ink without checking the copy landed (data loss) |
 | [CR-074](CRS/CR-074.md) | CR   | Done   | Make TC-025's busy check testable (automated test for REQ-103) |
