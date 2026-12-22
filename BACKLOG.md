@@ -7,7 +7,6 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 
 | ID                          | Type | Status | Summary                                              |
 |-----------------------------|------|--------|------------------------------------------------------|
-| [PCR-014](CRS/PCR-014.md)   | PCR  | Analyzed | Threads end by saying what they need               |
 
 ## Closed
 
@@ -26,3 +25,4 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 | [PCR-011](CRS/PCR-011.md)   | PCR  | Done | Stop asking twice to merge                           |
 | [PCR-012](CRS/PCR-012.md)   | PCR  | Done | Show prerequisites for isolated test cases           |
 | [PCR-015](CRS/PCR-015.md)   | PCR  | Done | Log bugs first, thread only if fixed now             |
+| [PCR-014](CRS/PCR-014.md)   | PCR  | Done | Threads end by saying what they need                 |
