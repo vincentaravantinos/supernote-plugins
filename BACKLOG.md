@@ -29,3 +29,4 @@ Process change requests (`PCR-NNN`): changes to `CLAUDE.md` and
 | [PCR-014](CRS/PCR-014.md)   | PCR  | Done | Threads end by saying what they need                 |
 | [PCR-017](CRS/PCR-017.md)   | PCR  | Done | Tie test results to a build for releases             |
 | [PCR-016](CRS/PCR-016.md)   | PCR  | Done | Check every pull request before merge                |
+| [PCR-019](CRS/PCR-019.md)   | PCR  | Done | Keep small follow-ups in the same thread             |
