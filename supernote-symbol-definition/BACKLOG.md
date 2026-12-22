@@ -24,7 +24,6 @@
 | [CR-049](CRS/CR-049.md) | CR   | Logged  | Share the fake SDK world model across plugins via the template (after the release) |
 | [CR-050](CRS/CR-050.md) | CR   | Logged  | Record automated test results as evidence (report per run + last_result on verification entries) |
 | [CR-052](CRS/CR-052.md) | CR   | Logged  | Navigate references ourselves instead of native links (after the release) |
-| [CR-076](CRS/CR-076.md) | CR   | Analyzed | Record the build, code and steps with each test result (runner part of PCR-017) |
 
 ---
 
@@ -32,6 +31,7 @@
 
 | ID                      | Type | Status | Summary                                                                                    |
 |-------------------------|------|--------|--------------------------------------------------------------------------------------------|
+| [CR-076](CRS/CR-076.md) | CR   | Done   | Record the build, code and steps with each test result (runner part of PCR-017) |
 | [CR-075](CRS/CR-075.md) | CR   | Done   | Show prerequisites for test cases run in isolation |
 | [B-105](BUGS/B-105.md)  | Bug  | Fixed  | Define/redefine/assign could delete the new copies instead of the lassoed ink (moved/renumbered lasso) |
 | [B-102](BUGS/B-102.md)  | Bug  | Fixed  | Define/redefine/assign delete the original ink without checking the copy landed (data loss) |
