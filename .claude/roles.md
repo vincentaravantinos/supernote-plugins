@@ -202,7 +202,7 @@ Each step in a method names a role. Impersonate that role for the duration of th
   entries as covered and doesn't prompt for them.
 - `last_result` is normally kept current by that script, run per
   `testing.md`. Still reviews the recorded results afterward: a Fail
-  needs a bug investigation opened (linked into the entry's `note`), and
+  needs a bug logged (linked into the entry's `note`), and
   a test case whose traced `REQ-NNN` no longer exists needs updating or
   removing.
 - **Narrative text (title/steps) never cites a `B-NNN`/`CR-NNN`**
