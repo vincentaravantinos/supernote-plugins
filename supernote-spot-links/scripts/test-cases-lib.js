@@ -159,4 +159,25 @@ function progress(index, total) {
   return `Case ${index + 1} of ${total} · ${pct}% done · ${total - index} left`;
 }
 
-module.exports = { progress, celebration, normalize, expectations, chunks, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive };
+// CR-004: a case follows on from the one before it in the suite, so what it
+// needs is already there — unless it's run alone (`single`) or that case
+// wasn't run just before it. `suite`: every manual case id in run order;
+// `previous`: the case run just before this one, or null.
+function isIsolated(id, { single, suite, previous }) {
+  if (single) return true;
+  const i = suite.indexOf(id);
+  return i > 0 && suite[i - 1] !== previous;
+}
+
+function needsText(tc) {
+  const { needs } = tc.data;
+  if (!needs) return 'Needs: not written for this case — see the cases before it in TEST_CASES.md.';
+  if (needs.length === 0) return 'Needs nothing from earlier cases.';
+  return [
+    'Needs, before step 1 (from a new note, in this order):',
+    ...needs.map(n => `  - ${n}`),
+    'If a step closes a list, message or spotlight that isn\'t open, skip that part.',
+  ].join('\n');
+}
+
+module.exports = { isIsolated, needsText, progress, celebration, normalize, expectations, chunks, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive };

@@ -9,7 +9,7 @@ const YAML = require('yaml');
 const readline = require('node:readline/promises');
 const { stdin, stdout } = require('node:process');
 const { spawn, spawnSync } = require('node:child_process');
-const { progress, celebration, expectations, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive } = require('./test-cases-lib');
+const { isIsolated, needsText, progress, celebration, expectations, isPending, remainingChunks, formatError, START, logSlice, failureReport, mergeResult, keepAlive } = require('./test-cases-lib');
 
 const FILE = path.join(__dirname, '..', 'TEST_CASES.md');
 const ORDER_FILE = path.join(__dirname, 'test-order.txt');
@@ -159,9 +159,10 @@ async function askOne(prompt, checkText, index, total) {
 // CR-051: walks the case step by step — the actions leading up to each
 // expectation, then that expectation, asked right there. Resumes at the
 // next unanswered check if an earlier run stopped partway.
-async function ask(prompt, tc, ctx, where) {
+async function ask(prompt, tc, ctx, where, isolated) {
   if (ctx.capture) mark(START(tc.data.id));
   printCase(tc, where);
+  if (isolated) console.log(`\n${needsText(tc)}`);
   const total = expectations(tc).length;
   const checks = tc.data.last_result?.checks ? [...tc.data.last_result.checks] : [];
   for (const chunk of remainingChunks(tc)) {
@@ -320,9 +321,12 @@ async function main() {
   let quit = false;
 
   const ordered = applyOrder(toRun);
+  const suite = applyOrder(cases).map(({ tc }) => tc.data.id);
   for (const [i, { tc, header }] of ordered.entries()) {
     if (header) console.log(`\n\n######## ${header} ########`);
-    const outcome = await ask(prompt, tc, ctx, progress(i, ordered.length));
+    const previous = i > 0 ? ordered[i - 1].tc.data.id : null;
+    const isolated = isIsolated(tc.data.id, { single: Boolean(caseFilter), suite, previous });
+    const outcome = await ask(prompt, tc, ctx, progress(i, ordered.length), isolated);
     if (outcome === 'quit') {
       quit = true;
       break;
