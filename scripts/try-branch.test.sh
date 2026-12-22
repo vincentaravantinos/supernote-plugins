@@ -44,6 +44,7 @@ printf '#!/usr/bin/env bash\nmkdir -p build/outputs; echo x > build/outputs/demo
 # Same prompts and closing line as the real runner, one check per case.
 cat > scripts/run-tests.js <<'JS'
 const fs = require('fs'), id = process.argv[3];
+console.log(`runner told ${process.env.TEST_BUILD}`);
 process.stdout.write('Result? ');
 const b = Buffer.alloc(1); let a = '';
 while (fs.readSync(0, b, 0, 1) && b[0] !== 10) a += b;
@@ -70,6 +71,7 @@ remote() { git -C "$T/origin.git" "$@"; }
 
 try 'p\np\n' supernote-demo $b TC-001 TC-002
 check "all pass: says so" '[[ $rc == 0 ]] && has "All passed and pushed"'
+check "the runner is told the installed build" 'has "runner told 1.0.0+abc."'
 check "results are on GitHub, with version and verdicts" 'remote log -1 --format=%B $b | grep -q "^demo: on-device results on 1.0.0+abc\." && remote log -1 --format=%B $b | grep -q "^TC-002: pass"'
 check "only TEST_CASES.md is committed" '[[ "$(remote show --format= --name-only $b)" == supernote-demo/TEST_CASES.md ]]'
 check "main folder untouched" '[[ -z "$(git -C "$main" status --porcelain)" && "$(git -C "$main" branch --show-current)" == main ]]'
