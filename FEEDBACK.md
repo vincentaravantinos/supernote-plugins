@@ -219,3 +219,12 @@ Bug: two plugins calling `getElements` on the same page at the same moment can l
 2. Tap the page a few times.
 expected: both get the page's elements.
 observed: sometimes one gets `success: true` with `[]`. Both responses name the same `plugin_temp/trails_temp.dat`; the first load deletes it, and the host logs `FileNotFoundException` for the second.
+
+---
+
+Bug: the Note app crashes when a link's note was renamed and the page changes during the link lookup.
+
+1. Make a stroke link on page 3 to page 4 of the same note. Rename the note in the file manager and open it.
+2. Tap the link; while the tablet is still looking the note up (or, in a copy, while it asks which note to use), a plugin calls `jumpToPage(4)`.
+expected: the tablet updates the link on page 3 and jumps.
+observed: `NotePresenter.updateLink` reads an empty link from the page now shown and throws a NullPointerException; the Note app closes.
